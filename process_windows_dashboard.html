@@ -2073,6 +2073,8 @@
   /* Melt Pool & Thermal Field Styles */
   .mp-control-group {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     background: var(--bg-subcard);
     border: 1px solid var(--border-color);
     border-radius: 10px;
@@ -4626,6 +4628,134 @@
   html.light #btnShowThermalInLitTable {
     color: #0369a1 !important;
     border-color: rgba(3, 105, 161, 0.4) !important;
+  }
+
+  /* Melt Pool Interactive Field Layer Toggles (Temperature, Gradient G, Cooling Rate) */
+  .mp-field-btn[data-field="temp"].active {
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+  }
+  .mp-field-btn[data-field="gradient"].active {
+    background: rgba(236, 72, 153, 0.18);
+    border: 1px solid rgba(244, 114, 182, 0.6);
+    color: #fbcfe8;
+  }
+  .mp-field-btn[data-field="cooling"].active {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #a7f3d0;
+  }
+  .mp-fields-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .mp-field-chip {
+    background: #0b111e;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 8px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+    opacity: 0.72;
+  }
+  .mp-field-chip:hover {
+    opacity: 0.95;
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .mp-field-chip.active {
+    opacity: 1;
+    background: #0f172a;
+    border-color: rgba(56, 189, 248, 0.55);
+  }
+  .mp-field-chip[data-field="temp"].active {
+    border-color: rgba(251, 191, 36, 0.6);
+  }
+  .mp-field-chip[data-field="gradient"].active {
+    border-color: rgba(244, 114, 182, 0.65);
+  }
+  .mp-field-chip[data-field="cooling"].active {
+    border-color: rgba(52, 211, 153, 0.6);
+  }
+  .mp-field-chip-title {
+    font-size: 10px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+  }
+  .mp-field-chip-val {
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+    color: #f8fafc;
+    margin-top: 2px;
+  }
+  .mp-field-chip-state {
+    font-size: 9.5px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+  .mp-field-chip.active .mp-field-chip-state {
+    color: #e0f2fe;
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.5);
+  }
+  @media (max-width: 768px) {
+    .mp-fields-strip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  html.light .mp-field-btn[data-field="temp"].active {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #92400e;
+  }
+  html.light .mp-field-btn[data-field="gradient"].active {
+    background: #fce7f3;
+    border-color: #db2777;
+    color: #9d174d;
+  }
+  html.light .mp-field-btn[data-field="cooling"].active {
+    background: #d1fae5;
+    border-color: #059669;
+    color: #065f46;
+  }
+  html.light .mp-field-chip {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.14);
+  }
+  html.light .mp-field-chip.active {
+    background: #ffffff;
+    border-color: #0369a1;
+  }
+  html.light .mp-field-chip-title {
+    color: #475569;
+  }
+  html.light .mp-field-chip-val {
+    color: #0f172a;
+  }
+  html.light .mp-field-chip-state {
+    color: #475569;
+    border-color: rgba(15, 23, 42, 0.2);
+  }
+  html.light .mp-field-chip.active .mp-field-chip-state {
+    color: #0369a1;
+    background: rgba(3, 105, 161, 0.12);
+    border-color: rgba(3, 105, 161, 0.45);
   }
   </style>
 
@@ -11308,6 +11438,20 @@ window.addEventListener('click', function(e) {
               <button type="button" class="mp-toggle-btn" id="btnMpHighGrid" onclick="toggleMpOverlay('highgrid')">High Grid</button>
             </div>
 
+            <!-- Field Layers (Temperature, Thermal Gradient G, Cooling Rate) -->
+            <div class="mp-control-group" id="mpFieldToggleGroup" role="group" aria-label="Thermal Field Simulation Layers" style="padding: 2px 6px;">
+              <span style="font-size: 10px; color: var(--text-muted); font-family: monospace; margin-right: 4px;">Fields:</span>
+              <button type="button" class="mp-toggle-btn mp-field-btn active" id="btnMpFieldTemp" data-field="temp" aria-pressed="true" onclick="toggleMpOverlay('temp')">
+                <span aria-hidden="true">🌡️</span> Temperature (T)
+              </button>
+              <button type="button" class="mp-toggle-btn mp-field-btn" id="btnMpFieldGrad" data-field="gradient" aria-pressed="false" onclick="toggleMpOverlay('gradient')">
+                <span aria-hidden="true">📐</span> Thermal Gradient (G)
+              </button>
+              <button type="button" class="mp-toggle-btn mp-field-btn" id="btnMpFieldCool" data-field="cooling" aria-pressed="false" onclick="toggleMpOverlay('cooling')">
+                <span aria-hidden="true">❄️</span> Cooling Rate (Ṫ)
+              </button>
+            </div>
+
             <!-- Live 60 FPS Fluid Simulation & Pyrometry Controls -->
             <div class="mp-control-group" style="padding: 2px 6px;">
               <button type="button" class="mp-toggle-btn active" id="btnMpAnimate" onclick="toggleMpAnimation()" style="border-color: rgba(56,189,248,0.5); color: #38bdf8; font-weight: bold;">
@@ -11377,6 +11521,34 @@ window.addEventListener('click', function(e) {
                 <stop offset="72%" stop-color="#7c2d12"/>
                 <stop offset="92%" stop-color="#1e293b"/>
                 <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+
+              <!-- Vertical Thermal Gradient |∇T| Colorbar & Boundary Halo -->
+              <linearGradient id="gradColorbarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="18%" stop-color="#fde047"/>
+                <stop offset="45%" stop-color="#f472b6"/>
+                <stop offset="75%" stop-color="#7c3aed"/>
+                <stop offset="100%" stop-color="#1e1b4b"/>
+              </linearGradient>
+              <linearGradient id="gradFieldStroke" x1="100%" y1="50%" x2="0%" y2="50%">
+                <stop offset="0%" stop-color="#fde047" stop-opacity="0.95"/>
+                <stop offset="45%" stop-color="#f472b6" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.72"/>
+              </linearGradient>
+
+              <!-- Vertical Cooling Rate T-dot Colorbar & Wake Gradient -->
+              <linearGradient id="coolColorbarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#67e8f9"/>
+                <stop offset="28%" stop-color="#34d399"/>
+                <stop offset="58%" stop-color="#38bdf8"/>
+                <stop offset="82%" stop-color="#1d4ed8"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <linearGradient id="coolWakeGrad" x1="100%" y1="50%" x2="0%" y2="50%">
+                <stop offset="0%" stop-color="#34d399" stop-opacity="0.34"/>
+                <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.06"/>
               </linearGradient>
               <!-- Clip path strictly bounding graph content to the frame -->
               <clipPath id="mpFrameClip">
@@ -11448,37 +11620,63 @@ window.addEventListener('click', function(e) {
               </g>
             </g>
 
-            <!-- Vertical Temperature Colorbar on Right (Always Visible) -->
+            <!-- Vertical Field Colorbar on Right (Dynamically Adapts to Active T / G / Ṫ Toggle) -->
             <g id="mpColorbarGroup">
-              <text x="915" y="32" fill="#cbd5e1" font-size="10.5" font-family="monospace" font-weight="bold" text-anchor="middle">TEMP (°C)</text>
-              <rect x="906" y="45" width="18" height="330" rx="9" fill="url(#tempColorbarGrad)" stroke="#1e293b" stroke-width="1.2"/>
+              <text id="mpColorbarTitle" x="915" y="32" fill="#cbd5e1" font-size="10.5" font-family="monospace" font-weight="bold" text-anchor="middle">TEMP (°C)</text>
+              <rect id="mpColorbarRect" x="906" y="45" width="18" height="330" rx="9" fill="url(#tempColorbarGrad)" stroke="#1e293b" stroke-width="1.2"/>
               
-              <!-- 3200°C Peak -->
-              <line x1="900" y1="52" x2="906" y2="52" stroke="#ffffff" stroke-width="1.2"/>
-              <text x="898" y="55" fill="#ffffff" font-size="9" font-family="monospace" text-anchor="end">3200°</text>
+              <!-- Tick 1 (Top Peak) -->
+              <line id="mpCbLine1" x1="900" y1="52" x2="906" y2="52" stroke="#ffffff" stroke-width="1.2"/>
+              <text id="mpCbTick1" x="898" y="55" fill="#ffffff" font-size="9" font-family="monospace" text-anchor="end">3200°</text>
 
-              <!-- 1650°C Liquidus -->
-              <line x1="900" y1="188" x2="906" y2="188" stroke="#00f7ff" stroke-width="1.2"/>
-              <text x="898" y="191" fill="#00f7ff" font-size="9" font-family="monospace" text-anchor="end">1650°</text>
+              <!-- Tick 2 (Upper Mid) -->
+              <line id="mpCbLine2" x1="900" y1="188" x2="906" y2="188" stroke="#00f7ff" stroke-width="1.2"/>
+              <text id="mpCbTick2" x="898" y="191" fill="#00f7ff" font-size="9" font-family="monospace" text-anchor="end">1650°</text>
 
-              <!-- 1600°C Solidus -->
-              <line x1="900" y1="210" x2="906" y2="210" stroke="#f59e0b" stroke-width="1.2"/>
-              <text x="898" y="213" fill="#f59e0b" font-size="9" font-family="monospace" text-anchor="end">1600°</text>
+              <!-- Tick 3 (Center) -->
+              <line id="mpCbLine3" x1="900" y1="210" x2="906" y2="210" stroke="#f59e0b" stroke-width="1.2"/>
+              <text id="mpCbTick3" x="898" y="213" fill="#f59e0b" font-size="9" font-family="monospace" text-anchor="end">1600°</text>
 
-              <!-- 995°C Beta Transus -->
-              <line x1="900" y1="272" x2="906" y2="272" stroke="#fbbf24" stroke-width="1.2"/>
-              <text x="898" y="275" fill="#fbbf24" font-size="9" font-family="monospace" text-anchor="end">995°</text>
+              <!-- Tick 4 (Lower Mid) -->
+              <line id="mpCbLine4" x1="900" y1="272" x2="906" y2="272" stroke="#fbbf24" stroke-width="1.2"/>
+              <text id="mpCbTick4" x="898" y="275" fill="#fbbf24" font-size="9" font-family="monospace" text-anchor="end">995°</text>
 
-              <!-- 35°C Ambient -->
-              <line x1="900" y1="365" x2="906" y2="365" stroke="#94a3b8" stroke-width="1.2"/>
-              <text x="898" y="368" fill="#94a3b8" font-size="9" font-family="monospace" text-anchor="end">35°</text>
+              <!-- Tick 5 (Baseline) -->
+              <line id="mpCbLine5" x1="900" y1="365" x2="906" y2="365" stroke="#94a3b8" stroke-width="1.2"/>
+              <text id="mpCbTick5" x="898" y="368" fill="#94a3b8" font-size="9" font-family="monospace" text-anchor="end">35°</text>
 
-              <text x="915" y="398" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">Rosenthal</text>
-              <text x="915" y="410" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">Analytical</text>
+              <text id="mpCbFooter1" x="915" y="396" fill="#94a3b8" font-size="8.5" font-family="monospace" text-anchor="middle">Coen Hybrid</text>
+              <text id="mpCbFooter2" x="915" y="408" fill="#64748b" font-size="8.5" font-family="monospace" text-anchor="middle">Thermal Field</text>
+              <text id="mpCbActiveLegend" x="915" y="422" fill="#38bdf8" font-size="8" font-family="monospace" text-anchor="middle"></text>
             </g>
           </svg>
           <canvas id="mpAnimCanvas" width="960" height="440" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; will-change: transform;"></canvas>
           </div>
+        </div>
+
+        <!-- Interactive 3-Field Quick-Toggle Telemetry Strip (Temperature / Gradient G / Cooling Rate Ṫ) -->
+        <div class="mp-fields-strip" id="mpActiveFieldsReadout" role="group" aria-label="Toggle Temperature, Thermal Gradient, and Cooling Rate simulation layers">
+          <button type="button" class="mp-field-chip active" id="mpChipTemp" data-field="temp" aria-pressed="true" onclick="toggleMpOverlay('temp')">
+            <div>
+              <div class="mp-field-chip-title">🌡️ Temperature Field T(x,y,z)</div>
+              <div class="mp-field-chip-val" id="mpChipTempVal">Peak 3200°C · Liq 1660°C</div>
+            </div>
+            <span class="mp-field-chip-state" id="mpChipTempState">ON</span>
+          </button>
+          <button type="button" class="mp-field-chip" id="mpChipGrad" data-field="gradient" aria-pressed="false" onclick="toggleMpOverlay('gradient')">
+            <div>
+              <div class="mp-field-chip-title">📐 Thermal Gradient G = |∇T|</div>
+              <div class="mp-field-chip-val" id="mpChipGradVal">3.8 × 10⁵ K/cm · Tail 9.1 × 10⁴</div>
+            </div>
+            <span class="mp-field-chip-state" id="mpChipGradState">OFF</span>
+          </button>
+          <button type="button" class="mp-field-chip" id="mpChipCool" data-field="cooling" aria-pressed="false" onclick="toggleMpOverlay('cooling')">
+            <div>
+              <div class="mp-field-chip-title">❄️ Cooling Rate Ṫ = ∂T/∂t</div>
+              <div class="mp-field-chip-val" id="mpChipCoolVal">1.7 × 10⁵ K/s · β/Ms 420 K/Δt</div>
+            </div>
+            <span class="mp-field-chip-state" id="mpChipCoolState">OFF</span>
+          </button>
         </div>
 
         <!-- 6 Outcome Metric Cards (Screenshots 1-4) -->
@@ -17942,6 +18140,9 @@ mpGrid = true;
 mpHighGrid = false;
 mpPyrometry = true;      // 1650°C Liquidus, 995°C β-Transus, 575°C Ms
 mpMarangoni = true;      // Radial Marangoni surface flow vectors
+mpShowTemp = true;       // Temperature field T(x,y,z) layer toggle
+mpShowGradient = false;  // Thermal gradient G = |∇T| vector & contour toggle
+mpShowCooling = false;   // Cooling rate Ṫ = ∂T/∂t wake & quench probe toggle
 isOpticalAborted = false;// Emergency optical beam quench simulation
 
 // ========================================================
@@ -17957,6 +18158,7 @@ let mpAnimState = {
   xBeam: 560, span: 200, halfW: 60, depthPx: 45, spotR: 12,
   rearHazX: 300, frontHazX: 680, rearX: 380, frontX: 590, midX: 520,
   effV: 950, effP: 200, view: 'surface', marangoni: true, pyrometry: true,
+  showTemp: true, showGradient: false, showCooling: false,
   isOpticalAborted: false
 };
 
@@ -18091,10 +18293,11 @@ function drawMpAnimationFrame() {
 
   const {
     xBeam, span, halfW, depthPx, spotR, rearX, midX,
-    view, marangoni, isOpticalAborted: aborted
+    view, marangoni, showTemp = true, showGradient = false, showCooling = false,
+    isOpticalAborted: aborted
   } = mpAnimState;
 
-  if (aborted) {
+  if (aborted || (!showTemp && !showGradient && !showCooling)) {
     return;
   }
 
@@ -18104,9 +18307,10 @@ function drawMpAnimationFrame() {
 
   if (view === 'surface') {
     // 1. Shimmering Laser/E-Beam Photon Aura & Center Bloom
+    const bloomScale = showTemp ? 1.0 : 0.35;
     const pulseR = Math.max(2, spotR * (1.0 + 0.12 * Math.sin(mpAnimPhase * 9)));
     const auraR = pulseR * 1.65;
-    const auraOpacity = 0.24 + 0.16 * Math.cos(mpAnimPhase * 7);
+    const auraOpacity = (0.24 + 0.16 * Math.cos(mpAnimPhase * 7)) * bloomScale;
 
     ctx.fillStyle = '#ffeb3b';
     ctx.globalAlpha = auraOpacity;
@@ -18115,17 +18319,17 @@ function drawMpAnimationFrame() {
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 0.85 * bloomScale;
     ctx.beginPath();
     ctx.arc(xBeam, 210, pulseR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.globalAlpha = 1.0;
+    ctx.globalAlpha = showTemp ? 1.0 : 0.45;
     ctx.beginPath();
     ctx.arc(xBeam, 210, pulseR * 0.45, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Trailing Chevron Solidification Ripples (full wake coverage + smooth fade)
+    // 2. Trailing Chevron Solidification Ripples (brighter emerald-cyan when Cooling Rate layer is active)
     const wakeStart = xBeam - 0.16 * span;
     const wakeEnd = Math.max(90, rearX - 0.18 * span);
     const wakeSpan = Math.max(12, wakeStart - wakeEnd);
@@ -18133,15 +18337,15 @@ function drawMpAnimationFrame() {
     const rippleCount = Math.min(18, Math.ceil(wakeSpan / ripplePitch) + 1);
     const rippleOffset = (mpAnimPhase * 44) % ripplePitch;
 
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.45;
+    ctx.strokeStyle = showCooling && !showTemp ? '#34d399' : '#38bdf8';
+    ctx.lineWidth = showCooling ? 1.7 : 1.45;
     ctx.lineCap = 'round';
     for (let i = 0; i < rippleCount; i++) {
       const rx = wakeStart - (i * ripplePitch + rippleOffset);
       if (rx <= wakeEnd || rx <= 90 || rx >= 850) continue;
       const progress = Math.max(0, Math.min(1, (wakeStart - rx) / wakeSpan));
       const ripW = halfW * Math.max(0.18, 1.0 - 0.72 * progress);
-      const ripOpacity = Math.sin(Math.PI * Math.pow(progress, 0.72)) * 0.68;
+      const ripOpacity = Math.sin(Math.PI * Math.pow(progress, 0.72)) * (showCooling ? 0.85 : 0.68);
       if (ripOpacity <= 0.01) continue;
 
       const tipX = rx + ripW * 0.35;
@@ -18417,6 +18621,26 @@ function applyMpPreset(p) {
   calculatePhysics();
 }
 
+function syncMpFieldToggleButtons() {
+  const syncPair = (btnId, chipId, stateId, active) => {
+    const btn = document.getElementById(btnId);
+    if (btn) {
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    const chip = document.getElementById(chipId);
+    if (chip) {
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    const st = document.getElementById(stateId);
+    if (st) st.textContent = active ? 'ON' : 'OFF';
+  };
+  syncPair('btnMpFieldTemp', 'mpChipTemp', 'mpChipTempState', mpShowTemp);
+  syncPair('btnMpFieldGrad', 'mpChipGrad', 'mpChipGradState', mpShowGradient);
+  syncPair('btnMpFieldCool', 'mpChipCool', 'mpChipCoolState', mpShowCooling);
+}
+
 function toggleMpOverlay(k) {
   if (k === 'dims') {
     mpDims = !mpDims;
@@ -18436,6 +18660,15 @@ function toggleMpOverlay(k) {
   } else if (k === 'marangoni') {
     mpMarangoni = !mpMarangoni;
     const b = document.getElementById('btnMpMarangoni'); if (b) b.classList.toggle('active', mpMarangoni);
+  } else if (k === 'temp') {
+    mpShowTemp = !mpShowTemp;
+    syncMpFieldToggleButtons();
+  } else if (k === 'gradient') {
+    mpShowGradient = !mpShowGradient;
+    syncMpFieldToggleButtons();
+  } else if (k === 'cooling') {
+    mpShowCooling = !mpShowCooling;
+    syncMpFieldToggleButtons();
   }
   updateMeltPoolAndThermal();
 }
@@ -18698,6 +18931,139 @@ function createTeardropPath(length, width, frontRatio, rearRatio, scale, xCenter
 // Global cache for 10-station depth profile
 let lastBonthaProfile = [];
 
+function _mpSupDigits(n) {
+  const map = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  return String(n).split('').map((c) => map[c] || c).join('');
+}
+
+function fmtMpSci(val) {
+  if (!Number.isFinite(val) || val <= 0) return '0';
+  if (val >= 1000) {
+    const exp = Math.floor(Math.log10(val));
+    const mant = val / Math.pow(10, exp);
+    return `${mant.toFixed(1)}×10${_mpSupDigits(exp)}`;
+  }
+  return val >= 100 ? String(Math.round(val)) : val.toFixed(1);
+}
+
+function renderMpArrowSvg(x1, y1, x2, y2, color, strokeW = 1.7) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 4) return '';
+  const ux = dx / len;
+  const uy = dy / len;
+  const hx = x2 - ux * 6.5;
+  const hy = y2 - uy * 6.5;
+  const px = -uy * 3.2;
+  const py = ux * 3.2;
+  return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round"/>` +
+    `<polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(hx + px).toFixed(1)},${(hy + py).toFixed(1)} ${(hx - px).toFixed(1)},${(hy - py).toFixed(1)}" fill="${color}"/>`;
+}
+
+function renderMpFieldHuds({ xGrad, yGrad, xCool, yCool, gMaxKcm, gTailKcm, gOverR, coolSolidusKs, betaCoolingRate, isAborted }) {
+  let out = '';
+  if (mpShowGradient) {
+    const gMaxStr = isAborted ? '0 K/cm' : `${fmtMpSci(gMaxKcm)} K/cm`;
+    const gSubStr = isAborted ? 'Beam Quenched | G/R = 0' : `Tail ${fmtMpSci(gTailKcm)} · G/R ${fmtMpSci(gOverR)}`;
+    out += `
+      <g class="mp-gradient-hud" id="mpGradientHudBadge">
+        <rect x="${xGrad}" y="${yGrad}" width="192" height="32" rx="6" fill="#13091f" fill-opacity="0.92" stroke="#f472b6" stroke-width="1.2"/>
+        <text x="${xGrad + 8}" y="${yGrad + 13}" fill="#fbcfe8" font-size="9.5" font-weight="bold" font-family="monospace">📐 G_max = ${gMaxStr}</text>
+        <text x="${xGrad + 8}" y="${yGrad + 25}" fill="#f9a8d4" font-size="8.2" font-family="monospace">${gSubStr}</text>
+      </g>
+    `;
+  }
+  if (mpShowCooling) {
+    const cSolStr = isAborted ? '0 K/s' : `${fmtMpSci(coolSolidusKs)} K/s`;
+    const phaseMode = isAborted ? 'Dormant' : (betaCoolingRate >= 410 ? "α' Martensite (>410)" : 'α+β Lamellar (<410)');
+    const cSubStr = isAborted ? 'Quenched · 0 K/s' : `β/Ms ${fmtMpSci(betaCoolingRate)} · ${phaseMode}`;
+    out += `
+      <g class="mp-cooling-hud" id="mpCoolingHudBadge">
+        <rect x="${xCool}" y="${yCool}" width="194" height="32" rx="6" fill="#06191a" fill-opacity="0.92" stroke="#34d399" stroke-width="1.2"/>
+        <text x="${xCool + 8}" y="${yCool + 13}" fill="#a7f3d0" font-size="9.5" font-weight="bold" font-family="monospace">❄️ Ṫ_sol = ${cSolStr}</text>
+        <text x="${xCool + 8}" y="${yCool + 25}" fill="#6ee7b7" font-size="8.2" font-family="monospace">${cSubStr}</text>
+      </g>
+    `;
+  }
+  return out;
+}
+
+function updateMpColorbar({ peakTemp, preheat, gMaxKcm, gTailKcm, coolPeakKs, coolSolidusKs, betaCoolingRate, model }) {
+  const titleEl = document.getElementById('mpColorbarTitle');
+  const rectEl = document.getElementById('mpColorbarRect');
+  const setTick = (idx, txt, col) => {
+    const tEl = document.getElementById(`mpCbTick${idx}`);
+    const lEl = document.getElementById(`mpCbLine${idx}`);
+    if (tEl) { tEl.textContent = txt; if (col) tEl.setAttribute('fill', col); }
+    if (lEl && col) lEl.setAttribute('stroke', col);
+  };
+  const f1 = document.getElementById('mpCbFooter1');
+  const f2 = document.getElementById('mpCbFooter2');
+  const leg = document.getElementById('mpCbActiveLegend');
+
+  const modelName = model === 'pinn' ? 'PINN PDE' : (model === 'coen' ? 'Coen Hybrid' : 'Rosenthal');
+  if (mpShowTemp || (!mpShowGradient && !mpShowCooling)) {
+    if (titleEl) titleEl.textContent = 'TEMP (°C)';
+    if (rectEl) rectEl.setAttribute('fill', 'url(#tempColorbarGrad)');
+    setTick(1, `${Math.round(peakTemp)}°`, '#ffffff');
+    setTick(2, '1650°', '#00f7ff');
+    setTick(3, '1600°', '#f59e0b');
+    setTick(4, '995°', '#fbbf24');
+    setTick(5, `${Math.round(preheat)}°`, '#94a3b8');
+    if (f1) f1.textContent = modelName;
+    if (f2) f2.textContent = 'Temp Field';
+  } else if (mpShowGradient) {
+    if (titleEl) titleEl.textContent = '|∇T| K/cm';
+    if (rectEl) rectEl.setAttribute('fill', 'url(#gradColorbarGrad)');
+    setTick(1, fmtMpSci(gMaxKcm), '#ffffff');
+    setTick(2, fmtMpSci(gMaxKcm * 0.65), '#fde047');
+    setTick(3, fmtMpSci(gMaxKcm * 0.35), '#f472b6');
+    setTick(4, fmtMpSci(gTailKcm), '#c084fc');
+    setTick(5, '0', '#94a3b8');
+    if (f1) f1.textContent = modelName;
+    if (f2) f2.textContent = 'Gradient G';
+  } else {
+    if (titleEl) titleEl.textContent = 'Ṫ (K/s)';
+    if (rectEl) rectEl.setAttribute('fill', 'url(#coolColorbarGrad)');
+    setTick(1, fmtMpSci(coolPeakKs), '#67e8f9');
+    setTick(2, fmtMpSci(coolSolidusKs), '#34d399');
+    setTick(3, fmtMpSci(betaCoolingRate), '#38bdf8');
+    setTick(4, '410 crit', '#60a5fa');
+    setTick(5, '0', '#94a3b8');
+    if (f1) f1.textContent = modelName;
+    if (f2) f2.textContent = 'Cooling ∂T/∂t';
+  }
+
+  if (leg) {
+    const activeTags = [];
+    if (mpShowTemp) activeTags.push('T');
+    if (mpShowGradient) activeTags.push('G');
+    if (mpShowCooling) activeTags.push('Ṫ');
+    leg.textContent = activeTags.length > 0 ? `Active: ${activeTags.join(' + ')}` : 'Layers: None';
+  }
+}
+
+function updateMpFieldChips({ peakTemp, liqC, gMaxKcm, gTailKcm, coolSolidusKs, betaCoolingRate, isBjt, isAborted }) {
+  const tVal = document.getElementById('mpChipTempVal');
+  const gVal = document.getElementById('mpChipGradVal');
+  const cVal = document.getElementById('mpChipCoolVal');
+  if (isBjt) {
+    if (tVal) tVal.textContent = 'Sinter 1250°C · Solid-State';
+    if (gVal) gVal.textContent = '~0 K/cm · Isothermal Furnace';
+    if (cVal) cVal.textContent = '0.2 K/s · Furnace Cool';
+  } else if (isAborted) {
+    if (tVal) tVal.textContent = `Quenched ${Math.round(peakTemp)}°C (P = 0 W)`;
+    if (gVal) gVal.textContent = '0 K/cm · Emitter Off';
+    if (cVal) cVal.textContent = '0 K/s · Ambient Hold';
+  } else {
+    if (tVal) tVal.textContent = `Peak ${Math.round(peakTemp)}°C · Liq ${Math.round(liqC)}°C`;
+    if (gVal) gVal.textContent = `${fmtMpSci(gMaxKcm)} K/cm · Tail ${fmtMpSci(gTailKcm)}`;
+    if (cVal) cVal.textContent = `Sol ${fmtMpSci(coolSolidusKs)} K/s · β/Ms ${fmtMpSci(betaCoolingRate)}`;
+  }
+  syncMpFieldToggleButtons();
+}
+
 // Master function to recalculate and update Melt Pool and Bontha Solidification sections
 function updateMeltPoolAndThermal() {
   const elP = document.getElementById('sl_p');
@@ -18868,10 +19234,49 @@ function updateMeltPoolAndThermal() {
     peakTemp = preheat;
   }
 
-  // Melt Pool Telemetry (Pyrometry, Phase Kinetics, and ASTM F2924 / F3187 Compliance)
+  // Melt Pool Telemetry (Pyrometry, Phase Kinetics, Thermal Gradient G, Cooling Rate T-dot)
   const tBetaMs = isOpticalAborted ? 0 : Number((2.15 * (effAlpha / 0.40) * (effP / Math.max(1.0, effV))).toFixed(1));
   const betaCoolingRate = (tBetaMs > 0) ? Math.round(420.0 / (tBetaMs / 1000.0)) : 0;
   const vMarangoniMmS = isOpticalAborted ? 0 : Math.min(1800, Math.round(180 * Math.pow(effP / 200.0, 0.5) * Math.pow(950 / Math.max(1.0, effV), 0.25)));
+
+  const liqTempC = alloy.liquidusC || 1660.0;
+  const kEffCond = isDedRegime ? 21.9 : 28.4;
+  const deltaTmK = Math.max(50.0, liqTempC - preheat);
+  const gRosenthalKm = (2.0 * Math.PI * kEffCond * deltaTmK * deltaTmK) / Math.max(1.0, effAlpha * effP);
+  const gGeomKm = ((Math.max(liqTempC + 40, peakTemp) - liqTempC) / Math.max(15e-6, (poolWidth * 0.5) * 1e-6));
+  const rawGMaxKcm = (0.55 * gRosenthalKm + 0.45 * gGeomKm) / 100.0;
+  const gMaxKcm = (isOpticalAborted || currentProcess === 'binder-jetting')
+    ? 0
+    : Math.max(40, Math.min(2.5e6, Math.round(rawGMaxKcm)));
+  const gTailKcm = Math.round(gMaxKcm * 0.24);
+  const growthCms = Math.max(0.01, effVMs * 100.0);
+  const gOverR = (gTailKcm > 0) ? Math.round(gTailKcm / growthCms) : 0;
+  const coolSolidusKs = isOpticalAborted ? 0 : Math.round(gTailKcm * growthCms);
+  const pinnCoolKs = (pinnPoolEval && pinnPoolEval.meltPool && Number.isFinite(pinnPoolEval.meltPool.coolingRateKs))
+    ? pinnPoolEval.meltPool.coolingRateKs
+    : coolSolidusKs;
+  const coolPeakKs = isOpticalAborted ? 0 : Math.max(coolSolidusKs, Math.round(pinnCoolKs), betaCoolingRate);
+
+  updateMpColorbar({
+    peakTemp,
+    preheat,
+    gMaxKcm,
+    gTailKcm,
+    coolPeakKs,
+    coolSolidusKs,
+    betaCoolingRate,
+    model: mpModel
+  });
+  updateMpFieldChips({
+    peakTemp,
+    liqC: liqTempC,
+    gMaxKcm,
+    gTailKcm,
+    coolSolidusKs,
+    betaCoolingRate,
+    isBjt: currentProcess === 'binder-jetting',
+    isAborted: isOpticalAborted
+  });
 
   // Metallurgical Phase Evolution synchronized with active Post-Processing selection
   const postSelectEl = document.getElementById('postProcessingSelect');
@@ -19108,7 +19513,11 @@ function updateMeltPoolAndThermal() {
         '<circle cx="470" cy="215" r="5" fill="#c084fc"/>' +
         '<circle cx="510" cy="215" r="5" fill="#c084fc"/>' +
         '<text x="470" y="240" fill="#e2e8f0" font-size="10" font-family="monospace" text-anchor="middle">Aqueous / Solvent Polymeric Binder Droplets (Drop-on-Demand)</text>' +
-        '<text x="470" y="265" fill="#34d399" font-size="10.5" font-family="monospace" text-anchor="middle">Full densification achieved via vacuum furnace sintering (1200–1280°C / 4h)</text>' +
+        '<text x="470" y="265" fill="#34d399" font-size="10.5" font-family="monospace" text-anchor="middle">' +
+          (mpShowTemp ? 'Vacuum Furnace Temperature: 1200–1280°C (Isothermal)' : '') +
+          (mpShowGradient ? ' | Thermal Gradient G ≈ 0 K/cm' : '') +
+          (mpShowCooling ? ' | Furnace Cooling Rate Ṫ ≈ 0.2 K/s' : '') +
+        '</text>' +
         '<rect x="280" y="305" width="380" height="30" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-width="1"/>' +
         '<text x="470" y="324" fill="#c7d2fe" font-size="10.5" font-weight="bold" font-family="monospace" text-anchor="middle">No Molten Melt Pool Formed — Phase Evolution Governed by Sintering</text>' +
       '</g>';
@@ -19124,8 +19533,30 @@ function updateMeltPoolAndThermal() {
       // Hard-clipped Thermal Envelope strictly inside [80, 45, 780, 330] frame
       svgHtml += `<g class="thermal-shapes" clip-path="url(#mpFrameClip)">`;
 
-      // Pyrometry Ms (575°C) Isotherm & t8/5 cooling line
-      if (mpPyrometry && !isOpticalAborted) {
+      // Cooling Rate (Ṫ) Wake Plume & Iso-Cooling Bands (rendered underneath liquid boundary for clarity)
+      if (mpShowCooling && !isOpticalAborted) {
+        const pathCoolOuter = createTeardropPath(poolLength * 1.72, poolWidth * 1.65, 0.28, 1.48, scale, xBeam, 210.0);
+        const pathCoolInner = createTeardropPath(poolLength * 1.38, poolWidth * 1.32, 0.20, 1.18, scale, xBeam, 210.0);
+        svgHtml += `<g class="mp-cooling-layer">`;
+        svgHtml += `<path d="${pathCoolOuter}" fill="url(#coolWakeGrad)" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="6 3" opacity="0.82"/>`;
+        svgHtml += `<path d="${pathCoolInner}" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.88"/>`;
+        const p1X = Math.max(95, rearX);
+        const p2X = Math.max(95, xBeam - 1.12 * span);
+        const p3X = Math.max(95, rearMsX);
+        svgHtml += `<line x1="${p1X.toFixed(1)}" y1="210" x2="${p3X.toFixed(1)}" y2="210" stroke="#34d399" stroke-width="2" stroke-dasharray="5 3" opacity="0.85"/>`;
+        svgHtml += `<circle cx="${p1X.toFixed(1)}" cy="210" r="4" fill="#67e8f9" stroke="#06191a" stroke-width="1.2"/>`;
+        svgHtml += `<circle cx="${p2X.toFixed(1)}" cy="210" r="3.6" fill="#34d399" stroke="#06191a" stroke-width="1.2"/>`;
+        if (p3X >= 98) {
+          svgHtml += `<circle cx="${p3X.toFixed(1)}" cy="210" r="3.2" fill="#38bdf8" stroke="#06191a" stroke-width="1.2"/>`;
+        }
+        const badgeP1Y = mpDims ? 236 : 230;
+        svgHtml += `<rect x="${Math.max(88, Math.min(720, p1X - 42)).toFixed(1)}" y="${badgeP1Y}" width="84" height="14" rx="4" fill="#06191a" stroke="#34d399" stroke-width="0.8"/>`;
+        svgHtml += `<text x="${Math.max(130, Math.min(762, p1X)).toFixed(1)}" y="${badgeP1Y + 10}" fill="#a7f3d0" font-size="8" font-family="monospace" text-anchor="middle">Ṫ=${fmtMpSci(coolSolidusKs)} K/s</text>`;
+        svgHtml += `</g>`;
+      }
+
+      // Pyrometry Ms (575°C) Isotherm & t8/5 cooling line (when Temperature or Cooling is visible)
+      if (mpPyrometry && !isOpticalAborted && (mpShowTemp || mpShowCooling)) {
         const pathMs = createTeardropPath(poolLength * 1.82, poolWidth * 1.85, 0.35, 1.55, scale, xBeam, 210.0);
         svgHtml += `<path d="${pathMs}" fill="none" stroke="#a855f7" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.75"/>`;
         const msLblX = Math.max(95, Math.min(xBeam - 160, rearMsX + 16));
@@ -19147,14 +19578,60 @@ function updateMeltPoolAndThermal() {
         }
       }
 
-      svgHtml += `<path d="${pathHaz}" fill="url(#hazThermalHalo)" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/>`;
-      svgHtml += `<path d="${pathMushy}" fill="rgba(239, 68, 68, 0.22)" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>`;
-      svgHtml += `<path d="${pathMushy}" fill="url(#mushyHatch)" opacity="0.8"/>`;
-      svgHtml += isOpticalAborted
-        ? `<path d="${pathLiquid}" fill="#1e293b" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/>`
-        : `<path d="${pathLiquid}" fill="none" stroke="rgba(0, 247, 255, 0.24)" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquid}" fill="url(#moltenCoreGradient)" stroke="#00f7ff" stroke-width="2.4"/>`;
+      if (mpShowTemp) {
+        svgHtml += `<path d="${pathHaz}" fill="url(#hazThermalHalo)" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/>`;
+        svgHtml += `<path d="${pathMushy}" fill="rgba(239, 68, 68, 0.22)" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+        svgHtml += `<path d="${pathMushy}" fill="url(#mushyHatch)" opacity="0.8"/>`;
+        svgHtml += isOpticalAborted
+          ? `<path d="${pathLiquid}" fill="#1e293b" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/>`
+          : `<path d="${pathLiquid}" fill="none" stroke="rgba(0, 247, 255, 0.24)" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquid}" fill="url(#moltenCoreGradient)" stroke="#00f7ff" stroke-width="2.4"/>`;
+      } else if (mpShowGradient || mpShowCooling) {
+        // Minimal solidus reference contour when Temperature fill is toggled OFF so G & Ṫ remain anchored
+        svgHtml += `<path d="${pathLiquid}" fill="rgba(15, 23, 42, 0.42)" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="5 3" opacity="0.88"/>`;
+      }
+
+      // Thermal Gradient (G = |∇T|) Intensity Rim & Vector Arrows
+      if (mpShowGradient && !isOpticalAborted) {
+        const gNoseLen = Math.max(16, Math.min(34, halfW * 0.58 + 10));
+        const gFlankLen = Math.max(13, Math.min(26, halfW * 0.46 + 8));
+        const gTailLen = Math.max(10, Math.min(18, span * 0.14 + 6));
+        const shX = xBeam - 0.12 * span;
+        const shY = halfW * 0.88;
+        const rkX = xBeam - 0.52 * span;
+        const rkY = halfW * 0.66;
+        svgHtml += `<g class="mp-gradient-layer">`;
+        svgHtml += `<path d="${pathLiquid}" fill="none" stroke="url(#gradFieldStroke)" stroke-width="4.2" opacity="0.9"/>`;
+        svgHtml += renderMpArrowSvg(frontX + gNoseLen, 210, frontX + 2, 210, '#fde047', 2.0);
+        svgHtml += renderMpArrowSvg(shX + 4, 210 - shY - gFlankLen, shX, 210 - shY + 2, '#f472b6', 1.8);
+        svgHtml += renderMpArrowSvg(shX + 4, 210 + shY + gFlankLen, shX, 210 + shY - 2, '#f472b6', 1.8);
+        svgHtml += renderMpArrowSvg(rkX, 210 - rkY - gFlankLen * 0.72, rkX + 4, 210 - rkY + 2, '#e879f9', 1.5);
+        svgHtml += renderMpArrowSvg(rkX, 210 + rkY + gFlankLen * 0.72, rkX + 4, 210 + rkY - 2, '#e879f9', 1.5);
+        svgHtml += renderMpArrowSvg(rearX - gTailLen, 210, rearX + 3, 210, '#c084fc', 1.5);
+        svgHtml += `<rect x="${(frontX + 6).toFixed(1)}" y="${(210 - 30).toFixed(1)}" width="74" height="14" rx="4" fill="#13091f" stroke="#fde047" stroke-width="0.8"/>`;
+        svgHtml += `<text x="${(frontX + 43).toFixed(1)}" y="${(210 - 20).toFixed(1)}" fill="#fef08a" font-size="7.8" font-family="monospace" text-anchor="middle">∇T:${fmtMpSci(gMaxKcm)}</text>`;
+        svgHtml += `</g>`;
+      }
+
+      if (!mpShowTemp && !mpShowGradient && !mpShowCooling) {
+        svgHtml += `<rect x="260" y="190" width="420" height="36" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1"/><text x="470" y="212" fill="#cbd5e1" font-size="11" font-family="monospace" text-anchor="middle">Enable Temperature (T), Gradient (G), or Cooling Rate (Ṫ) above</text>`;
+      }
 
       svgHtml += `</g>`; // End thermal-shapes
+
+      if (!isOpticalAborted) {
+        svgHtml += renderMpFieldHuds({
+          xGrad: 276,
+          yGrad: 52,
+          xCool: 474,
+          yCool: 52,
+          gMaxKcm,
+          gTailKcm,
+          gOverR,
+          coolSolidusKs,
+          betaCoolingRate,
+          isAborted: isOpticalAborted
+        });
+      }
 
       // Marangoni thermocapillary radial surface flow vectors
       if (mpMarangoni && !isOpticalAborted) {
@@ -19317,11 +19794,54 @@ function updateMeltPoolAndThermal() {
       const pathMushyZ = `M ${(frontX + 0.03 * span).toFixed(1)} ${zSurface} C ${(frontX + 0.03 * span).toFixed(1)} ${(zSurface + depthPx * 0.85).toFixed(1)}, ${(midX + 0.18 * span).toFixed(1)} ${(zSurface + depthPx * 1.25).toFixed(1)}, ${midX.toFixed(1)} ${(zSurface + depthPx * 1.25).toFixed(1)} C ${(midX - 0.32 * span).toFixed(1)} ${(zSurface + depthPx * 1.25).toFixed(1)}, ${(rearX - 0.15 * span).toFixed(1)} ${(zSurface + depthPx * 0.5).toFixed(1)}, ${(rearX - 0.15 * span).toFixed(1)} ${zSurface} Z`;
       const pathHazZ = `M ${(frontX + 0.08 * span).toFixed(1)} ${zSurface} C ${(frontX + 0.08 * span).toFixed(1)} ${(zSurface + depthPx * 0.95).toFixed(1)}, ${(midX + 0.2 * span).toFixed(1)} ${(zSurface + depthPx * 1.55).toFixed(1)}, ${midX.toFixed(1)} ${(zSurface + depthPx * 1.55).toFixed(1)} C ${(midX - 0.35 * span).toFixed(1)} ${(zSurface + depthPx * 1.55).toFixed(1)}, ${(rearX - 0.3 * span).toFixed(1)} ${(zSurface + depthPx * 0.6).toFixed(1)}, ${(rearX - 0.3 * span).toFixed(1)} ${zSurface} Z`;
 
-      svgHtml += `<path d="${pathHazZ}" fill="none" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/>`;
-      svgHtml += `<path d="${pathMushyZ}" fill="rgba(239, 68, 68, 0.22)" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>`;
-      svgHtml += isOpticalAborted
-        ? `<path d="${pathLiquidZ}" fill="#1e293b" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/>`
-        : `<path d="${pathLiquidZ}" fill="none" stroke="rgba(0, 247, 255, 0.24)" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquidZ}" fill="url(#moltenCoreGradient)" stroke="#00f7ff" stroke-width="2.4"/>`;
+      if (mpShowCooling && !isOpticalAborted) {
+        const pathCoolZ = `M ${(frontX + 0.05 * span).toFixed(1)} ${zSurface} C ${(frontX + 0.05 * span).toFixed(1)} ${(zSurface + depthPx * 0.9).toFixed(1)}, ${(midX + 0.18 * span).toFixed(1)} ${(zSurface + depthPx * 1.42).toFixed(1)}, ${midX.toFixed(1)} ${(zSurface + depthPx * 1.42).toFixed(1)} C ${(midX - 0.34 * span).toFixed(1)} ${(zSurface + depthPx * 1.42).toFixed(1)}, ${(rearX - 0.26 * span).toFixed(1)} ${(zSurface + depthPx * 0.55).toFixed(1)}, ${(rearX - 0.26 * span).toFixed(1)} ${zSurface} Z`;
+        svgHtml += `<g class="mp-cooling-layer mp-cooling-layer-xz">`;
+        svgHtml += `<path d="${pathCoolZ}" fill="url(#coolWakeGrad)" stroke="#34d399" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.88"/>`;
+        svgHtml += `<circle cx="${rearX.toFixed(1)}" cy="${zSurface}" r="3.8" fill="#67e8f9" stroke="#06191a" stroke-width="1.2"/>`;
+        svgHtml += `<circle cx="${(rearX - 0.22 * span).toFixed(1)}" cy="${(zSurface + depthPx * 0.32).toFixed(1)}" r="3.4" fill="#34d399" stroke="#06191a" stroke-width="1.2"/>`;
+        svgHtml += `</g>`;
+      }
+
+      if (mpShowTemp) {
+        svgHtml += `<path d="${pathHazZ}" fill="none" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/>`;
+        svgHtml += `<path d="${pathMushyZ}" fill="rgba(239, 68, 68, 0.22)" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+        svgHtml += isOpticalAborted
+          ? `<path d="${pathLiquidZ}" fill="#1e293b" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/>`
+          : `<path d="${pathLiquidZ}" fill="none" stroke="rgba(0, 247, 255, 0.24)" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquidZ}" fill="url(#moltenCoreGradient)" stroke="#00f7ff" stroke-width="2.4"/>`;
+      } else if (mpShowGradient || mpShowCooling) {
+        svgHtml += `<path d="${pathLiquidZ}" fill="rgba(15, 23, 42, 0.42)" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="5 3" opacity="0.88"/>`;
+      }
+
+      if (mpShowGradient && !isOpticalAborted) {
+        const gZLen = Math.max(14, Math.min(28, depthPx * 0.45 + 8));
+        svgHtml += `<g class="mp-gradient-layer-xz">`;
+        svgHtml += `<path d="${pathLiquidZ}" fill="none" stroke="url(#gradFieldStroke)" stroke-width="4" opacity="0.9"/>`;
+        svgHtml += renderMpArrowSvg(midX, zSurface + depthPx + gZLen, midX, zSurface + depthPx + 2, '#fde047', 2.0);
+        svgHtml += renderMpArrowSvg(frontX + gZLen * 0.85, zSurface + depthPx * 0.4, frontX + 2, zSurface + depthPx * 0.35, '#f472b6', 1.7);
+        svgHtml += renderMpArrowSvg(midX - 0.26 * span, zSurface + depthPx * 0.85 + gZLen * 0.7, midX - 0.2 * span, zSurface + depthPx * 0.72, '#e879f9', 1.6);
+        svgHtml += renderMpArrowSvg(rearX - gZLen * 0.75, zSurface + 6, rearX + 4, zSurface + 4, '#c084fc', 1.5);
+        svgHtml += `</g>`;
+      }
+
+      if (!mpShowTemp && !mpShowGradient && !mpShowCooling) {
+        svgHtml += `<rect x="260" y="235" width="420" height="36" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1"/><text x="470" y="257" fill="#cbd5e1" font-size="11" font-family="monospace" text-anchor="middle">Enable Temperature (T), Gradient (G), or Cooling Rate (Ṫ) above</text>`;
+      }
+
+      if (!isOpticalAborted) {
+        svgHtml += renderMpFieldHuds({
+          xGrad: 90,
+          yGrad: 106,
+          xCool: 658,
+          yCool: 84,
+          gMaxKcm,
+          gTailKcm,
+          gOverR,
+          coolSolidusKs,
+          betaCoolingRate,
+          isAborted: isOpticalAborted
+        });
+      }
 
       // Incident Beam Column
       if (isOpticalAborted) {
@@ -19423,6 +19943,9 @@ function updateMeltPoolAndThermal() {
       view: mpView,
       marangoni: mpMarangoni,
       pyrometry: mpPyrometry,
+      showTemp: mpShowTemp,
+      showGradient: mpShowGradient,
+      showCooling: mpShowCooling,
       isOpticalAborted
     };
 
