@@ -4502,6 +4502,131 @@
       transition: none !important;
     }
   }
+
+  /* Verified Melt Pool & Thermal Literature Proof Panel */
+  .thermal-proof-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .thermal-proof-filter-btn {
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    background: rgba(15, 23, 42, 0.78);
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .thermal-proof-filter-btn:hover {
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #f8fafc;
+  }
+  .thermal-proof-filter-btn.active {
+    background: rgba(14, 165, 233, 0.22);
+    border-color: rgba(56, 189, 248, 0.78);
+    color: #e0f2fe;
+    font-weight: 700;
+  }
+  .thermal-proof-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 10px;
+  }
+  .thermal-proof-item {
+    background: rgba(15, 23, 42, 0.76);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .thermal-proof-author {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f8fafc;
+    overflow-wrap: anywhere;
+  }
+  .thermal-proof-desc {
+    font-size: 11.5px;
+    color: #cbd5e1;
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+  }
+  .thermal-proof-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 4px;
+  }
+  .thermal-proof-link-doi {
+    font-size: 11px;
+    font-family: "JetBrains Mono", monospace;
+    color: #7dd3fc;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+  .thermal-proof-link-oa {
+    font-size: 11px;
+    font-family: "JetBrains Mono", monospace;
+    color: #6ee7b7;
+    text-decoration: underline;
+  }
+  .thermal-proof-link-scopus {
+    font-size: 11px;
+    font-family: "JetBrains Mono", monospace;
+    color: #ddd6fe;
+    text-decoration: underline;
+  }
+  html.light .thermal-proof-filter-btn {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #334155;
+  }
+  html.light .thermal-proof-filter-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  html.light .thermal-proof-filter-btn.active {
+    background: #0369a1;
+    border-color: #0369a1;
+    color: #ffffff;
+  }
+  html.light .thermal-proof-item {
+    background: #f8fafc;
+    border-color: rgba(3, 105, 161, 0.24);
+  }
+  html.light .thermal-proof-author {
+    color: #0f172a;
+  }
+  html.light .thermal-proof-desc {
+    color: #334155;
+  }
+  html.light .thermal-proof-link-doi {
+    color: #0369a1;
+  }
+  html.light .thermal-proof-link-oa {
+    color: #047857;
+  }
+  html.light .thermal-proof-link-scopus {
+    color: #5b21b6;
+  }
+  html.light #thermalMeltpoolProofCountBadge {
+    color: #0369a1 !important;
+    background: rgba(3, 105, 161, 0.12) !important;
+    border-color: rgba(3, 105, 161, 0.35) !important;
+  }
+  html.light #btnShowThermalInLitTable {
+    color: #0369a1 !important;
+    border-color: rgba(3, 105, 161, 0.4) !important;
+  }
   </style>
 
   <!-- KaTeX math styles & scripts are loaded dynamically on demand via ensureKatexLoaded() so initial mobile FCP stays unblocked -->
@@ -11968,6 +12093,30 @@ window.addEventListener('click', function(e) {
         </div>
       </div>
 
+      <!-- Verified Melt Pool & Thermal Literature Proof Panel -->
+      <div class="res-card" id="thermalMeltpoolProofCard" style="margin-top: 16px;">
+        <div class="res-card-header" style="flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h3 class="res-card-title" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" aria-hidden="true"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/></svg>
+              <span>Verified Melt Pool &amp; Thermal Literature Proof</span>
+              <span class="brand-badge" id="thermalMeltpoolProofCountBadge" style="font-size: 10px; color: #bae6fd; background: rgba(14, 165, 233, 0.16); border-color: rgba(56, 189, 248, 0.45);">30 Scopus-Verified Papers</span>
+            </h3>
+            <div class="res-card-sub">Elsevier Scopus-verified Ti-6Al-4V melt pool thermal gradient (G), cooling rate (T&#775;), CFD, CCT, and in-situ thermography proof corpus (strictly excluded from empirical LOPO-CV training &amp; Lit-vs-ML comparator).</div>
+          </div>
+          <button type="button" id="btnShowThermalInLitTable" class="step-btn" onclick="showThermalInLiteratureTable()" style="font-size: 11px; color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35);">Show in Literature Table &rarr;</button>
+        </div>
+
+        <div class="thermal-proof-pills" id="thermalProofThemePills" role="group" aria-label="Filter verified thermal melt pool papers by theme">
+          <button type="button" class="thermal-proof-filter-btn active" data-theme="ALL" aria-pressed="true" onclick="filterThermalMeltpoolProof('ALL', this)">All Themes</button>
+          <button type="button" class="thermal-proof-filter-btn" data-theme="thermal_gradients_cfd" aria-pressed="false" onclick="filterThermalMeltpoolProof('thermal_gradients_cfd', this)">Thermal Gradients &amp; CFD</button>
+          <button type="button" class="thermal-proof-filter-btn" data-theme="thermal_cycles_cct" aria-pressed="false" onclick="filterThermalMeltpoolProof('thermal_cycles_cct', this)">Thermal Cycles &amp; CCT</button>
+          <button type="button" class="thermal-proof-filter-btn" data-theme="insitu_thermography" aria-pressed="false" onclick="filterThermalMeltpoolProof('insitu_thermography', this)">In-Situ Thermography</button>
+          <button type="button" class="thermal-proof-filter-btn" data-theme="cross_process_review" aria-pressed="false" onclick="filterThermalMeltpoolProof('cross_process_review', this)">Cross-Process Reviews</button>
+        </div>
+
+        <div id="thermalMeltpoolProofGrid" class="thermal-proof-grid"></div>
+      </div>
 
     </div>
 
@@ -19936,12 +20085,16 @@ function deduplicateAndNormalizePapers(rawPapers) {
     const absStr = String(p.abstract || '');
     const mDoi = absStr.match(/DOI:\s*([^|\]]+)/i);
     const mTop = absStr.match(/Topic:\s*([^|\]]+)/i);
+    const mTheme = absStr.match(/Theme:\s*([^|\]]+)/i);
     const mOa = absStr.match(/OA:\s*([^|\]]+)/i);
+    const mScopus = absStr.match(/Scopus:\s*([^|\]]+)/i);
     const mCited = absStr.match(/Cited:\s*(\d+)/i);
     const mJournal = absStr.match(/Journal:\s*([^|\]]+)/i);
     const mPolicy = absStr.match(/Policy:\s*([^|\]]+)/i);
     const topicStr = p.topic || (mTop ? mTop[1].trim() : (curated?.topic || ''));
     const isAlProof = Boolean(curated?.active_learning_proof) || /active learning/i.test(topicStr);
+    const isThermalProof = Boolean(curated?.thermal_meltpool_proof) || /thermal gradients\s*&\s*melt pool/i.test(topicStr);
+    const isExcludedProof = isAlProof || isThermalProof;
     const citedNum = Number.isFinite(Number(curated?.citedByCount))
       ? Number(curated.citedByCount)
       : (mCited ? parseInt(mCited[1], 10) : null);
@@ -19951,16 +20104,18 @@ function deduplicateAndNormalizePapers(rawPapers) {
       author: curated ? curated.author : authorStr,
       process: procStr,
       topic: topicStr,
+      thermalTheme: curated?.thermalTheme || (mTheme ? mTheme[1].trim() : ''),
       doi: p.doi || (curated?.doi || (mDoi ? mDoi[1].trim() : '')),
       oaUrl: sanitizeExternalHttpUrl(p.oaUrl || (curated?.oaUrl || (mOa ? mOa[1].trim() : ''))),
-      scopusUrl: sanitizeExternalHttpUrl(p.scopusUrl || curated?.scopusUrl || ''),
+      scopusUrl: sanitizeExternalHttpUrl(p.scopusUrl || (curated?.scopusUrl || (mScopus ? mScopus[1].trim() : ''))),
       journal: curated?.journal || (mJournal ? mJournal[1].trim() : ''),
       citedByCount: citedNum,
       acquisitionMethod: curated?.acquisitionMethod || (mPolicy ? mPolicy[1].trim() : ''),
       active_learning_proof: isAlProof,
-      benchmark_eligible: isAlProof ? false : Boolean(curated?.benchmark_eligible),
-      params_extracted: isAlProof ? false : Boolean(curated?.params_extracted),
-      type: curated?.type || (isAlProof ? 'MOD' : 'EXP'),
+      thermal_meltpool_proof: isThermalProof,
+      benchmark_eligible: isExcludedProof ? false : Boolean(curated?.benchmark_eligible),
+      params_extracted: isExcludedProof ? false : Boolean(curated?.params_extracted),
+      type: curated?.type || (isAlProof ? 'MOD' : (isThermalProof ? (mTheme && mTheme[1].trim() === 'cross_process_review' ? 'REV' : (mTheme && mTheme[1].trim() === 'insitu_thermography' ? 'EXP' : 'MOD')) : 'EXP')),
       treatment: curated?.treatment || (citedNum !== null ? `Scopus (${citedNum} citations)` : (mTop ? `Scopus (${mTop[1].trim()})` : 'Scopus Indexed (Pending Extraction)')),
       desc: curated?.desc || ((p.title || '') + (absStr ? ` — ${absStr.substring(0, 115)}...` : '')),
       density: denStr,
@@ -19980,7 +20135,7 @@ async function initSupabaseCloudSync() {
     let sourceLabel = 'API Synced';
     if (window.location.protocol !== 'file:') {
       try {
-        const localRes = await fetch('/api/papers?limit=250');
+        const localRes = await fetch('/api/papers?limit=350');
         if (localRes.ok) {
           const payload = await localRes.json();
           const list = Array.isArray(payload) ? payload : (payload.papers || payload.data || []);
@@ -20004,15 +20159,18 @@ async function initSupabaseCloudSync() {
       filterPapersTable();
       updateLitPaperCountBadges(liveCount);
       if (window.ActiveLearningUi) window.ActiveLearningUi.renderProofCard();
+      if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
     } else {
       if (badge) badge.innerText = `⚡ Local Catalog (${PAPERS_DATABASE.length} Papers)`;
       updateLitPaperCountBadges(PAPERS_DATABASE.length);
       if (window.ActiveLearningUi) window.ActiveLearningUi.renderProofCard();
+      if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
     }
   } catch (e) {
     if (badge) badge.innerText = `⚡ Local Catalog (${PAPERS_DATABASE.length} Papers)`;
     updateLitPaperCountBadges(PAPERS_DATABASE.length);
     if (window.ActiveLearningUi) window.ActiveLearningUi.renderProofCard();
+    if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
   }
   drawLitTopicGraph();
 }
@@ -20813,6 +20971,7 @@ function findMatchingLiteratureStudies(state, limit = 5) {
 
   const processFiltered = (typeof PAPERS_DATABASE !== 'undefined' ? PAPERS_DATABASE : []).filter(p => {
     if (p.active_learning_proof || /active learning/i.test(p.topic || '')) return false;
+    if (p.thermal_meltpool_proof || /thermal gradients\s*&\s*melt pool/i.test(p.topic || '')) return false;
     return normalizeComparatorProcess(p.process).includes(normProc);
   });
   const filtered = processFiltered.filter(p => hasValidProcessInputs(p, normProc));
@@ -25114,6 +25273,179 @@ function openCadPartReportModal() {
   openEngineeringReportModal();
 }
 window.openCadPartReportModal = openCadPartReportModal;
+
+// ========================================================
+// VERIFIED MELT POOL & THERMAL LITERATURE PROOF PANEL
+// ========================================================
+const THERMAL_PROOF_THEME_LABELS = {
+  thermal_gradients_cfd: 'Thermal Gradients & CFD',
+  thermal_cycles_cct: 'Thermal Cycles & CCT',
+  insitu_thermography: 'In-Situ Thermography',
+  cross_process_review: 'Cross-Process Reviews'
+};
+let activeThermalProofTheme = 'ALL';
+
+function getThermalMeltpoolProofPapers() {
+  const sourceList = (typeof livePapersCatalog !== 'undefined' && Array.isArray(livePapersCatalog) && livePapersCatalog.length > 0)
+    ? livePapersCatalog
+    : (typeof PAPERS_DATABASE !== 'undefined' && Array.isArray(PAPERS_DATABASE) ? PAPERS_DATABASE : []);
+  return sourceList.filter((p) =>
+    p && (Boolean(p.thermal_meltpool_proof) || /thermal gradients\s*&\s*melt pool/i.test(p.topic || ''))
+  );
+}
+
+function renderThermalMeltpoolProofCard() {
+  const grid = document.getElementById('thermalMeltpoolProofGrid');
+  if (!grid) return;
+
+  const allPapers = getThermalMeltpoolProofPapers();
+  const visible = activeThermalProofTheme === 'ALL'
+    ? allPapers
+    : allPapers.filter((p) => String(p.thermalTheme || '') === activeThermalProofTheme);
+
+  const countBadge = document.getElementById('thermalMeltpoolProofCountBadge');
+  if (countBadge) {
+    countBadge.textContent = activeThermalProofTheme === 'ALL'
+      ? `${allPapers.length} Scopus-Verified Papers`
+      : `${visible.length} of ${allPapers.length} Scopus-Verified Papers`;
+  }
+
+  if (!visible.length) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-size: 12px; color: var(--text-secondary); padding: 10px 0;';
+    empty.textContent = 'Run scripts/sync_thermal_meltpool_papers.mjs to populate verified Ti-6Al-4V melt pool & thermal gradient references.';
+    grid.replaceChildren(empty);
+    return;
+  }
+
+  const cards = visible.map((p) => {
+    const card = document.createElement('article');
+    card.className = 'thermal-proof-item';
+    if (p.thermalTheme) card.setAttribute('data-theme', String(p.thermalTheme));
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;';
+
+    const authorMeta = document.createElement('div');
+    authorMeta.className = 'thermal-proof-author';
+    const idPrefix = p.id ? `${p.id} · ` : '';
+    const journalSuffix = p.journal ? ` · ${p.journal}` : '';
+    authorMeta.textContent = `${idPrefix}${p.author || 'Unknown'}${journalSuffix}`;
+
+    const badgeGroup = document.createElement('div');
+    badgeGroup.style.cssText = 'display: flex; gap: 6px; flex-wrap: wrap; align-items: center;';
+
+    const citeBadge = document.createElement('span');
+    citeBadge.className = 'brand-badge';
+    citeBadge.style.cssText = 'font-size: 10px;';
+    const cites = Number.isFinite(Number(p.citedByCount)) ? Number(p.citedByCount) : null;
+    citeBadge.textContent = cites !== null ? `Cited by ${cites}` : (p.treatment || 'Scopus Verified');
+    badgeGroup.appendChild(citeBadge);
+
+    if (p.process) {
+      const procBadge = document.createElement('span');
+      procBadge.className = 'brand-badge';
+      procBadge.style.cssText = 'font-size: 10px;';
+      procBadge.textContent = p.process;
+      badgeGroup.appendChild(procBadge);
+    }
+
+    topRow.appendChild(authorMeta);
+    topRow.appendChild(badgeGroup);
+    card.appendChild(topRow);
+
+    if (p.thermalTheme) {
+      const themeLine = document.createElement('div');
+      themeLine.style.cssText = 'font-size: 10.5px; font-family: "JetBrains Mono", monospace; font-weight: 700; color: var(--accent-cyan);';
+      themeLine.textContent = `Theme: ${THERMAL_PROOF_THEME_LABELS[p.thermalTheme] || p.thermalTheme}`;
+      card.appendChild(themeLine);
+    }
+
+    const descEl = document.createElement('div');
+    descEl.className = 'thermal-proof-desc';
+    descEl.textContent = p.desc || '';
+    card.appendChild(descEl);
+
+    const linksRow = document.createElement('div');
+    linksRow.className = 'thermal-proof-links';
+
+    const doiStr = String(p.doi || '').trim();
+    const safeDoi = doiStr ? sanitizeExternalHttpUrl(`https://doi.org/${doiStr}`) : '';
+    if (safeDoi) {
+      const doiA = document.createElement('a');
+      doiA.href = safeDoi;
+      doiA.target = '_blank';
+      doiA.rel = 'noopener noreferrer';
+      doiA.className = 'thermal-proof-link-doi';
+      doiA.textContent = `DOI: ${doiStr} ↗`;
+      linksRow.appendChild(doiA);
+    }
+
+    const safeOa = sanitizeExternalHttpUrl(p.oaUrl);
+    if (safeOa) {
+      const oaA = document.createElement('a');
+      oaA.href = safeOa;
+      oaA.target = '_blank';
+      oaA.rel = 'noopener noreferrer';
+      oaA.className = 'thermal-proof-link-oa';
+      oaA.textContent = 'OA Full Text ↗';
+      linksRow.appendChild(oaA);
+    }
+
+    const safeScopus = sanitizeExternalHttpUrl(p.scopusUrl);
+    if (safeScopus && safeScopus !== safeDoi) {
+      const scopusA = document.createElement('a');
+      scopusA.href = safeScopus;
+      scopusA.target = '_blank';
+      scopusA.rel = 'noopener noreferrer';
+      scopusA.className = 'thermal-proof-link-scopus';
+      scopusA.textContent = 'Scopus ↗';
+      linksRow.appendChild(scopusA);
+    }
+
+    card.appendChild(linksRow);
+    return card;
+  });
+
+  grid.replaceChildren(...cards);
+}
+window.renderThermalMeltpoolProofCard = renderThermalMeltpoolProofCard;
+
+function filterThermalMeltpoolProof(theme, btn) {
+  activeThermalProofTheme = theme || 'ALL';
+  document.querySelectorAll('#thermalProofThemePills .thermal-proof-filter-btn').forEach((b) => {
+    const isActive = b === btn || b.getAttribute('data-theme') === activeThermalProofTheme;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+  renderThermalMeltpoolProofCard();
+}
+window.filterThermalMeltpoolProof = filterThermalMeltpoolProof;
+
+function showThermalInLiteratureTable() {
+  if (typeof switchTab === 'function') {
+    switchTab('literature', document.getElementById('navBtnLit'));
+  }
+  const searchEl = document.getElementById('paperSearchInput');
+  if (searchEl) searchEl.value = 'Thermal Gradients & Melt Pool';
+  if (typeof currentProcessFilter !== 'undefined') currentProcessFilter = 'ALL';
+  if (typeof currentTopicFilter !== 'undefined') currentTopicFilter = 'ALL';
+  document.querySelectorAll('#view_literature .mp-toggle-btn').forEach((b) => {
+    b.classList.toggle('active', b.id === 'btnFilterAll');
+  });
+  const typeEl = document.getElementById('paperTypeFilter');
+  if (typeEl) typeEl.value = 'ALL';
+  if (typeof filterPapersTable === 'function') {
+    filterPapersTable();
+  }
+}
+window.showThermalInLiteratureTable = showThermalInLiteratureTable;
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderThermalMeltpoolProofCard);
+} else {
+  renderThermalMeltpoolProofCard();
+}
 
 </script>
 

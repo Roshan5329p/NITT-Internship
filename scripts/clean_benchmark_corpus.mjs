@@ -385,6 +385,21 @@ function main() {
       return copy;
     }
 
+    const isThermalMeltpoolProof =
+      Boolean(copy.thermal_meltpool_proof) ||
+      /thermal gradients\s*&\s*melt pool/i.test(copy.topic || '');
+
+    if (isThermalMeltpoolProof) {
+      copy.topic = copy.topic || 'Thermal Gradients & Melt Pool';
+      copy.thermal_meltpool_proof = true;
+      copy.benchmark_eligible = false;
+      copy.params_extracted = false;
+      copy.specimen_type = 'thermal_meltpool_proof';
+      copy.exclusion_reason =
+        copy.exclusion_reason || 'Thermal gradient, cooling rate & melt pool reference (excluded from LOPO-CV)';
+      return copy;
+    }
+
     const numStr = entry.id.replace(/^P-0*/, '');
     const yr = (entry.author.match(/\b(19|20)\d{2}\b/) || [])[0];
 

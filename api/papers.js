@@ -52,7 +52,7 @@ export default async function handler(req, res) {
 
     const parsedLimit = parseInt(q.limit, 10);
     const parsedOffset = parseInt(q.offset, 10);
-    const limit = Math.max(1, Math.min(Number.isFinite(parsedLimit) ? parsedLimit : 200, 250));
+    const limit = Math.max(1, Math.min(Number.isFinite(parsedLimit) ? parsedLimit : 300, 500));
     const offset = Math.max(0, Number.isFinite(parsedOffset) ? parsedOffset : 0);
 
     let endpoint = `${supabaseUrl}/rest/v1/papers?select=*&order=paper_number.asc&limit=${limit}&offset=${offset}`;

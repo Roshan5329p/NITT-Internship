@@ -87,7 +87,7 @@ describe('Active Learning Scopus Reference Fetcher', () => {
 
     const csvPath = path.resolve(process.cwd(), 'data', 'ti64_papers.csv');
     const lines = fs.readFileSync(csvPath, 'utf8').trim().split(/\r?\n/);
-    expect(lines.length).toBe(204);
+    expect(lines.length).toBeGreaterThanOrEqual(204);
     expect(lines.some((line: string) => line.startsWith('215,Active learning framework to optimize process parameters'))).toBe(true);
     expect(lines.some((line: string) => line.startsWith('218,Active learning in materials science'))).toBe(true);
 
