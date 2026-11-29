@@ -4757,6 +4757,147 @@
     background: rgba(3, 105, 161, 0.12);
     border-color: rgba(3, 105, 161, 0.45);
   }
+  .mp-field-btn[data-field="all"].active {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(244, 114, 182, 0.2), rgba(52, 211, 153, 0.2));
+    border: 1px solid rgba(56, 189, 248, 0.65);
+    color: #f8fafc;
+  }
+  html.light .mp-field-btn[data-field="all"].active {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0c4a6e;
+  }
+  #mpCanvasFrame {
+    background: #06080d;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 6px;
+    position: relative;
+    overflow-x: auto;
+  }
+  #mpCanvasStage {
+    position: relative;
+    min-width: 650px;
+    contain: layout paint;
+    transition: width 0.2s ease;
+  }
+  #mpCanvasStage.is-zoomed {
+    width: 135%;
+    min-width: 1080px;
+  }
+  .mp-stage-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 8px 2px;
+    font-size: 11px;
+    color: #94a3b8;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .mp-stage-footer-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .mp-stage-action-btn {
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 23, 42, 0.85);
+    color: #bae6fd;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .mp-stage-action-btn:hover {
+    border-color: rgba(56, 189, 248, 0.75);
+    color: #ffffff;
+  }
+  .mp-stage-action-btn.active {
+    background: rgba(14, 165, 233, 0.24);
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  #mpFullscreenBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 18, 0.88);
+    backdrop-filter: blur(5px);
+    z-index: 9990;
+  }
+  #mpFullscreenBackdrop.active {
+    display: block !important;
+  }
+  #mpSimCard.is-fullscreen {
+    position: fixed !important;
+    inset: 12px !important;
+    z-index: 9995 !important;
+    margin: 0 !important;
+    padding: 12px 16px !important;
+    max-width: none !important;
+    width: auto !important;
+    height: calc(100vh - 24px) !important;
+    display: block !important;
+    overflow-y: auto !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 0 100vmax rgba(2, 6, 18, 0.86) !important;
+    border: 1px solid rgba(56, 189, 248, 0.48) !important;
+  }
+  #mpSimCard.is-fullscreen .model-card-header {
+    margin-bottom: 8px !important;
+    gap: 8px !important;
+  }
+  #mpSimCard.is-fullscreen .model-card-sub {
+    display: none;
+  }
+  #mpSimCard.is-fullscreen .mp-pill-btn,
+  #mpSimCard.is-fullscreen .mp-preset-btn,
+  #mpSimCard.is-fullscreen .mp-toggle-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+  #mpSimCard.is-fullscreen #mpCanvasFrame {
+    display: block;
+    padding: 6px;
+    height: auto;
+  }
+  #mpSimCard.is-fullscreen #mpCanvasStage:not(.is-zoomed) {
+    width: 100%;
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+  #mpSimCard.is-fullscreen .mp-fields-strip {
+    margin-top: 8px;
+    gap: 8px;
+  }
+  #mpSimCard.is-fullscreen .mp-field-chip {
+    padding: 6px 10px;
+  }
+  @media (max-width: 768px) {
+    #mpSimCard.is-fullscreen {
+      inset: 6px !important;
+      padding: 10px !important;
+      height: calc(100vh - 12px) !important;
+    }
+    #mpSimCard.is-fullscreen #mpCanvasStage:not(.is-zoomed) {
+      max-width: none;
+    }
+    .mp-stage-footer-bar {
+      font-size: 10px;
+    }
+  }
+  html.light #mpSimCard.is-fullscreen {
+    background: #ffffff !important;
+  }
+  html.light #btnMpExpand {
+    color: #0369a1 !important;
+    border-color: rgba(3, 105, 161, 0.45) !important;
+  }
   </style>
 
   <!-- KaTeX math styles & scripts are loaded dynamically on demand via ensureKatexLoaded() so initial mobile FCP stays unblocked -->
@@ -11383,7 +11524,9 @@ window.addEventListener('click', function(e) {
     <div id="view_melt-pool" class="tab-view">
       
       <!-- SUBSECTION 1: KU LEUVEN HYBRID vs ROSENTHAL MELT POOL & 3D THERMAL FIELD (SCREENSHOTS 1, 2, 3, 4) -->
-      <div class="model-card" style="margin-bottom: 20px;">
+      <div id="mpSimCardAnchor" style="display: none;"></div>
+      <div id="mpFullscreenBackdrop" onclick="toggleMpFullscreen(false)" aria-hidden="true"></div>
+      <div class="model-card" id="mpSimCard" style="margin-bottom: 20px;">
         <div class="model-card-header" style="flex-wrap: wrap; gap: 12px;">
           <div>
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -11450,6 +11593,9 @@ window.addEventListener('click', function(e) {
               <button type="button" class="mp-toggle-btn mp-field-btn" id="btnMpFieldCool" data-field="cooling" aria-pressed="false" onclick="toggleMpOverlay('cooling')">
                 <span aria-hidden="true">❄️</span> Cooling Rate (Ṫ)
               </button>
+              <button type="button" class="mp-toggle-btn mp-field-btn" id="btnMpFieldAll" data-field="all" aria-pressed="false" onclick="toggleMpAllFields()">
+                <span aria-hidden="true">✦</span> All 3
+              </button>
             </div>
 
             <!-- Live 60 FPS Fluid Simulation & Pyrometry Controls -->
@@ -11466,14 +11612,16 @@ window.addEventListener('click', function(e) {
               <button type="button" class="mp-toggle-btn" id="btnMpAbort" onclick="toggleEmergencyAbort()" style="border-color: rgba(239,68,68,0.4); color: #fca5a5;">
                 <span id="txtMpAbort">⛔ Quench Emitter</span>
               </button>
+              <button type="button" class="mp-toggle-btn" id="btnMpZoom" aria-pressed="false" onclick="toggleMpStageZoom()">🔍 Zoom 1.35×</button>
+              <button type="button" class="mp-toggle-btn" id="btnMpExpand" aria-pressed="false" onclick="toggleMpFullscreen()" style="border-color: rgba(56,189,248,0.45); color: #bae6fd;">⛶ Expand Fullscreen</button>
               <button type="button" class="chart-dl-btn" id="btnDlMpSvg" onclick="downloadDashboardGraph('mpSvg', 'melt-pool-thermal-simulation', 'Melt Pool Thermal Field & Solidification Simulation', {overlayCanvasId:'mpAnimCanvas'})" aria-label="Download Melt Pool simulation graph as PNG">↓ PNG</button>
             </div>
           </div>
         </div>
 
         <!-- SVG Visualizer Canvas Container -->
-        <div style="background: #06080d; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; position: relative; overflow-x: auto;">
-          <div id="mpCanvasStage" style="position: relative; min-width: 650px; contain: layout paint;">
+        <div id="mpCanvasFrame">
+          <div id="mpCanvasStage">
           <svg id="mpSvg" viewBox="0 0 960 440" style="width: 100%; height: auto; display: block;" preserveAspectRatio="xMidYMid meet">
             <defs>
               <!-- Molten Liquid Core Radial Gradient -->
@@ -11651,6 +11799,14 @@ window.addEventListener('click', function(e) {
             </g>
           </svg>
           <canvas id="mpAnimCanvas" width="960" height="440" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; will-change: transform;"></canvas>
+          </div>
+          <div class="mp-stage-footer-bar">
+            <span>Tip: Enable <strong>✦ All 3</strong> or expand fullscreen to inspect T, |∇T| vectors &amp; cooling wakes side-by-side</span>
+            <div class="mp-stage-footer-actions">
+              <button type="button" class="mp-stage-action-btn" id="btnMpFrameAll3" onclick="toggleMpAllFields()">✦ All 3 Fields</button>
+              <button type="button" class="mp-stage-action-btn" id="btnMpFrameZoom" aria-pressed="false" onclick="toggleMpStageZoom()">🔍 Zoom 1.35×</button>
+              <button type="button" class="mp-stage-action-btn" id="btnMpFrameExpand" aria-pressed="false" onclick="toggleMpFullscreen()">⛶ Expand Fullscreen</button>
+            </div>
           </div>
         </div>
 
@@ -18639,6 +18795,112 @@ function syncMpFieldToggleButtons() {
   syncPair('btnMpFieldTemp', 'mpChipTemp', 'mpChipTempState', mpShowTemp);
   syncPair('btnMpFieldGrad', 'mpChipGrad', 'mpChipGradState', mpShowGradient);
   syncPair('btnMpFieldCool', 'mpChipCool', 'mpChipCoolState', mpShowCooling);
+
+  const allThree = Boolean(mpShowTemp && mpShowGradient && mpShowCooling);
+  ['btnMpFieldAll', 'btnMpFrameAll3'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.toggle('active', allThree);
+      el.setAttribute('aria-pressed', allThree ? 'true' : 'false');
+    }
+  });
+}
+
+function toggleMpAllFields() {
+  const allThree = Boolean(mpShowTemp && mpShowGradient && mpShowCooling);
+  if (allThree) {
+    mpShowTemp = true;
+    mpShowGradient = false;
+    mpShowCooling = false;
+  } else {
+    mpShowTemp = true;
+    mpShowGradient = true;
+    mpShowCooling = true;
+  }
+  syncMpFieldToggleButtons();
+  updateMeltPoolAndThermal();
+}
+
+let mpStageZoomed = false;
+let mpFullscreenOpen = false;
+
+function toggleMpStageZoom(forceState) {
+  mpStageZoomed = (typeof forceState === 'boolean') ? forceState : !mpStageZoomed;
+  const stage = document.getElementById('mpCanvasStage');
+  if (stage) stage.classList.toggle('is-zoomed', mpStageZoomed);
+  ['btnMpZoom', 'btnMpFrameZoom'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) {
+      b.classList.toggle('active', mpStageZoomed);
+      b.setAttribute('aria-pressed', mpStageZoomed ? 'true' : 'false');
+      b.textContent = mpStageZoomed ? '🔍 Reset Zoom (1×)' : '🔍 Zoom 1.35×';
+    }
+  });
+  markMpCanvasResize();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      markMpCanvasResize();
+      drawMpAnimationFrame();
+    });
+  } else {
+    drawMpAnimationFrame();
+  }
+}
+
+function toggleMpFullscreen(forceState) {
+  mpFullscreenOpen = (typeof forceState === 'boolean') ? forceState : !mpFullscreenOpen;
+  const card = document.getElementById('mpSimCard');
+  const anchor = document.getElementById('mpSimCardAnchor');
+  const backdrop = document.getElementById('mpFullscreenBackdrop');
+
+  if (typeof document !== 'undefined' && document.body && card) {
+    if (mpFullscreenOpen) {
+      if (backdrop && backdrop.parentElement !== document.body) {
+        document.body.appendChild(backdrop);
+      }
+      if (card.parentElement !== document.body) {
+        document.body.appendChild(card);
+      }
+    } else if (anchor && anchor.parentElement && card.parentElement === document.body) {
+      if (backdrop) anchor.parentElement.insertBefore(backdrop, anchor.nextSibling);
+      anchor.parentElement.insertBefore(card, (backdrop && backdrop.nextSibling) ? backdrop.nextSibling : anchor.nextSibling);
+    }
+  }
+
+  if (card) card.classList.toggle('is-fullscreen', mpFullscreenOpen);
+  if (backdrop) {
+    backdrop.classList.toggle('active', mpFullscreenOpen);
+    backdrop.style.display = mpFullscreenOpen ? 'block' : 'none';
+    backdrop.setAttribute('aria-hidden', mpFullscreenOpen ? 'false' : 'true');
+  }
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.style.overflow = mpFullscreenOpen ? 'hidden' : '';
+  }
+  ['btnMpExpand', 'btnMpFrameExpand'].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) {
+      b.classList.toggle('active', mpFullscreenOpen);
+      b.setAttribute('aria-pressed', mpFullscreenOpen ? 'true' : 'false');
+      b.textContent = mpFullscreenOpen ? '✕ Exit Fullscreen' : '⛶ Expand Fullscreen';
+    }
+  });
+  markMpCanvasResize();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      markMpCanvasResize();
+      drawMpAnimationFrame();
+    });
+  } else {
+    drawMpAnimationFrame();
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mpFullscreenOpen) {
+      toggleMpFullscreen(false);
+    }
+  });
 }
 
 function toggleMpOverlay(k) {
@@ -18968,9 +19230,9 @@ function renderMpFieldHuds({ xGrad, yGrad, xCool, yCool, gMaxKcm, gTailKcm, gOve
     const gSubStr = isAborted ? 'Beam Quenched | G/R = 0' : `Tail ${fmtMpSci(gTailKcm)} · G/R ${fmtMpSci(gOverR)}`;
     out += `
       <g class="mp-gradient-hud" id="mpGradientHudBadge">
-        <rect x="${xGrad}" y="${yGrad}" width="192" height="32" rx="6" fill="#13091f" fill-opacity="0.92" stroke="#f472b6" stroke-width="1.2"/>
-        <text x="${xGrad + 8}" y="${yGrad + 13}" fill="#fbcfe8" font-size="9.5" font-weight="bold" font-family="monospace">📐 G_max = ${gMaxStr}</text>
-        <text x="${xGrad + 8}" y="${yGrad + 25}" fill="#f9a8d4" font-size="8.2" font-family="monospace">${gSubStr}</text>
+        <rect x="${xGrad}" y="${yGrad}" width="194" height="33" rx="6" fill="#13091f" fill-opacity="0.94" stroke="#f472b6" stroke-width="1.35"/>
+        <text x="${xGrad + 8}" y="${yGrad + 13.5}" fill="#fbcfe8" font-size="10" font-weight="bold" font-family="monospace">📐 G_max = ${gMaxStr}</text>
+        <text x="${xGrad + 8}" y="${yGrad + 26}" fill="#f9a8d4" font-size="8.5" font-family="monospace">${gSubStr}</text>
       </g>
     `;
   }
@@ -18980,9 +19242,9 @@ function renderMpFieldHuds({ xGrad, yGrad, xCool, yCool, gMaxKcm, gTailKcm, gOve
     const cSubStr = isAborted ? 'Quenched · 0 K/s' : `β/Ms ${fmtMpSci(betaCoolingRate)} · ${phaseMode}`;
     out += `
       <g class="mp-cooling-hud" id="mpCoolingHudBadge">
-        <rect x="${xCool}" y="${yCool}" width="194" height="32" rx="6" fill="#06191a" fill-opacity="0.92" stroke="#34d399" stroke-width="1.2"/>
-        <text x="${xCool + 8}" y="${yCool + 13}" fill="#a7f3d0" font-size="9.5" font-weight="bold" font-family="monospace">❄️ Ṫ_sol = ${cSolStr}</text>
-        <text x="${xCool + 8}" y="${yCool + 25}" fill="#6ee7b7" font-size="8.2" font-family="monospace">${cSubStr}</text>
+        <rect x="${xCool}" y="${yCool}" width="196" height="33" rx="6" fill="#06191a" fill-opacity="0.94" stroke="#34d399" stroke-width="1.35"/>
+        <text x="${xCool + 8}" y="${yCool + 13.5}" fill="#a7f3d0" font-size="10" font-weight="bold" font-family="monospace">❄️ Ṫ_sol = ${cSolStr}</text>
+        <text x="${xCool + 8}" y="${yCool + 26}" fill="#6ee7b7" font-size="8.5" font-family="monospace">${cSubStr}</text>
       </g>
     `;
   }
@@ -19406,9 +19668,9 @@ function updateMeltPoolAndThermal() {
   if (layers) {
     // Adaptive visual auto-scale strictly bounded to frame [80, 45, 780, 330] across all regimes
     const hasMs = mpPyrometry && !isOpticalAborted;
-    const rearRatio = hasMs ? 2.821 : 1.8125;
-    const frontRatio = hasMs ? 0.637 : 0.377;
-    const widthRatio = hasMs ? 1.85 : 1.48;
+    const rearRatio = hasMs ? 2.35 : 1.72;
+    const frontRatio = hasMs ? 0.52 : 0.35;
+    const widthRatio = hasMs ? 1.65 : 1.42;
 
     // Bulletproof guards against non-finite values across any edge-case inputs
     poolLength = (Number.isFinite(poolLength) && poolLength > 0) ? poolLength : 330;
@@ -19417,15 +19679,13 @@ function updateMeltPoolAndThermal() {
 
     const maxEnvelopeLen = poolLength * (rearRatio + frontRatio);
     const maxEnvelopeWid = poolWidth * widthRatio;
-    const maxEnvelopeDep = poolDepth * 1.6;
+    const maxEnvelopeDep = poolDepth * 1.5;
 
-    // Available span inside canvas [80, 45, 780, 330]:
-    // X span: 620 px budget for envelope to leave >= 45 px left margin and >= 65 px right margin for scan arrow
-    // Y span: 210 px budget for envelope to leave >= 45 px top margin for callouts and >= 45 px bottom margin
-    const scaleX = 620.0 / Math.max(200, maxEnvelopeLen);
-    const scaleY = 210.0 / Math.max(60, maxEnvelopeWid);
-    const scaleZ = 160.0 / Math.max(50, maxEnvelopeDep);
-    const scale = Math.min(0.65, Math.min(scaleX, Math.min(scaleY, scaleZ)));
+    // Generous internal scale so T, G vectors & Ṫ wakes read effortlessly side-by-side
+    const scaleX = 650.0 / Math.max(200, maxEnvelopeLen);
+    const scaleY = 235.0 / Math.max(60, maxEnvelopeWid);
+    const scaleZ = 180.0 / Math.max(50, maxEnvelopeDep);
+    const scale = Math.min(0.85, Math.min(scaleX, Math.min(scaleY, scaleZ)));
 
     const span = poolLength * scale;
     const halfW = (poolWidth / 2) * scale;
@@ -19535,32 +19795,33 @@ function updateMeltPoolAndThermal() {
 
       // Cooling Rate (Ṫ) Wake Plume & Iso-Cooling Bands (rendered underneath liquid boundary for clarity)
       if (mpShowCooling && !isOpticalAborted) {
-        const pathCoolOuter = createTeardropPath(poolLength * 1.72, poolWidth * 1.65, 0.28, 1.48, scale, xBeam, 210.0);
-        const pathCoolInner = createTeardropPath(poolLength * 1.38, poolWidth * 1.32, 0.20, 1.18, scale, xBeam, 210.0);
+        const pathCoolOuter = createTeardropPath(poolLength * 1.48, poolWidth * 1.50, 0.25, 1.28, scale, xBeam, 210.0);
+        const pathCoolInner = createTeardropPath(poolLength * 1.24, poolWidth * 1.24, 0.18, 1.06, scale, xBeam, 210.0);
         svgHtml += `<g class="mp-cooling-layer">`;
-        svgHtml += `<path d="${pathCoolOuter}" fill="url(#coolWakeGrad)" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="6 3" opacity="0.82"/>`;
-        svgHtml += `<path d="${pathCoolInner}" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.88"/>`;
+        svgHtml += `<path d="${pathCoolOuter}" fill="url(#coolWakeGrad)" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="6 3" opacity="0.85"/>`;
+        svgHtml += `<path d="${pathCoolInner}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>`;
         const p1X = Math.max(95, rearX);
-        const p2X = Math.max(95, xBeam - 1.12 * span);
-        const p3X = Math.max(95, rearMsX);
-        svgHtml += `<line x1="${p1X.toFixed(1)}" y1="210" x2="${p3X.toFixed(1)}" y2="210" stroke="#34d399" stroke-width="2" stroke-dasharray="5 3" opacity="0.85"/>`;
-        svgHtml += `<circle cx="${p1X.toFixed(1)}" cy="210" r="4" fill="#67e8f9" stroke="#06191a" stroke-width="1.2"/>`;
-        svgHtml += `<circle cx="${p2X.toFixed(1)}" cy="210" r="3.6" fill="#34d399" stroke="#06191a" stroke-width="1.2"/>`;
+        const p2X = Math.max(95, xBeam - 1.04 * span);
+        const p3X = Math.max(95, xBeam - 1.32 * span);
+        svgHtml += `<line x1="${p1X.toFixed(1)}" y1="210" x2="${p3X.toFixed(1)}" y2="210" stroke="#34d399" stroke-width="2.2" stroke-dasharray="5 3" opacity="0.88"/>`;
+        svgHtml += `<circle cx="${p1X.toFixed(1)}" cy="210" r="4.2" fill="#67e8f9" stroke="#06191a" stroke-width="1.2"/>`;
+        svgHtml += `<circle cx="${p2X.toFixed(1)}" cy="210" r="3.8" fill="#34d399" stroke="#06191a" stroke-width="1.2"/>`;
         if (p3X >= 98) {
-          svgHtml += `<circle cx="${p3X.toFixed(1)}" cy="210" r="3.2" fill="#38bdf8" stroke="#06191a" stroke-width="1.2"/>`;
+          svgHtml += `<circle cx="${p3X.toFixed(1)}" cy="210" r="3.4" fill="#38bdf8" stroke="#06191a" stroke-width="1.2"/>`;
         }
-        const badgeP1Y = mpDims ? 236 : 230;
-        svgHtml += `<rect x="${Math.max(88, Math.min(720, p1X - 42)).toFixed(1)}" y="${badgeP1Y}" width="84" height="14" rx="4" fill="#06191a" stroke="#34d399" stroke-width="0.8"/>`;
-        svgHtml += `<text x="${Math.max(130, Math.min(762, p1X)).toFixed(1)}" y="${badgeP1Y + 10}" fill="#a7f3d0" font-size="8" font-family="monospace" text-anchor="middle">Ṫ=${fmtMpSci(coolSolidusKs)} K/s</text>`;
+        const coolBadgeX = Math.max(134, Math.min(rearX - 12, p2X));
+        const coolBadgeY = 178;
+        svgHtml += `<rect x="${(coolBadgeX - 44).toFixed(1)}" y="${coolBadgeY}" width="88" height="15" rx="4" fill="#06191a" stroke="#34d399" stroke-width="0.9"/>`;
+        svgHtml += `<text x="${coolBadgeX.toFixed(1)}" y="${coolBadgeY + 10.5}" fill="#a7f3d0" font-size="8.2" font-family="monospace" text-anchor="middle">Ṫ=${fmtMpSci(coolSolidusKs)} K/s</text>`;
         svgHtml += `</g>`;
       }
 
       // Pyrometry Ms (575°C) Isotherm & t8/5 cooling line (when Temperature or Cooling is visible)
       if (mpPyrometry && !isOpticalAborted && (mpShowTemp || mpShowCooling)) {
-        const pathMs = createTeardropPath(poolLength * 1.82, poolWidth * 1.85, 0.35, 1.55, scale, xBeam, 210.0);
+        const pathMs = createTeardropPath(poolLength * 1.52, poolWidth * 1.62, 0.30, 1.32, scale, xBeam, 210.0);
         svgHtml += `<path d="${pathMs}" fill="none" stroke="#a855f7" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.75"/>`;
-        const msLblX = Math.max(95, Math.min(xBeam - 160, rearMsX + 16));
-        const msLblY = Math.max(102, Math.min(136, Math.round(210 - halfW * 1.85 - 8)));
+        const msLblX = Math.max(95, Math.min(xBeam - 160, rearX - 0.35 * span));
+        const msLblY = Math.max(102, Math.min(136, Math.round(210 - halfW * 1.62 - 8)));
         svgHtml += `
           <g class="ms-label">
             <rect x="${(msLblX - 4).toFixed(1)}" y="${(msLblY - 10).toFixed(1)}" width="158" height="14" rx="3" fill="#070c14" fill-opacity="0.85" stroke="#a855f7" stroke-width="0.7"/>
@@ -19569,12 +19830,13 @@ function updateMeltPoolAndThermal() {
         `;
 
         // t_β/Ms cooling pyrometry interval line (995°C to 575°C)
-        const t85_X1 = xBeam - 0.72 * poolLength * scale;
-        const t85_X2 = xBeam - 1.35 * poolLength * scale;
+        const t85_X1 = xBeam - 0.70 * poolLength * scale;
+        const t85_X2 = xBeam - 1.24 * poolLength * scale;
         if (t85_X2 >= 85 && t85_X1 <= 855) {
+          const tBetaCenterX = Math.max(136, Math.min(795, (t85_X1 + t85_X2) / 2));
           svgHtml += `<line x1="${t85_X1.toFixed(1)}" y1="210" x2="${t85_X2.toFixed(1)}" y2="210" stroke="#c084fc" stroke-width="3" stroke-linecap="round" opacity="0.85"/>`;
-          svgHtml += `<rect x="${((t85_X1 + t85_X2)/2 - 50).toFixed(1)}" y="214" width="100" height="14" rx="4" fill="#070c14" stroke="#a855f7" stroke-width="0.8"/>`;
-          svgHtml += `<text x="${((t85_X1 + t85_X2)/2).toFixed(1)}" y="224" fill="#e9d5ff" font-size="8.5" font-family="monospace" text-anchor="middle">t_β/Ms = ${tBetaMs} ms</text>`;
+          svgHtml += `<rect x="${(tBetaCenterX - 50).toFixed(1)}" y="216" width="100" height="14" rx="4" fill="#070c14" stroke="#a855f7" stroke-width="0.8"/>`;
+          svgHtml += `<text x="${tBetaCenterX.toFixed(1)}" y="226" fill="#e9d5ff" font-size="8.5" font-family="monospace" text-anchor="middle">t_β/Ms = ${tBetaMs} ms</text>`;
         }
       }
 
@@ -19601,14 +19863,14 @@ function updateMeltPoolAndThermal() {
         const rkY = halfW * 0.66;
         svgHtml += `<g class="mp-gradient-layer">`;
         svgHtml += `<path d="${pathLiquid}" fill="none" stroke="url(#gradFieldStroke)" stroke-width="4.2" opacity="0.9"/>`;
-        svgHtml += renderMpArrowSvg(frontX + gNoseLen, 210, frontX + 2, 210, '#fde047', 2.0);
-        svgHtml += renderMpArrowSvg(shX + 4, 210 - shY - gFlankLen, shX, 210 - shY + 2, '#f472b6', 1.8);
-        svgHtml += renderMpArrowSvg(shX + 4, 210 + shY + gFlankLen, shX, 210 + shY - 2, '#f472b6', 1.8);
-        svgHtml += renderMpArrowSvg(rkX, 210 - rkY - gFlankLen * 0.72, rkX + 4, 210 - rkY + 2, '#e879f9', 1.5);
-        svgHtml += renderMpArrowSvg(rkX, 210 + rkY + gFlankLen * 0.72, rkX + 4, 210 + rkY - 2, '#e879f9', 1.5);
-        svgHtml += renderMpArrowSvg(rearX - gTailLen, 210, rearX + 3, 210, '#c084fc', 1.5);
-        svgHtml += `<rect x="${(frontX + 6).toFixed(1)}" y="${(210 - 30).toFixed(1)}" width="74" height="14" rx="4" fill="#13091f" stroke="#fde047" stroke-width="0.8"/>`;
-        svgHtml += `<text x="${(frontX + 43).toFixed(1)}" y="${(210 - 20).toFixed(1)}" fill="#fef08a" font-size="7.8" font-family="monospace" text-anchor="middle">∇T:${fmtMpSci(gMaxKcm)}</text>`;
+        svgHtml += renderMpArrowSvg(frontX + gNoseLen, 210, frontX + 2, 210, '#fde047', 2.2);
+        svgHtml += renderMpArrowSvg(shX + 4, 210 - shY - gFlankLen, shX, 210 - shY + 2, '#f472b6', 2.0);
+        svgHtml += renderMpArrowSvg(shX + 4, 210 + shY + gFlankLen, shX, 210 + shY - 2, '#f472b6', 2.0);
+        svgHtml += renderMpArrowSvg(rkX, 210 - rkY - gFlankLen * 0.72, rkX + 4, 210 - rkY + 2, '#e879f9', 1.75);
+        svgHtml += renderMpArrowSvg(rkX, 210 + rkY + gFlankLen * 0.72, rkX + 4, 210 + rkY - 2, '#e879f9', 1.75);
+        svgHtml += renderMpArrowSvg(rearX - gTailLen, 210, rearX + 3, 210, '#c084fc', 1.75);
+        svgHtml += `<rect x="${(frontX + 6).toFixed(1)}" y="${(210 - 31).toFixed(1)}" width="78" height="15" rx="4" fill="#13091f" stroke="#fde047" stroke-width="0.9"/>`;
+        svgHtml += `<text x="${(frontX + 45).toFixed(1)}" y="${(210 - 20.5).toFixed(1)}" fill="#fef08a" font-size="8.2" font-family="monospace" text-anchor="middle">∇T:${fmtMpSci(gMaxKcm)}</text>`;
         svgHtml += `</g>`;
       }
 
