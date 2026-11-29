@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-<script defer src="js/dashboard-data.js"></script>
+<script defer src="js/dashboard-data.js?v=20261129a"></script>
 <script defer src="js/pinn-cad-showcase.js"></script>
 <script defer src="js/ui-motion.js"></script>
 <script defer src="js/active-learning-ui.js?v=20261126b"></script>
@@ -15554,6 +15554,9 @@ function switchTab(tabId, btn) {
   } else if (typeof PinnCadShowcase !== 'undefined') {
     PinnCadShowcase.pauseShowcase();
   }
+  if (tabId === 'melt-pool' && typeof renderThermalMeltpoolProofCard === 'function') {
+    renderThermalMeltpoolProofCard();
+  }
   if (tabId === 'active-learning' && typeof window !== 'undefined' && window.ActiveLearningUi) {
     if (typeof window.ActiveLearningUi.renderProofCard === 'function') window.ActiveLearningUi.renderProofCard();
     if (typeof window.ActiveLearningUi.initPlanner === 'function') window.ActiveLearningUi.initPlanner(true);
@@ -25286,12 +25289,14 @@ const THERMAL_PROOF_THEME_LABELS = {
 let activeThermalProofTheme = 'ALL';
 
 function getThermalMeltpoolProofPapers() {
-  const sourceList = (typeof livePapersCatalog !== 'undefined' && Array.isArray(livePapersCatalog) && livePapersCatalog.length > 0)
-    ? livePapersCatalog
-    : (typeof PAPERS_DATABASE !== 'undefined' && Array.isArray(PAPERS_DATABASE) ? PAPERS_DATABASE : []);
-  return sourceList.filter((p) =>
-    p && (Boolean(p.thermal_meltpool_proof) || /thermal gradients\s*&\s*melt pool/i.test(p.topic || ''))
-  );
+  const isThermalMatch = (p) =>
+    p && (Boolean(p.thermal_meltpool_proof) || /thermal gradients\s*&\s*melt pool/i.test(p.topic || ''));
+  if (typeof livePapersCatalog !== 'undefined' && Array.isArray(livePapersCatalog) && livePapersCatalog.length > 0) {
+    const liveMatches = livePapersCatalog.filter(isThermalMatch);
+    if (liveMatches.length > 0) return liveMatches;
+  }
+  const fallbackList = (typeof PAPERS_DATABASE !== 'undefined' && Array.isArray(PAPERS_DATABASE)) ? PAPERS_DATABASE : [];
+  return fallbackList.filter(isThermalMatch);
 }
 
 function renderThermalMeltpoolProofCard() {
