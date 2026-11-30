@@ -92,6 +92,7 @@
 </script>
 <style>
   :root, html.dark {
+    color-scheme: dark;
     --bg-base: #141416;
     --bg-card: #1c1c1e;
     --bg-subcard: #232326;
@@ -131,9 +132,32 @@
     --table-border: rgba(255, 255, 255, 0.06);
     --regime-banner-bg: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(28, 28, 30, 0.9));
     --regime-banner-border: rgba(16, 185, 129, 0.35);
+    --surface-base: var(--bg-base);
+    --surface-card: var(--bg-card);
+    --surface-elevated: var(--bg-subcard);
+    --border-subtle: #64748b;
+    --border-strong: #cbd5e1;
+    --radius-card: 16px;
+    --radius-control: 10px;
+    --radius-pill: 999px;
+    --pad-card: 18px;
+    --gap-section: 16px;
+    --chart-axis: #cbd5e1;
+    --chart-grid: 0.72;
+    --chart-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --chart-label-size: 11px;
+    --chart-legend-size: 11px;
+    --focus-ring: #95a4fc;
+    --status-optimal: #34d399;
+    --status-warning: #fbbf24;
+    --status-defect: #fb7185;
+    --status-pass: #34d399;
+    --status-fail: #fb7185;
+    --status-ood: #60a5fa;
   }
 
-  html.light {
+  html.light, [data-theme="light"] {
+    color-scheme: light;
     --bg-base: #f7f9fb;
     --bg-card: #ffffff;
     --bg-subcard: #f4f6f9;
@@ -144,14 +168,14 @@
     --text-primary: #1c1c1c;
     --text-secondary: #334155;
     --text-muted: #475569;
-    --accent-cyan: #0369a1;
+    --accent-cyan: #005b8f;
     --accent-blue: #0369a1;
     --accent-indigo: #4f46e5;
     --accent-purple: #7c3aed;
     --accent-emerald: #047857;
-    --accent-mint: #059669;
-    --accent-amber: #b45309;
-    --accent-yellow: #92400e;
+    --accent-mint: #047857;
+    --accent-amber: #92400e;
+    --accent-yellow: #854d0e;
     --accent-rose: #b91c1c;
     --kpi-card-1-bg: #e3f5ff;
     --kpi-card-2-bg: #e5ecf6;
@@ -173,6 +197,21 @@
     --table-border: rgba(0, 0, 0, 0.06);
     --regime-banner-bg: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(255, 255, 255, 0.95));
     --regime-banner-border: rgba(16, 185, 129, 0.4);
+    --surface-base: var(--bg-base);
+    --surface-card: var(--bg-card);
+    --surface-elevated: var(--bg-subcard);
+    --border-subtle: #64748b;
+    --border-strong: #334155;
+    --chart-axis: #334155;
+    --chart-grid: 0.72;
+    --chart-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --focus-ring: #005fcc;
+    --status-optimal: #047857;
+    --status-warning: #854d0e;
+    --status-defect: #b91c1c;
+    --status-pass: #047857;
+    --status-fail: #b91c1c;
+    --status-ood: #1d4ed8;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -435,7 +474,7 @@
     padding: 24px;
     display: grid;
     grid-template-columns: 370px 1fr;
-    gap: 24px;
+    gap: var(--gap-section);
   }
   @media (max-width: 1100px) {
     .main-container { grid-template-columns: 1fr; }
@@ -445,13 +484,13 @@
   aside.sidebar {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--gap-section);
   }
   .side-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 18px 20px;
+    border-radius: var(--radius-card);
+    padding: var(--pad-card);
     box-shadow: var(--shadow-card);
     transition: background 0.2s, border-color 0.2s;
   }
@@ -483,7 +522,7 @@
   .process-pill {
     background: var(--bg-subcard);
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     padding: 10px 14px;
     color: var(--text-secondary);
     font-size: 13px;
@@ -492,8 +531,12 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
     transition: all 0.18s;
   }
+  .process-pill-copy { display: flex; flex-direction: column; min-width: 0; }
   .process-pill:hover {
     background: var(--bg-card-hover);
     color: var(--text-primary);
@@ -807,13 +850,13 @@
   .kpi-row {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 14px;
+    gap: var(--gap-section);
   }
   .kpi-card {
-    background: var(--bg-card);
+    background: var(--surface-card);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 20px 22px;
+    border-radius: var(--radius-card);
+    padding: var(--pad-card);
     position: relative;
     overflow: hidden;
     transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1072,7 +1115,7 @@
   .lit-comp-pill:hover { border-color: #38bdf8; color: #f8fafc; }
   .lit-comp-pill.active { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border-color: #38bdf8; font-weight: 700; }
   .lit-comp-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 12px; }
-  .lit-comp-table th { text-align: left; padding: 7px 10px; color: var(--text-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(7, 12, 22, 0.7); }
+  .lit-comp-table th { text-align: left; padding: 7px 10px; color: #cbd5e1; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(7, 12, 22, 0.7); }
   .lit-comp-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-family: "JetBrains Mono", monospace; color: #e2e8f0; }
   .lit-comp-table td:first-child { font-family: inherit; font-weight: 600; color: #f8fafc; }
   .lit-comp-bars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
@@ -1083,7 +1126,8 @@
   /* Per-Process Multi-Property Accuracy Matrix */
   .acc-matrix-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .acc-matrix-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-  .acc-matrix-table th { text-align: left; padding: 8px 10px; color: var(--text-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(7, 12, 22, 0.78); }
+  .acc-matrix-table th { text-align: left; padding: 8px 10px; color: #cbd5e1; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(7, 12, 22, 0.78); }
+  .lit-comp-search::placeholder { color: #cbd5e1; opacity: 1; }
   .acc-matrix-row { cursor: pointer; transition: background 0.15s ease; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
   .acc-matrix-row:hover { background: rgba(56, 189, 248, 0.07); }
   .acc-matrix-row.active-proc { background: rgba(16, 185, 129, 0.08); box-shadow: inset 3px 0 0 #34d399; }
@@ -2032,8 +2076,17 @@
     font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
   }
-  .badge-pass { background: rgba(16, 185, 129, 0.18); color: var(--accent-emerald); border: 1px solid rgba(16, 185, 129, 0.35); }
-  .badge-fail { background: rgba(239, 68, 68, 0.18); color: var(--accent-rose); border: 1px solid rgba(239, 68, 68, 0.35); }
+  .badge-pass { background: rgba(16, 185, 129, 0.18); color: var(--status-pass); border: 1px solid var(--status-pass); }
+  .badge-fail { background: rgba(239, 68, 68, 0.18); color: var(--status-fail); border: 1px solid var(--status-fail); }
+  .badge-pass,
+  .badge-fail,
+  .audit-badge,
+  .defect-regime-badge,
+  .kpi-badge {
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+  }
 
   /* Footer */
   footer.app-footer {
@@ -2217,11 +2270,61 @@
     animation: action-feedback 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   button:focus-visible,
+  a:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
-    outline: 2px solid var(--border-focus);
-    outline-offset: 3px;
+  textarea:focus-visible,
+  [role="tab"]:focus-visible,
+  [role="radio"]:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: 2px solid var(--focus-ring) !important;
+    outline-offset: 2px;
+  }
+  svg text {
+    font-family: var(--chart-font);
+  }
+  svg .axis text,
+  svg .tick text,
+  svg .axis-label,
+  svg .chart-axis-label,
+  #defectXAxisLabel,
+  #defectYAxisLabel {
+    fill: var(--chart-axis);
+    font-size: var(--chart-label-size);
+  }
+  svg .axis line,
+  svg .axis path {
+    stroke: var(--chart-axis);
+  }
+  svg .grid line,
+  svg .gridline {
+    stroke: var(--chart-axis);
+    stroke-opacity: var(--chart-grid);
+  }
+  svg .legend text {
+    fill: var(--chart-axis);
+    font-size: var(--chart-legend-size);
+  }
+  #alAcquisitionSvg > line:not(.fx-svg-draw) {
+    stroke: var(--chart-axis);
+    stroke-opacity: var(--chart-grid);
+  }
+  #alAcquisitionSvg > line.fx-svg-draw {
+    stroke: var(--chart-axis);
+  }
+  #alAcquisitionSvg > text,
+  #mpXAxisLabel {
+    fill: var(--chart-axis);
+    font-size: var(--chart-label-size);
+  }
+  #defectAxisTicks text {
+    fill: var(--chart-axis);
+    font-size: var(--chart-label-size);
+  }
+  #defectAxisTicks line {
+    stroke: var(--chart-axis);
+    stroke-opacity: var(--chart-grid);
   }
   input[type="checkbox"],
   input[type="radio"] {
@@ -2253,11 +2356,11 @@
      RESEARCH-GRADE SCIENTIFIC RIGOR & EXPLAINABLE ML STYLES
      ======================================================== */
   .res-card {
-    background: var(--bg-card);
+    background: var(--surface-card);
     border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 16px 20px;
-    margin-top: 18px;
+    border-radius: var(--radius-card);
+    padding: var(--pad-card);
+    margin-top: var(--gap-section);
     box-shadow: var(--shadow-card);
     transition: border-color 0.2s ease;
   }
@@ -3654,11 +3757,28 @@
     padding: 9px 12px;
     border-radius: 8px;
     background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(251, 191, 36, 0.45);
-    color: #fde68a;
+    border: 1px solid var(--status-warning);
+    color: var(--status-warning);
     font-size: 11.5px;
     font-weight: 600;
     line-height: 1.45;
+  }
+  .ood-banner {
+    background: rgba(244, 63, 94, 0.12);
+    border: 1px solid var(--status-fail);
+    color: var(--status-fail);
+  }
+  #oodBannerHeading,
+  #oodViolationsList {
+    color: var(--status-fail);
+  }
+  #oodBannerBody {
+    color: var(--text-primary);
+  }
+  #resetValidatedEnvelopeBtn {
+    background: rgba(244, 63, 94, 0.16);
+    color: var(--status-fail);
+    border: 1px solid var(--status-fail);
   }
   .showcase-compare-banner {
     display: none;
@@ -4220,24 +4340,24 @@
     align-items: center;
     font-size: 11px;
     font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 9999px;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
     border: 1px solid transparent;
   }
   .defect-regime-badge.is-optimal {
     background: rgba(16, 185, 129, 0.18);
-    color: #6ee7b7;
-    border-color: rgba(16, 185, 129, 0.45);
+    color: var(--status-optimal);
+    border-color: var(--status-optimal);
   }
   .defect-regime-badge.is-warning {
     background: rgba(245, 158, 11, 0.18);
-    color: #fcd34d;
-    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--status-warning);
+    border-color: var(--status-warning);
   }
   .defect-regime-badge.is-danger {
     background: rgba(239, 68, 68, 0.18);
-    color: #fca5a5;
-    border-color: rgba(239, 68, 68, 0.48);
+    color: var(--status-defect);
+    border-color: var(--status-defect);
   }
   .defect-snap-btn {
     background: rgba(16, 185, 129, 0.18);
@@ -4436,18 +4556,18 @@
   html.light .defect-regime-badge.is-optimal,
   html.light .defect-snap-btn {
     background: #d1fae5;
-    color: #065f46;
-    border-color: #34d399;
+    color: var(--status-optimal);
+    border-color: var(--status-optimal);
   }
   html.light .defect-regime-badge.is-warning {
     background: #fef3c7;
-    color: #92400e;
-    border-color: #f59e0b;
+    color: var(--status-warning);
+    border-color: var(--status-warning);
   }
   html.light .defect-regime-badge.is-danger {
     background: #fee2e2;
-    color: #991b1b;
-    border-color: #f87171;
+    color: var(--status-defect);
+    border-color: var(--status-defect);
   }
   html.light .defect-live-callout {
     background: #e0f2fe;
@@ -7372,11 +7492,11 @@ function renderTi64Phase3Curves(physInput) {
     let gridHtml = '';
     [-3, -2, -1, 0, 1, 2, 3, 4].forEach(lg => {
       const gx = toCctX(lg).toFixed(1);
-      gridHtml += `<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + pH}" stroke="#1e293b" stroke-width="1"/><text x="${gx}" y="${padT + pH + 14}" fill="#64748b" font-size="9" text-anchor="middle" font-family="monospace">10^${lg}</text>`;
+      gridHtml += `<line class="gridline" x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + pH}" stroke="var(--chart-axis)" stroke-width="1"/><text class="chart-axis-label" x="${gx}" y="${padT + pH + 14}" text-anchor="middle">10^${lg}</text>`;
     });
     [300, 500, 700, 900, 1050].forEach(tC => {
       const gy = toCctY(tC).toFixed(1);
-      gridHtml += `<line x1="${padL}" y1="${gy}" x2="${padL + pW}" y2="${gy}" stroke="#1e293b" stroke-width="1"/><text x="${padL - 5}" y="${Number(gy) + 3}" fill="#64748b" font-size="9" text-anchor="end" font-family="monospace">${tC}°</text>`;
+      gridHtml += `<line class="gridline" x1="${padL}" y1="${gy}" x2="${padL + pW}" y2="${gy}" stroke="var(--chart-axis)" stroke-width="1"/><text class="chart-axis-label" x="${padL - 5}" y="${Number(gy) + 3}" text-anchor="end">${tC}°</text>`;
     });
     const trajCol = cct.phases.exceedsCritical410Ks ? '#f43f5e' : '#34d399';
     cctSvg.innerHTML = `
@@ -7395,7 +7515,7 @@ function renderTi64Phase3Curves(physInput) {
       <text x="${toCctX(-0.05).toFixed(1)}" y="${(padT + pH - 12).toFixed(1)}" fill="#94a3b8" font-size="8.5" font-family="monospace">410 K/s crit.</text>
       <text x="${toCctX(1.3).toFixed(1)}" y="${toCctY(830).toFixed(1)}" fill="#38bdf8" font-size="9" font-weight="700" font-family="monospace">α + β</text>
       <path class="fx-svg-draw" d="${toPath(cct.trajectory)}" fill="none" stroke="${trajCol}" stroke-width="2.6"/>
-      <text x="${padL + pW / 2}" y="${256}" fill="#94a3b8" font-size="9.5" text-anchor="middle" font-family="sans-serif">Log Cooling Time (s)</text>
+      <text class="chart-axis-label" x="${padL + pW / 2}" y="${256}" text-anchor="middle">Log Cooling Time (s)</text>
     `;
   }
   _setP3Txt('cctRegimeBadge', cct.phases.regimeDescription);
@@ -8325,6 +8445,7 @@ window.updateAstmAuditor = updateAstmAuditor;
 function openEngineeringReportModal() {
   const modal = document.getElementById('engineeringReportModal');
   if (!modal) return;
+  if (window.UiMotion) window.UiMotion.rememberDialogTrigger(modal);
 
   const elP = document.getElementById('sl_p');
   const elV = document.getElementById('sl_v');
@@ -8411,7 +8532,10 @@ function openEngineeringReportModal() {
   if (typeof _populateCadReportBlock === 'function') _populateCadReportBlock();
 
   modal.style.display = 'block';
+  modal.setAttribute('aria-hidden', 'false');
   document.body.classList.add('report-modal-open');
+  const closeButton = modal.querySelector('[data-dialog-close]');
+  if (closeButton) closeButton.focus();
   if (typeof window !== 'undefined' && window.UiMotion) {
     window.UiMotion.initFlutedAuroraObservers();
     window.UiMotion.animateCurtainEnter(modal.querySelector('.report-paper'));
@@ -8421,7 +8545,11 @@ function openEngineeringReportModal() {
 function closeEngineeringReportModal() {
   const modal = document.getElementById('engineeringReportModal');
   const finishClose = () => {
-    if (modal) modal.style.display = 'none';
+    if (modal) {
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+      if (window.UiMotion) window.UiMotion.restoreDialogTrigger(modal);
+    }
     document.body.classList.remove('report-modal-open');
     document.body.classList.remove('printing-report');
   };
@@ -8495,7 +8623,7 @@ window.addEventListener('click', function(e) {
       <span class="counter-pill" id="supabaseStatusBadge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">⚡ Cloud Synced</span>
 
       <!-- SnowUI Theme Switcher (Dark / Light) -->
-      <button class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme" aria-label="Toggle Theme" id="themeToggleBtn">
+      <button class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme" aria-label="Toggle Dark/Light Theme" aria-pressed="false" id="themeToggleBtn">
         <svg class="theme-icon sun" id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
         <svg class="theme-icon moon" id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       </button>
@@ -8503,51 +8631,51 @@ window.addEventListener('click', function(e) {
   </div>
 </header>
 
-<div id="cloudSyncFallbackNotice" role="status" aria-live="polite" style="display:none; align-items:center; justify-content:space-between; gap:12px; margin:8px 18px; padding:9px 12px; border:1px solid rgba(245,158,11,0.4); border-radius:8px; background:rgba(245,158,11,0.10); color:#fcd34d; font-size:12px;">
+<div id="cloudSyncFallbackNotice" role="status" aria-live="polite" style="display:none; align-items:center; justify-content:space-between; gap:12px; margin:8px 18px; padding:9px 12px; border:1px solid rgba(245,158,11,0.4); border-radius:8px; background:rgba(245,158,11,0.10); color:var(--status-warning); font-size:12px;">
   <span>Live cloud sync unavailable — showing verified local catalog snapshot</span>
   <button type="button" aria-label="Dismiss cloud sync notice" onclick="dismissCloudSyncFallbackNotice()" style="border:0; background:transparent; color:inherit; cursor:pointer; font-weight:700;">Dismiss</button>
 </div>
 
 <!-- NAVIGATION TABS -->
-<nav class="tabs-bar-wrapper">
-  <div class="tabs-bar fx-pill-dock">
-    <button class="tab-btn active" data-tab="predictions" onclick="switchTab('predictions', this)">
+<nav class="tabs-bar-wrapper" aria-label="Dashboard navigation">
+  <div class="tabs-bar fx-pill-dock" id="dashboardTabs" role="tablist" aria-label="Dashboard sections" aria-orientation="horizontal">
+    <button class="tab-btn active" id="navBtnPredictions" role="tab" aria-selected="true" aria-controls="view_predictions" tabindex="0" data-tab="predictions" onclick="switchTab('predictions', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
       Predictions
     </button>
-    <button class="tab-btn" data-tab="melt-pool" onclick="switchTab('melt-pool', this)">
+    <button class="tab-btn" id="navBtnMeltPool" role="tab" aria-selected="false" aria-controls="view_melt-pool" tabindex="-1" data-tab="melt-pool" onclick="switchTab('melt-pool', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
       Melt pool & thermal
     </button>
-    <button class="tab-btn" data-tab="cad-analyzer" onclick="switchTab('cad-analyzer', this)" id="navBtnCadAnalyzer">
+    <button class="tab-btn" id="navBtnCadAnalyzer" role="tab" aria-selected="false" aria-controls="view_cad-analyzer" tabindex="-1" data-tab="cad-analyzer" onclick="switchTab('cad-analyzer', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
       Part Analyzer <span class="tab-tag tag-cyan">CAD 3D</span>
     </button>
-    <button class="tab-btn" data-tab="process-map" onclick="switchTab('process-map', this)">
+    <button class="tab-btn" id="navBtnProcessMap" role="tab" aria-selected="false" aria-controls="view_process-map" tabindex="-1" data-tab="process-map" onclick="switchTab('process-map', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
       Process Map
     </button>
-    <button class="tab-btn" data-tab="defect-map" onclick="switchTab('defect-map', this)">
+    <button class="tab-btn" id="navBtnDefectMap" role="tab" aria-selected="false" aria-controls="view_defect-map" tabindex="-1" data-tab="defect-map" onclick="switchTab('defect-map', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       Defect Process Window <span class="tab-tag tag-cyan">Enthalpy</span>
     </button>
-    <button class="tab-btn" data-tab="digital-twin" onclick="switchTab('digital-twin', this)">
+    <button class="tab-btn" id="navBtnDigitalTwin" role="tab" aria-selected="false" aria-controls="view_digital-twin" tabindex="-1" data-tab="digital-twin" onclick="switchTab('digital-twin', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
       3D Digital Twin <span class="tab-tag tag-cyan">Tensor</span>
     </button>
-    <button class="tab-btn" data-tab="economics" onclick="switchTab('economics', this)">
+    <button class="tab-btn" id="navBtnEconomics" role="tab" aria-selected="false" aria-controls="view_economics" tabindex="-1" data-tab="economics" onclick="switchTab('economics', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       Build Economics & ESG <span class="tab-tag tag-emerald">ROI</span>
     </button>
-    <button class="tab-btn" data-tab="qualification" onclick="switchTab('qualification', this)">
+    <button class="tab-btn" id="navBtnQualification" role="tab" aria-selected="false" aria-controls="view_qualification" tabindex="-1" data-tab="qualification" onclick="switchTab('qualification', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       ASTM Qualification <span class="tab-tag tag-amber">Audit</span>
     </button>
-    <button class="tab-btn" data-tab="active-learning" onclick="switchTab('active-learning', this)" id="navBtnActiveLearning">
+    <button class="tab-btn" id="navBtnActiveLearning" role="tab" aria-selected="false" aria-controls="view_active-learning" tabindex="-1" data-tab="active-learning" onclick="switchTab('active-learning', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
       Active Learning <span class="tab-tag tag-cyan">Bayes</span>
     </button>
-    <button class="tab-btn" data-tab="literature" onclick="switchTab('literature', this)" id="navBtnLit">
+    <button class="tab-btn" id="navBtnLit" role="tab" aria-selected="false" aria-controls="view_literature" tabindex="-1" data-tab="literature" onclick="switchTab('literature', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
       Literature Evidence (199 Papers)
     </button>
@@ -8566,35 +8694,35 @@ window.addEventListener('click', function(e) {
         <span>AM Process</span>
         <span style="color: var(--accent-cyan); font-family: monospace;">ISO/ASTM 52900</span>
       </div>
-      <div class="process-list fx-pill-dock">
-        <div class="process-pill active" onclick="selectProcess('lpbf', this)">
-          <div class="process-radio"></div>
-          <div>
-            <div>LPBF / SLM (powder bed)</div>
-            <div style="font-size: 10.5px; color: var(--text-muted);">Laser Powder Bed Fusion</div>
-          </div>
-        </div>
-        <div class="process-pill" onclick="selectProcess('ded-laser', this)">
-          <div class="process-radio"></div>
-          <div>
-            <div>L-DED (laser directed energy)</div>
-            <div style="font-size: 10.5px; color: var(--text-muted);">Blown-powder & Wire LENS</div>
-          </div>
-        </div>
-        <div class="process-pill" onclick="selectProcess('waam', this)">
-          <div class="process-radio"></div>
-          <div>
-            <div>WAAM (wire arc additive)</div>
-            <div style="font-size: 10.5px; color: var(--text-muted);">Gas Metal Arc / Plasma Arc</div>
-          </div>
-        </div>
-        <div class="process-pill" onclick="selectProcess('binder-jetting', this)">
-          <div class="process-radio"></div>
-          <div>
-            <div>Binder Jetting (inkjet + sinter)</div>
-            <div style="font-size: 10.5px; color: var(--text-muted);">Liquid binder + vacuum sinter</div>
-          </div>
-        </div>
+      <div class="process-list fx-pill-dock" role="radiogroup" aria-label="Additive manufacturing process" aria-orientation="horizontal">
+        <button type="button" class="process-pill active" role="radio" aria-checked="true" tabindex="0" onclick="selectProcess('lpbf', this)">
+          <span class="process-radio" aria-hidden="true"></span>
+          <span class="process-pill-copy">
+            <span>LPBF / SLM (powder bed)</span>
+            <span style="font-size: 10.5px; color: var(--text-muted);">Laser Powder Bed Fusion</span>
+          </span>
+        </button>
+        <button type="button" class="process-pill" role="radio" aria-checked="false" tabindex="-1" onclick="selectProcess('ded-laser', this)">
+          <span class="process-radio" aria-hidden="true"></span>
+          <span class="process-pill-copy">
+            <span>L-DED (laser directed energy)</span>
+            <span style="font-size: 10.5px; color: var(--text-muted);">Blown-powder &amp; Wire LENS</span>
+          </span>
+        </button>
+        <button type="button" class="process-pill" role="radio" aria-checked="false" tabindex="-1" onclick="selectProcess('waam', this)">
+          <span class="process-radio" aria-hidden="true"></span>
+          <span class="process-pill-copy">
+            <span>WAAM (wire arc additive)</span>
+            <span style="font-size: 10.5px; color: var(--text-muted);">Gas Metal Arc / Plasma Arc</span>
+          </span>
+        </button>
+        <button type="button" class="process-pill" role="radio" aria-checked="false" tabindex="-1" onclick="selectProcess('binder-jetting', this)">
+          <span class="process-radio" aria-hidden="true"></span>
+          <span class="process-pill-copy">
+            <span>Binder Jetting (inkjet + sinter)</span>
+            <span style="font-size: 10.5px; color: var(--text-muted);">Liquid binder + vacuum sinter</span>
+          </span>
+        </button>
       </div>
     </div>
 
@@ -8866,7 +8994,7 @@ window.addEventListener('click', function(e) {
     </section>
 
     <!-- TAB 1: PREDICTIONS VIEW (DEFAULT) -->
-    <div id="view_predictions" class="tab-view active">
+    <div id="view_predictions" class="tab-view active" role="tabpanel" aria-labelledby="navBtnPredictions" aria-hidden="false" tabindex="0">
     <!-- 1. TOP 5 KPI CARDS -->
     <div class="kpi-row fx-kpi-glide-grid">
       <div class="kpi-card kpi-card-1 cyan fx-kpi-selected">
@@ -8990,17 +9118,17 @@ window.addEventListener('click', function(e) {
           </div>
 
           <!-- Out-of-Distribution (OOD) Extrapolation Alert Banner -->
-          <div id="oodExtrapolationBanner" role="alert" style="display: none; margin: 0 0 14px 0; padding: 14px 16px; border-radius: 10px; background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.45); color: #fecdd3;">
+          <div id="oodExtrapolationBanner" class="ood-banner" role="alert" style="display: none; margin: 0 0 14px 0; padding: 14px 16px; border-radius: 10px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
               <div style="flex: 1; min-width: 240px;">
-                <div style="font-size: 13px; font-weight: 800; color: #fda4af; display: flex; align-items: center; gap: 7px; margin-bottom: 6px;">
+                <div id="oodBannerHeadingWrap" style="font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 7px; margin-bottom: 6px;">
                   <span>⚠️</span>
                   <span id="oodBannerHeading">Extrapolation Warning — Outside Validated Literature Envelope (N=199 Studies)</span>
                 </div>
-                <div id="oodBannerBody" style="font-size: 11.5px; color: #fecdd3; line-height: 1.5;"></div>
-                <ul id="oodViolationsList" style="margin: 6px 0 0 18px; padding: 0; font-size: 11.5px; color: #fda4af; line-height: 1.45;"></ul>
+                <div id="oodBannerBody" style="font-size: 11.5px; line-height: 1.5;"></div>
+                <ul id="oodViolationsList" style="margin: 6px 0 0 18px; padding: 0; font-size: 11.5px; line-height: 1.45;"></ul>
               </div>
-              <button type="button" class="step-btn" id="resetValidatedEnvelopeBtn" onclick="resetToValidatedEnvelope()" style="background: rgba(244, 63, 94, 0.22); color: #fff; border: 1px solid rgba(244, 63, 94, 0.6); font-size: 11.5px; font-weight: 700; padding: 7px 12px; white-space: nowrap; cursor: pointer;">
+              <button type="button" class="step-btn" id="resetValidatedEnvelopeBtn" onclick="resetToValidatedEnvelope()" style="font-size: 11.5px; font-weight: 700; padding: 7px 12px; white-space: nowrap; cursor: pointer;">
                 Reset to Validated Envelope
               </button>
             </div>
@@ -9772,7 +9900,7 @@ window.addEventListener('click', function(e) {
             </div>
             <div class="res-card-sub">Exact analytical and semi-analytical physical equations with transparent boundary conditions and thermal definitions</div>
           </div>
-          <button class="step-btn" onclick="toggleGoverningEquationsDrawer()" id="btnToggleEq">Show All Equations ▾</button>
+          <button class="step-btn" onclick="toggleGoverningEquationsDrawer()" id="btnToggleEq" aria-controls="governingEquationsDrawer" aria-expanded="false">Show All Equations ▾</button>
         </div>
 
         <!-- Numerical Reconciliation Callout Box (Resolving User's Thermal Queries) -->
@@ -9798,7 +9926,7 @@ window.addEventListener('click', function(e) {
 
         <!-- Collapsible Governing Equations Drawer -->
         <!-- Collapsible Governing Equations Drawer -->
-        <div id="governingEquationsDrawer" style="display: none; margin-top: 16px;">
+        <div id="governingEquationsDrawer" aria-hidden="true" style="display: none; margin-top: 16px;">
 
           <!-- EQUATION 1: ROSENTHAL 3D MOVING POINT SOURCE -->
           <div class="eq-box">
@@ -10311,7 +10439,7 @@ window.addEventListener('click', function(e) {
     </div>
 
     <!-- TAB 2: PROCESS MAP VIEW -->
-    <div id="view_process-map" class="tab-view">
+    <div id="view_process-map" class="tab-view" role="tabpanel" aria-labelledby="navBtnProcessMap" aria-hidden="true" tabindex="0">
       <div class="model-card">
         <div class="model-card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
           <div>
@@ -10369,7 +10497,7 @@ window.addEventListener('click', function(e) {
         </div>
 
         <!-- Full-Resolution Interactive Process Map Lightbox -->
-        <div id="processMapLightbox" class="process-map-lightbox" role="dialog" aria-modal="true" aria-labelledby="pmLightboxTitle" onclick="if(event.target===this){closeProcessMapLightbox();}">
+        <div id="processMapLightbox" class="process-map-lightbox" role="dialog" aria-modal="true" aria-labelledby="pmLightboxTitle" aria-hidden="true" onclick="if(event.target===this){closeProcessMapLightbox();}">
           <div class="process-map-lightbox-bar">
             <div>
               <div id="pmLightboxTitle" style="font-size: 14px; font-weight: 800; color: #f8fafc;">Process Window</div>
@@ -10381,7 +10509,7 @@ window.addEventListener('click', function(e) {
               <button type="button" class="process-map-view-btn" id="btnPmZoom2" onclick="setProcessMapLightboxZoom(2)" aria-label="Zoom to 2x" style="color: #e2e8f0;">2×</button>
               <button type="button" class="chart-dl-btn" id="btnDlPmLightbox" onclick="downloadStaticPlotPng(document.getElementById('pmLightboxImg').getAttribute('src'), 'process-map-highres')" aria-label="Download active process map as PNG">↓ PNG</button>
               <a id="pmLightboxRawLink" href="plots/ti64_lpbf_defect_processing_window.png" target="_blank" rel="noopener noreferrer" class="process-map-expand-btn" style="text-decoration: none;">Open High-Res PNG ↗</a>
-              <button type="button" class="process-map-expand-btn" id="btnPmLightboxClose" onclick="closeProcessMapLightbox()" aria-label="Close expanded process map" style="background: rgba(239, 68, 68, 0.2); border-color: rgba(248, 113, 113, 0.65); color: #fecaca;">Close ✕</button>
+              <button type="button" class="process-map-expand-btn" id="btnPmLightboxClose" data-dialog-close onclick="closeProcessMapLightbox()" aria-label="Close expanded process map" style="background: rgba(239, 68, 68, 0.2); border-color: rgba(248, 113, 113, 0.65); color: #fecaca;">Close ✕</button>
             </div>
           </div>
           <div class="process-map-lightbox-stage">
@@ -10499,7 +10627,7 @@ window.addEventListener('click', function(e) {
     </div>
 
     <!-- TAB 3: DEFECT PROCESS WINDOW (KING'S ENTHALPY CRITERION) -->
-    <div id="view_defect-map" class="tab-view">
+    <div id="view_defect-map" class="tab-view" role="tabpanel" aria-labelledby="navBtnDefectMap" aria-hidden="true" tabindex="0">
       <div class="defect-svg-container">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
           <div>
@@ -10535,13 +10663,13 @@ window.addEventListener('click', function(e) {
               </defs>
 
               <!-- Grid Lines -->
-              <line x1="70" y1="30" x2="70" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line x1="200" y1="30" x2="200" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line x1="330" y1="30" x2="330" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line x1="460" y1="30" x2="460" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line x1="70" y1="100" x2="560" y2="100" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line x1="70" y1="170" x2="560" y2="170" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line x1="70" y1="240" x2="560" y2="240" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="gridline" x1="70" y1="30" x2="70" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="gridline" x1="200" y1="30" x2="200" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="gridline" x1="330" y1="30" x2="330" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="gridline" x1="460" y1="30" x2="460" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="gridline" x1="70" y1="100" x2="560" y2="100" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="gridline" x1="70" y1="170" x2="560" y2="170" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="gridline" x1="70" y1="240" x2="560" y2="240" stroke="#16202c" stroke-dasharray="3 3"/>
 
               <!-- Dynamic Process Zones Group -->
               <g id="defectZonesGroup">
@@ -10649,7 +10777,7 @@ window.addEventListener('click', function(e) {
     </div>
 
     <!-- TAB 4: BUILD ECONOMICS & ESG -->
-    <div id="view_economics" class="tab-view">
+    <div id="view_economics" class="tab-view" role="tabpanel" aria-labelledby="navBtnEconomics" aria-hidden="true" tabindex="0">
       <div class="model-card" style="padding: 24px;">
         <!-- Top Section Header -->
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; flex-wrap: wrap; gap: 16px;">
@@ -10925,7 +11053,7 @@ window.addEventListener('click', function(e) {
       </div>
     </div>
     <!-- TAB 5: 3D DIGITAL TWIN -->
-    <div id="view_digital-twin" class="tab-view">
+    <div id="view_digital-twin" class="tab-view" role="tabpanel" aria-labelledby="navBtnDigitalTwin" aria-hidden="true" tabindex="0">
       <div class="model-card" style="padding: 24px;">
         <!-- Top Section Header -->
         <div class="model-card-header fx-aurora-fluted" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; flex-wrap: wrap; gap: 16px; border-radius: 12px; padding: 14px 16px;">
@@ -10959,7 +11087,7 @@ window.addEventListener('click', function(e) {
                   <span id="twinEngineTitle">ASTM E8 Solid Round Tensile Specimen • Physics-Informed Coupled Twin</span>
                 </div>
                 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                  <button type="button" class="twin-pill-btn" id="btnTwinGeomSource" onclick="toggleTwinGeometrySource()" title="Load a CAD file in Part Analyzer to enable CAD Twin" aria-label="Toggle uploaded CAD geometry" disabled style="opacity: 0.55; cursor: not-allowed;">Use Uploaded CAD</button>
+                  <button type="button" class="twin-pill-btn" id="btnTwinGeomSource" onclick="toggleTwinGeometrySource()" title="Load a CAD file in Part Analyzer to enable CAD Twin" aria-label="Toggle uploaded CAD geometry" disabled style="cursor: not-allowed;">Use Uploaded CAD</button>
                   <button type="button" class="twin-pill-btn" id="btnTwinUploadCad" onclick="openCadAnalyzerFromTwin()" title="Open CAD Part Analyzer to upload or change 3D part" aria-label="Open CAD Part Analyzer" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">Upload / Change CAD</button>
                   <div class="twin-preset-group" role="group" aria-label="Camera Presets">
                     <button type="button" class="twin-preset-btn active" id="btnPresetIso" onclick="setTwinCameraPreset('iso')" aria-label="Isometric camera view">Iso</button>
@@ -11009,7 +11137,7 @@ window.addEventListener('click', function(e) {
               <span style="color: #38bdf8;" id="scaleMinLabel">Min: -30 MPa (Core Compressive)</span>
               <span style="color: #22c55e; font-weight: 600;" id="scaleMaxLabel">Max: +42 MPa (Surface Tensile)</span>
             </div>
-            <div id="twinSmartLegendHint" class="twin-smart-hint" role="status" style="display: none;"></div>
+            <div id="twinSmartLegendHint" class="twin-smart-hint" role="status" aria-live="polite" style="display: none;"></div>
           </div>
 
           <!-- RIGHT COLUMN: Slicing & Tensor Decomposition Cards -->
@@ -11080,7 +11208,7 @@ window.addEventListener('click', function(e) {
     </div>
 
     <!-- TAB 6: AEROSPACE & MEDICAL QUALIFICATION AUDIT ENGINE -->
-    <div id="view_qualification" class="tab-view">
+    <div id="view_qualification" class="tab-view" role="tabpanel" aria-labelledby="navBtnQualification" aria-hidden="true" tabindex="0">
       <div class="model-card" style="padding: 24px;">
         <!-- Top Section Header -->
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 16px;">
@@ -11365,7 +11493,7 @@ window.addEventListener('click', function(e) {
     <!-- TAB 7: LITERATURE EVIDENCE (154 PAPERS) -->
     
     <!-- TAB: MELT POOL & THERMAL FIELD (SCREENSHOTS 1, 2, 3, 4, 5) -->
-    <div id="view_melt-pool" class="tab-view">
+    <div id="view_melt-pool" class="tab-view" role="tabpanel" aria-labelledby="navBtnMeltPool" aria-hidden="true" tabindex="0">
       
       <!-- SUBSECTION 1: KU LEUVEN HYBRID vs ROSENTHAL MELT POOL & 3D THERMAL FIELD (SCREENSHOTS 1, 2, 3, 4) -->
       <div id="mpSimCardAnchor" style="display: none;"></div>
@@ -12318,7 +12446,7 @@ window.addEventListener('click', function(e) {
 
     </div>
 
-    <div id="view_literature" class="tab-view">
+    <div id="view_literature" class="tab-view" role="tabpanel" aria-labelledby="navBtnLit" aria-hidden="true" tabindex="0">
       <!-- Mechanical Characterization Topics & Reference Curves (Connected to Supabase & Local DB) -->
       <div class="model-card" id="litTopicGraphCard" style="margin-bottom: 14px;">
         <div class="model-card-header" style="flex-wrap: wrap; gap: 10px;">
@@ -12457,7 +12585,7 @@ window.addEventListener('click', function(e) {
     </div>
 
     <!-- TAB 9: CAD PART ANALYZER (PHASE 1: UPLOAD, PARSING & 3D VIEWER) -->
-    <div id="view_cad-analyzer" class="tab-view">
+    <div id="view_cad-analyzer" class="tab-view" role="tabpanel" aria-labelledby="navBtnCadAnalyzer" aria-hidden="true" tabindex="0">
       <div class="model-card" style="margin-bottom: 16px;">
         <div class="model-card-header" style="flex-wrap: wrap; gap: 10px;">
           <div>
@@ -12782,7 +12910,7 @@ window.addEventListener('click', function(e) {
     <!-- ========================================================
          TAB 10: BAYESIAN ACTIVE LEARNING SECTION
          ======================================================== -->
-    <div id="view_active-learning" class="tab-view">
+    <div id="view_active-learning" class="tab-view" role="tabpanel" aria-labelledby="navBtnActiveLearning" aria-hidden="true" tabindex="0">
       <div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;" id="activeLearningSuiteGrid">
         <!-- Bayesian Active Learning Lab Planner ("Next Best Experiment" Recommender) -->
         <div class="res-card" id="activeLearningPlannerCard" style="margin-top: 0;">
@@ -14573,11 +14701,11 @@ function updateDefectMapSvg(proc, p, v) {
       if (ticks) {
         const xTicks = [4, 8, 12, 16, 20, 24].map(vt => {
           const xx = mapX(vt).toFixed(1);
-          return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="#64748b"/><text x="${xx}" y="328" fill="#94a3b8" font-size="10" text-anchor="middle">${vt}</text>`;
+          return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="${xx}" y="328" text-anchor="middle">${vt}</text>`;
         }).join('');
         const yTicks = [1000, 1800, 2600, 3500, 4500].map(pt => {
           const yy = mapY(pt).toFixed(1);
-          return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="#64748b"/><text x="60" y="${parseFloat(yy) + 3}" fill="#94a3b8" font-size="10" text-anchor="end">${pt}</text>`;
+          return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="60" y="${parseFloat(yy) + 3}" text-anchor="end">${pt}</text>`;
         }).join('');
         ticks.innerHTML = xTicks + yTicks;
       }
@@ -14603,11 +14731,11 @@ function updateDefectMapSvg(proc, p, v) {
       if (ticks) {
         const xTicks = [5, 10, 15, 20, 25, 30, 35, 40].map(vt => {
           const xx = mapX(vt).toFixed(1);
-          return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="#64748b"/><text x="${xx}" y="328" fill="#94a3b8" font-size="10" text-anchor="middle">${vt}</text>`;
+          return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="${xx}" y="328" text-anchor="middle">${vt}</text>`;
         }).join('');
         const yTicks = [400, 1000, 1600, 2200, 3000].map(pt => {
           const yy = mapY(pt).toFixed(1);
-          return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="#64748b"/><text x="60" y="${parseFloat(yy) + 3}" fill="#94a3b8" font-size="10" text-anchor="end">${pt}</text>`;
+          return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="60" y="${parseFloat(yy) + 3}" text-anchor="end">${pt}</text>`;
         }).join('');
         ticks.innerHTML = xTicks + yTicks;
       }
@@ -15510,8 +15638,12 @@ function resetDefaults() {
 
 function selectProcess(proc, el) {
   currentProcess = proc;
-  document.querySelectorAll('.process-pill').forEach(p => p.classList.remove('active'));
-  if (el) el.classList.add('active');
+  document.querySelectorAll('.process-pill').forEach((pill) => {
+    const selected = pill === el;
+    pill.classList.toggle('active', selected);
+    pill.setAttribute('aria-checked', String(selected));
+    pill.tabIndex = selected ? 0 : -1;
+  });
 
   configureProcessControls(proc);
 
@@ -15702,9 +15834,6 @@ function flushDirtyTab(tabId) {
 }
 
 function switchTab(tabId, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
-  
   let targetBtn = btn;
   if (!targetBtn) {
     targetBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
@@ -15724,9 +15853,18 @@ function switchTab(tabId, btn) {
       }
     }
   }
-  if (targetBtn) targetBtn.classList.add('active');
   const targetView = $id('view_' + tabId);
-  if (targetView) targetView.classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach((tab) => {
+    const selected = tab === targetBtn;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  document.querySelectorAll('.tab-view').forEach((view) => {
+    const selected = view === targetView;
+    view.classList.toggle('active', selected);
+    view.setAttribute('aria-hidden', String(!selected));
+  });
 
   if (typeof window !== 'undefined' && window.UiMotion && (typeof _isHydratingFromUrl === 'undefined' || !_isHydratingFromUrl)) {
     window.UiMotion.animateCurtainEnter(targetView);
@@ -21327,6 +21465,7 @@ function toggleTheme() {
   const next = isDark ? 'light' : 'dark';
   html.classList.remove('dark', 'light');
   html.classList.add(next);
+  html.setAttribute('data-theme', next);
   try {
     localStorage.setItem('snow_theme', next);
   } catch (e) {
@@ -21337,8 +21476,10 @@ function toggleTheme() {
 
 function updateThemeIcon() {
   const isDark = document.documentElement.classList.contains('dark');
+  const themeToggle = document.getElementById('themeToggleBtn');
   const iconSun = document.getElementById('themeIconSun');
   const iconMoon = document.getElementById('themeIconMoon');
+  if (themeToggle) themeToggle.setAttribute('aria-pressed', String(!isDark));
   if (iconSun && iconMoon) {
     iconSun.style.display = isDark ? 'block' : 'none';
     iconMoon.style.display = isDark ? 'none' : 'block';
@@ -21461,6 +21602,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   const savedTheme = rawTheme === 'light' ? 'light' : 'dark';
   document.documentElement.className = savedTheme;
+  document.documentElement.setAttribute('data-theme', savedTheme);
   updateThemeIcon();
   updateNetworkTelemetry();
 
@@ -22774,13 +22916,13 @@ function updateSensitivityCurves(p, v, h, t) {
   let sHtml = '';
   for (let pct = -30; pct <= 30; pct += 10) {
     const x = spadL + ((pct + 30) / 60) * sGraphW;
-    sHtml += '<line x1="' + x.toFixed(1) + '" y1="' + spadT + '" x2="' + x.toFixed(1) + '" y2="' + (spadT + sGraphH) + '" stroke="#182333" stroke-width="0.8"/>';
-    sHtml += '<text x="' + x.toFixed(1) + '" y="' + (sh - 12) + '" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">' + (pct > 0 ? '+' : '') + pct + '%</text>';
+    sHtml += '<line class="gridline" x1="' + x.toFixed(1) + '" y1="' + spadT + '" x2="' + x.toFixed(1) + '" y2="' + (spadT + sGraphH) + '" stroke="var(--chart-axis)" stroke-width="0.8"/>';
+    sHtml += '<text class="chart-axis-label" x="' + x.toFixed(1) + '" y="' + (sh - 12) + '" text-anchor="middle">' + (pct > 0 ? '+' : '') + pct + '%</text>';
   }
   for (let hv = yMin; hv <= yMax; hv += yStep) {
     const y = spadT + sGraphH - ((hv - yMin) / ySpan) * sGraphH;
-    sHtml += '<line x1="' + spadL + '" y1="' + y.toFixed(1) + '" x2="' + (spadL + sGraphW) + '" y2="' + y.toFixed(1) + '" stroke="#182333" stroke-width="0.8"/>';
-    sHtml += '<text x="' + (spadL - 8) + '" y="' + (y + 3).toFixed(1) + '" fill="#64748b" font-size="9" font-family="monospace" text-anchor="end">' + hv + '</text>';
+    sHtml += '<line class="gridline" x1="' + spadL + '" y1="' + y.toFixed(1) + '" x2="' + (spadL + sGraphW) + '" y2="' + y.toFixed(1) + '" stroke="var(--chart-axis)" stroke-width="0.8"/>';
+    sHtml += '<text class="chart-axis-label" x="' + (spadL - 8) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + hv + '</text>';
   }
   sHtml += '<line x1="' + zeroX + '" y1="' + spadT + '" x2="' + zeroX + '" y2="' + (spadT + sGraphH) + '" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3 3"/>';
 
@@ -22805,8 +22947,8 @@ function updateSensitivityCurves(p, v, h, t) {
   sHtml += '<polyline class="fx-svg-draw" points="' + vPts.join(' ') + '" fill="none" stroke="#38bdf8" stroke-width="2.2"/>';
   sHtml += '<polyline class="fx-svg-draw" points="' + hPts.join(' ') + '" fill="none" stroke="#34d399" stroke-width="1.8" stroke-dasharray="4 2"/>';
   sHtml += '<polyline class="fx-svg-draw" points="' + tPts.join(' ') + '" fill="none" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="4 2"/>';
-  sHtml += '<text x="' + (sw/2) + '" y="' + (sh - 2) + '" fill="#cbd5e1" font-size="10" font-family="monospace" text-anchor="middle" font-weight="bold">Relative Parameter Perturbation ΔX (%)</text>';
-  sHtml += '<text x="14" y="' + (sh/2) + '" fill="#cbd5e1" font-size="10.5" font-family="monospace" text-anchor="middle" transform="rotate(-90 14 ' + (sh/2) + ')" font-weight="bold">Predicted HV</text>';
+  sHtml += '<text class="chart-axis-label" x="' + (sw/2) + '" y="' + (sh - 2) + '" text-anchor="middle" font-weight="bold">Relative Parameter Perturbation ΔX (%)</text>';
+  sHtml += '<text class="chart-axis-label" x="14" y="' + (sh/2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (sh/2) + ')" font-weight="bold">Predicted HV</text>';
   svg.innerHTML = sHtml;
   if (typeof window !== 'undefined' && window.UiMotion && !window.UiMotion.isSliderDragging()) {
     window.UiMotion.triggerSvgStrokeDraw(svg.parentElement || svg);
@@ -23030,6 +23172,7 @@ function openProcessMapLightbox(pngSrc, title, caption) {
 
   setProcessMapLightboxZoom(1);
   lb.classList.add('is-open');
+  lb.setAttribute('aria-hidden', 'false');
   const closeBtn = document.getElementById('btnPmLightboxClose');
   if (closeBtn && typeof closeBtn.focus === 'function') {
     closeBtn.focus();
@@ -23040,6 +23183,7 @@ function closeProcessMapLightbox() {
   const lb = document.getElementById('processMapLightbox');
   if (!lb) return;
   lb.classList.remove('is-open');
+  lb.setAttribute('aria-hidden', 'true');
   if (_pmLightboxReturnEl && typeof _pmLightboxReturnEl.focus === 'function') {
     _pmLightboxReturnEl.focus();
   }
@@ -23051,14 +23195,6 @@ if (typeof window !== 'undefined') {
   window.openProcessMapLightbox = openProcessMapLightbox;
   window.setProcessMapLightboxZoom = setProcessMapLightboxZoom;
   window.closeProcessMapLightbox = closeProcessMapLightbox;
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      const lb = document.getElementById('processMapLightbox');
-      if (lb && lb.classList.contains('is-open')) {
-        closeProcessMapLightbox();
-      }
-    }
-  });
 }
 
 // 8. Interactive Editable Economics Calculator
@@ -23237,6 +23373,8 @@ function toggleGoverningEquationsDrawer() {
   if (!drawer) return;
   const isHidden = drawer.style.display === 'none';
   drawer.style.display = isHidden ? 'block' : 'none';
+  drawer.setAttribute('aria-hidden', String(!isHidden));
+  if (btn) btn.setAttribute('aria-expanded', String(isHidden));
   if (btn) btn.innerText = isHidden ? 'Hide Equations ▴' : 'Show All Equations ▾';
   if (isHidden) {
     ensureKatexLoaded().then(() => {
@@ -23261,6 +23399,7 @@ function toggleGoverningEquationsDrawer() {
 function openAuditCertificateModal() {
   const modal = document.getElementById('auditCertificateModal');
   if (!modal) return;
+  if (window.UiMotion) window.UiMotion.rememberDialogTrigger(modal);
 
   const std = (typeof AUDIT_STANDARDS !== 'undefined' && typeof currentAuditStandard !== 'undefined')
     ? (AUDIT_STANDARDS[currentAuditStandard] || AUDIT_STANDARDS.F2924)
@@ -23458,6 +23597,9 @@ function openAuditCertificateModal() {
   }
 
   modal.style.display = 'block';
+  modal.setAttribute('aria-hidden', 'false');
+  const closeButton = modal.querySelector('[data-dialog-close]');
+  if (closeButton) closeButton.focus();
   if (typeof window !== 'undefined' && window.UiMotion) {
     window.UiMotion.initFlutedAuroraObservers();
     window.UiMotion.animateCurtainEnter(modal.firstElementChild);
@@ -23467,7 +23609,11 @@ function openAuditCertificateModal() {
 function closeAuditCertificateModal() {
   const m = document.getElementById('auditCertificateModal');
   if (!m) return;
-  const finish = () => { m.style.display = 'none'; };
+  const finish = () => {
+    m.style.display = 'none';
+    m.setAttribute('aria-hidden', 'true');
+    if (window.UiMotion) window.UiMotion.restoreDialogTrigger(m);
+  };
   if (m.style.display !== 'none' && m.firstElementChild && typeof window !== 'undefined' && window.UiMotion) {
     window.UiMotion.animateCurtainExit(m.firstElementChild, finish);
   } else {
@@ -26144,12 +26290,12 @@ if (document.readyState === 'loading') {
 
 
   <!-- ENGINEERING TECHNICAL REPORT MODAL -->
-  <div id="engineeringReportModal" class="report-modal fx-aurora-fluted">
+  <div id="engineeringReportModal" class="report-modal fx-aurora-fluted" role="dialog" aria-modal="true" aria-labelledby="engineeringReportTitle" aria-hidden="true">
     <div class="report-paper">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #38bdf8; padding-bottom: 16px; margin-bottom: 20px;">
         <div>
           <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #38bdf8; font-weight: 700;">National Institute of Technology, Tiruchirappalli</div>
-          <div style="font-size: 20px; font-weight: 800; color: #f8fafc; margin-top: 4px;">Ti-6Al-4V Additive Manufacturing Technical Assessment Report</div>
+          <div id="engineeringReportTitle" style="font-size: 20px; font-weight: 800; color: #f8fafc; margin-top: 4px;">Ti-6Al-4V Additive Manufacturing Technical Assessment Report</div>
           <div style="font-size: 11.5px; color: #94a3b8; margin-top: 4px;">Generated by MatSci Navigator • Research-Grade Process Evaluation Suite</div>
         </div>
         <div style="text-align: right; font-family: monospace; font-size: 11px; color: #94a3b8;">
@@ -26259,7 +26405,7 @@ if (document.readyState === 'loading') {
           <button class="step-btn" onclick="printTechnicalReport()" style="background: var(--accent-emerald); color: #070b10; font-weight: 700; padding: 8px 18px; border-radius: 6px; cursor: pointer; border: none; font-size: 12px;">
             🖨️ Print / Save as PDF
           </button>
-          <button class="step-btn" onclick="closeEngineeringReportModal()" style="padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+          <button class="step-btn" data-dialog-close onclick="closeEngineeringReportModal()" style="padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 12px;">
             Close
           </button>
         </div>
@@ -26271,21 +26417,21 @@ if (document.readyState === 'loading') {
   <!-- ==========================================
        ENGINEERING QUALIFICATION AUDIT CERTIFICATE MODAL
        ========================================== -->
-  <div id="auditCertificateModal" class="report-modal fx-aurora-fluted" style="display: none;">
+  <div id="auditCertificateModal" class="report-modal fx-aurora-fluted" role="dialog" aria-modal="true" aria-labelledby="auditCertificateTitle" aria-hidden="true" style="display: none;">
     <div style="max-width: 860px; margin: 30px auto; background: #ffffff; border-radius: 8px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6); overflow: hidden; position: relative;">
       
       <!-- Top Screen Bar (Action Buttons - Hidden in Print) -->
       <div class="no-print" style="background: #0f172a; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
         <div style="font-size: 12px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 8px;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <span>Official Aerospace &amp; Medical Qualification Audit Certificate Preview</span>
+          <span id="auditCertificateTitle">Official Aerospace &amp; Medical Qualification Audit Certificate Preview</span>
         </div>
         <div style="display: flex; gap: 10px;">
           <button class="step-btn" onclick="printAuditCertificate()" style="background: #38bdf8; color: #070b10; font-weight: 800; font-size: 11.5px; padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             <span>Print / Save as PDF</span>
           </button>
-          <button class="step-btn" onclick="closeAuditCertificateModal()" style="background: rgba(255, 255, 255, 0.1); color: #cbd5e1; font-weight: 700; font-size: 11.5px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; cursor: pointer;">
+          <button class="step-btn" data-dialog-close onclick="closeAuditCertificateModal()" style="background: rgba(255, 255, 255, 0.1); color: #cbd5e1; font-weight: 700; font-size: 11.5px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; cursor: pointer;">
             ✕ Close
           </button>
         </div>

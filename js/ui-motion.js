@@ -24,8 +24,10 @@
   let auroraObserver = null;
   let visibilityBound = false;
   let sliderListenersBound = false;
+  let dialogKeyboardBound = false;
   let resizeObservers = [];
   const hatchPatternCache = new WeakMap();
+  const dialogTriggers = new WeakMap();
 
   function prefersReducedMotion() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -92,6 +94,118 @@
     document.addEventListener('change', (e) => {
       if (isRangeInput(e.target)) _scheduleSliderRelease();
     }, true);
+  }
+
+  function initAccessibleKeyboardGroups(root) {
+    if (typeof document === 'undefined') return;
+    const scope = root || document;
+    scope.querySelectorAll('#dashboardTabs[role="tablist"], .process-list[role="radiogroup"]').forEach((group) => {
+      if (group.dataset.uiKeyboardBound === '1') return;
+      group.dataset.uiKeyboardBound = '1';
+      group.addEventListener('keydown', (event) => {
+        const role = group.getAttribute('role');
+        const selector = role === 'tablist' ? '[role="tab"]' : '[role="radio"]';
+        const items = Array.from(group.querySelectorAll(selector))
+          .filter((item) => !item.disabled && item.getAttribute('aria-disabled') !== 'true');
+        if (!items.length || !(event.target instanceof Element)) return;
+        const currentItem = event.target.closest(selector);
+        const currentIndex = items.indexOf(currentItem);
+        if (currentIndex < 0) return;
+
+        if (role === 'radiogroup' && (event.key === ' ' || event.key === 'Enter')) {
+          event.preventDefault();
+          items[currentIndex].click();
+          return;
+        }
+
+        let nextIndex = currentIndex;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          nextIndex = (currentIndex + 1) % items.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          nextIndex = (currentIndex - 1 + items.length) % items.length;
+        } else if (event.key === 'Home') {
+          nextIndex = 0;
+        } else if (event.key === 'End') {
+          nextIndex = items.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        items[nextIndex].focus();
+        items[nextIndex].click();
+      });
+    });
+  }
+
+  function rememberDialogTrigger(dialog) {
+    if (!dialog || typeof document === 'undefined') return;
+    const trigger = document.activeElement;
+    if (trigger && trigger !== document.body && typeof trigger.focus === 'function') {
+      dialogTriggers.set(dialog, trigger);
+    }
+  }
+
+  function restoreDialogTrigger(dialog) {
+    if (!dialog) return;
+    const trigger = dialogTriggers.get(dialog);
+    dialogTriggers.delete(dialog);
+    if (trigger && trigger.isConnected && typeof trigger.focus === 'function') trigger.focus();
+  }
+
+  function initDialogKeyboardSupport() {
+    if (dialogKeyboardBound || typeof document === 'undefined') return;
+    dialogKeyboardBound = true;
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' && event.key !== 'Tab') return;
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
+      const dialog = dialogs.reverse().find((item) => {
+        const style = window.getComputedStyle(item);
+        return style.display !== 'none' && style.visibility !== 'hidden' && item.getAttribute('aria-hidden') !== 'true';
+      });
+      if (dialog && event.key === 'Escape') {
+        const closeButton = dialog.querySelector('[data-dialog-close]');
+        if (closeButton) {
+          event.preventDefault();
+          closeButton.click();
+        }
+        return;
+      }
+      if (!dialog && event.key === 'Escape') {
+        const disclosure = Array.from(document.querySelectorAll('[aria-expanded="true"][aria-controls]'))
+          .reverse()
+          .find((trigger) => {
+            const controlled = document.getElementById(trigger.getAttribute('aria-controls'));
+            if (!controlled) return false;
+            const style = window.getComputedStyle(controlled);
+            return style.display !== 'none' && style.visibility !== 'hidden';
+          });
+        if (disclosure) {
+          event.preventDefault();
+          disclosure.click();
+          disclosure.focus();
+        }
+        return;
+      }
+      if (!dialog || event.key !== 'Tab') return;
+
+      const focusable = Array.from(dialog.querySelectorAll(
+        'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )).filter((item) => item.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
   }
 
   // -------------------------------------------------------
@@ -587,6 +701,8 @@
   function refreshAll() {
     if (typeof document === 'undefined') return;
     bindGlobalSliderGuards();
+    initAccessibleKeyboardGroups();
+    initDialogKeyboardSupport();
     initFlutedAuroraObservers();
     document.querySelectorAll('.fx-segmented-track').forEach(initSegmentedTrack);
     document.querySelectorAll('.fx-pill-dock').forEach(initPillDock);
@@ -640,6 +756,10 @@
     prefersReducedMotion,
     isSliderDragging,
     bindGlobalSliderGuards,
+    initAccessibleKeyboardGroups,
+    initDialogKeyboardSupport,
+    rememberDialogTrigger,
+    restoreDialogTrigger,
     initFlutedAuroraObservers,
     animateCurtainEnter,
     animateCurtainExit,

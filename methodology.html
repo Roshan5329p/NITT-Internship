@@ -8,11 +8,61 @@
   <link rel="canonical" href="https://nit-titanium-am-platform.vercel.app/methodology.html">
   <script defer src="js/ui-motion.js"></script>
   <style>
+    :root {
+      color-scheme: dark;
+      --surface-base: #141416;
+      --surface-card: #1c1c1e;
+      --surface-elevated: #232326;
+      --border-subtle: #64748b;
+      --border-strong: #cbd5e1;
+      --radius-card: 16px;
+      --radius-control: 10px;
+      --radius-pill: 999px;
+      --pad-card: 18px;
+      --gap-section: 16px;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #9ca3af;
+      --accent-link: #7dd3fc;
+      --status-pass: #34d399;
+      --status-optimal: #34d399;
+      --status-warning: #fbbf24;
+      --status-defect: #fb7185;
+      --status-fail: #fb7185;
+      --status-ood: #60a5fa;
+      --chart-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --chart-axis: #cbd5e1;
+      --chart-grid: 0.72;
+      --chart-label-size: 11px;
+      --chart-legend-size: 11px;
+      --focus-ring: #95a4fc;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --surface-base: #f7f9fb;
+      --surface-card: #ffffff;
+      --surface-elevated: #f1f5f9;
+      --border-subtle: #64748b;
+      --border-strong: #334155;
+      --text-primary: #1c1c1c;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent-link: #005b8f;
+      --status-pass: #047857;
+      --status-optimal: #047857;
+      --status-warning: #854d0e;
+      --status-defect: #b91c1c;
+      --status-fail: #b91c1c;
+      --status-ood: #1d4ed8;
+      --chart-axis: #334155;
+      --chart-grid: 0.72;
+      --focus-ring: #005fcc;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #141416;
-      color: #f8fafc;
+      font-family: var(--chart-font);
+      background: var(--surface-base);
+      color: var(--text-primary);
       line-height: 1.6;
       padding: 28px 18px;
     }
@@ -20,8 +70,8 @@
     header {
       margin-bottom: 24px;
       padding: 20px 22px;
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-card);
       position: relative;
       overflow: hidden;
       isolation: isolate;
@@ -74,51 +124,69 @@
       padding: 4px;
       background: rgba(15, 23, 42, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
     }
     nav.crumb a {
-      color: #bae6fd;
+      color: var(--accent-link);
       text-decoration: none;
       font-weight: 600;
       padding: 5px 11px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       position: relative;
       z-index: 2;
       transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 180ms ease;
     }
     nav.crumb a:hover { background: rgba(56, 189, 248, 0.16); transform: scale(1.03); }
-    h1 { font-size: 26px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
+    html.light nav.crumb, [data-theme="light"] nav.crumb {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: var(--border-subtle);
+    }
+    h1 { color: #f8fafc; font-size: 26px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
     .sub { color: #e2e8f0; font-size: 14px; }
-    h2 { font-size: 18px; font-weight: 700; color: #7dd3fc; margin: 22px 0 8px 0; }
-    section { background: #1c1c1e; border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
-    p, li { color: #cbd5e1; font-size: 14px; }
+    h2 { font-size: 18px; font-weight: 700; color: var(--accent-link); margin: 22px 0 8px 0; }
+    section { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--pad-card); margin-bottom: var(--gap-section); }
+    p, li { color: var(--text-secondary); font-size: 14px; }
     ul { margin: 8px 0 4px 20px; }
     li { margin-bottom: 6px; }
     .links-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
     .pill-link {
       display: inline-block;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.38);
-      color: #bae6fd;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--accent-link);
       text-decoration: none;
       padding: 7px 12px;
-      border-radius: 8px;
+      border-radius: var(--radius-control);
       font-size: 13px;
       font-weight: 600;
       transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 180ms ease;
     }
     .pill-link:hover { background: rgba(56, 189, 248, 0.24); transform: translateY(-1px); }
     .ref-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; list-style: none; margin-left: 0; }
-    .ref-card { background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; }
-    .ref-title { color: #f8fafc; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
-    .ref-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; color: #cbd5e1; }
-    .cite-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 11.5px; font-weight: 700; }
-    .doi-link { color: #7dd3fc; text-decoration: none; font-weight: 600; }
+    .ref-card { background: var(--surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); padding: 12px 14px; }
+    .ref-title { color: var(--text-primary); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .ref-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; color: var(--text-secondary); }
+    .cite-badge { display: inline-block; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--surface-elevated); border: 1px solid var(--status-pass); color: var(--status-pass); font-size: 11.5px; font-weight: 700; }
+    .doi-link { color: var(--accent-link); text-decoration: none; font-weight: 600; }
+    .doi-link--oa { color: var(--status-pass); }
     .doi-link:hover { text-decoration: underline; }
-    footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.10); color: #9ca3af; font-size: 12.5px; }
+    footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 12.5px; }
+    :where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    svg text { font-family: var(--chart-font); }
+    svg .axis text, svg .tick text, svg .axis-label { fill: var(--chart-axis); }
+    svg .axis line, svg .axis path { stroke: var(--chart-axis); }
+    svg .grid line, svg .gridline { stroke: var(--chart-axis); stroke-opacity: var(--chart-grid); }
+    svg .legend text { fill: var(--chart-axis); font-size: var(--chart-legend-size); }
     @media (prefers-reduced-motion: reduce) {
-      .fx-aurora-fluted::before { animation: none !important; }
-      nav.crumb a, .pill-link { transition: none !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -169,7 +237,7 @@
             <span>Lee J.A., Park J., Sagong M.J., Ahn S.Y., Cho J.W., Lee S., Kim H.S. · <em>Nature Communications</em> (2025)</span>
             <span class="cite-badge">83 Scopus Citations</span>
             <a class="doi-link" href="https://doi.org/10.1038/s41467-025-56267-1" target="_blank" rel="noopener noreferrer">DOI: 10.1038/s41467-025-56267-1 ↗</a>
-            <a class="doi-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11754831/" target="_blank" rel="noopener noreferrer" style="color:#6ee7b7;">OA PDF ↗</a>
+            <a class="doi-link doi-link--oa" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11754831/" target="_blank" rel="noopener noreferrer">OA PDF ↗</a>
           </div>
         </li>
         <li class="ref-card">
@@ -178,7 +246,7 @@
             <span>Menon N., Mondal S., Basak A. · <em>Materials</em> (2022)</span>
             <span class="cite-badge">31 Scopus Citations</span>
             <a class="doi-link" href="https://doi.org/10.3390/ma15082902" target="_blank" rel="noopener noreferrer">DOI: 10.3390/ma15082902 ↗</a>
-            <a class="doi-link" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9025529/" target="_blank" rel="noopener noreferrer" style="color:#6ee7b7;">OA PDF ↗</a>
+            <a class="doi-link doi-link--oa" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9025529/" target="_blank" rel="noopener noreferrer">OA PDF ↗</a>
           </div>
         </li>
         <li class="ref-card">
