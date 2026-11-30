@@ -42,3 +42,7 @@ dvros_dump.html
 scratch/
 .vercel
 public/
+
+
+#Ignore vscode AI rules
+.github\instructions\codacy.instructions.md
