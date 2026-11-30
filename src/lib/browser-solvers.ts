@@ -15,3 +15,12 @@ export {
 export { evaluateTi64Pinn, computePinnProcessGradients } from './ti64-pinn';
 export { evaluateForwardTi64Candidate, solveInverseTi64Recipes } from './inverse-solver';
 export { computeSpecimenStressField, evaluateLocalResidualStressMpa } from './specimen-stress-solver';
+export {
+  DEFECT_PROCESS_SPECS,
+  normalizeDefectProcessKey,
+  normalizeDefectRegimeForProcess,
+  deriveBinderJettingSinterPoint,
+  computeEdgeAwareCalloutBox,
+  sanitizeDefectProofUrl,
+  filterDefectProofPapers
+} from './defect-window-defects';

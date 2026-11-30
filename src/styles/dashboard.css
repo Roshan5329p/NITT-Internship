@@ -4657,4 +4657,427 @@
     color: var(--accent-cyan) !important;
     border-color: rgba(3, 105, 161, 0.4) !important;
   }
-  
+
+  /* =========================================================================
+     UPGRADED DEFECT PROCESS WINDOW: FILTER BAR, ZONE OVERLAYS, CALLOUT & PROOF
+     ========================================================================= */
+  .defect-layer-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .defect-layer-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .defect-layer-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: #cbd5e1;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+  .defect-layer-btn:hover {
+    color: #f8fafc;
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .defect-layer-btn:focus-visible,
+  .defect-zone-reset-btn:focus-visible,
+  .defect-zone-interactive:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
+  .defect-layer-btn.active {
+    background: rgba(14, 165, 233, 0.22);
+    border-color: rgba(56, 189, 248, 0.72);
+    color: #f0f9ff;
+  }
+  .defect-layer-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .defect-zone-reset-btn {
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(14, 165, 233, 0.16);
+    color: #bae6fd;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .defect-zone-reset-btn:hover {
+    background: rgba(14, 165, 233, 0.28);
+    color: #ffffff;
+  }
+
+  .defect-svg-stage {
+    position: relative;
+    width: 100%;
+    height: 430px;
+    background: #070b10;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .defect-gridline {
+    stroke: #1e293b;
+    stroke-dasharray: 3 3;
+  }
+  .defect-axis-line {
+    stroke: #64748b;
+    stroke-width: 1.5;
+  }
+  .defect-axis-label {
+    fill: #cbd5e1;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .defect-zone-interactive {
+    cursor: pointer;
+  }
+  .defect-zone-interactive:hover .defect-zone-poly,
+  .defect-zone-interactive:focus-visible .defect-zone-poly,
+  .defect-zone-interactive.is-selected .defect-zone-poly {
+    stroke-width: 2.4;
+    filter: brightness(1.16);
+  }
+  .defect-zone-pill-bg {
+    fill: rgba(7, 11, 16, 0.84);
+    stroke: rgba(148, 163, 184, 0.35);
+    stroke-width: 0.9;
+  }
+  .defect-zone-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .defect-zone-sub {
+    fill: #e2e8f0;
+    font-size: 9.2px;
+    font-weight: 600;
+  }
+  .defect-zone-hip {
+    fill: #7dd3fc;
+    font-size: 8.6px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .defect-isoline-path {
+    fill: none;
+    stroke: #94a3b8;
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+    opacity: 0.72;
+  }
+  .defect-isoline-label {
+    fill: #cbd5e1;
+    font-size: 8.8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+  .defect-svg-callout-bg {
+    fill: rgba(9, 14, 26, 0.94);
+    stroke: #38bdf8;
+    stroke-width: 1.2;
+  }
+  .defect-svg-callout-title {
+    fill: #f8fafc;
+    font-size: 10.2px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .defect-svg-callout-defects {
+    fill: #e2e8f0;
+    font-size: 9.2px;
+    font-weight: 600;
+  }
+  .defect-svg-callout-hip-bg {
+    fill: rgba(14, 165, 233, 0.18);
+    stroke: rgba(56, 189, 248, 0.55);
+    stroke-width: 0.9;
+  }
+  .defect-svg-callout-hip {
+    fill: #bae6fd;
+    font-size: 8.9px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .defect-proof-strip {
+    margin-top: 14px;
+    background: rgba(12, 19, 32, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .defect-proof-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .defect-proof-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .defect-proof-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .defect-proof-zone-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+  }
+  .defect-proof-count-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #a7f3d0;
+  }
+  .defect-proof-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .defect-proof-card {
+    background: rgba(15, 23, 42, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .defect-proof-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .defect-proof-author {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .defect-proof-cite {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+  }
+  .defect-proof-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .defect-tag-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    color: #bae6fd;
+  }
+  .defect-proof-desc {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+  .defect-proof-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+  }
+  .defect-proof-link {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-decoration: none;
+    background: rgba(14, 165, 233, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    color: #bae6fd;
+  }
+  .defect-proof-link:hover {
+    background: rgba(14, 165, 233, 0.28);
+    color: #ffffff;
+  }
+  .defect-proof-empty {
+    font-size: 11.5px;
+    color: #cbd5e1;
+    padding: 8px 4px;
+  }
+
+  /* Light Theme WCAG AA Overrides (>= 4.5:1) */
+  html.light .defect-layer-bar {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.16);
+  }
+  html.light .defect-layer-btn {
+    color: #334155;
+  }
+  html.light .defect-layer-btn:hover {
+    color: #0f172a;
+    background: rgba(3, 105, 161, 0.10);
+  }
+  html.light .defect-layer-btn.active {
+    background: #0369a1;
+    border-color: #0369a1;
+    color: #ffffff;
+  }
+  html.light .defect-layer-hint {
+    color: #334155;
+  }
+  html.light .defect-zone-reset-btn {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0c4a6e;
+  }
+  html.light .defect-svg-stage {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.18);
+  }
+  html.light .defect-gridline {
+    stroke: #cbd5e1;
+  }
+  html.light .defect-axis-line {
+    stroke: #334155;
+  }
+  html.light .defect-axis-label {
+    fill: #1e293b;
+  }
+  html.light .defect-zone-pill-bg {
+    fill: rgba(255, 255, 255, 0.93);
+    stroke: rgba(15, 23, 42, 0.24);
+  }
+  html.light .defect-zone-title {
+    fill: #0f172a !important;
+  }
+  html.light .defect-zone-sub {
+    fill: #1e293b;
+  }
+  html.light .defect-zone-hip {
+    fill: #0369a1;
+  }
+  html.light .defect-isoline-path {
+    stroke: #475569;
+  }
+  html.light .defect-isoline-label {
+    fill: #334155;
+  }
+  html.light .defect-svg-callout-bg {
+    fill: rgba(255, 255, 255, 0.96);
+    stroke: #0369a1;
+  }
+  html.light .defect-svg-callout-title {
+    fill: #0f172a;
+  }
+  html.light .defect-svg-callout-defects {
+    fill: #1e293b;
+  }
+  html.light .defect-svg-callout-hip-bg {
+    fill: #e0f2fe;
+    stroke: #0284c7;
+  }
+  html.light .defect-svg-callout-hip {
+    fill: #0c4a6e;
+  }
+  html.light .defect-proof-strip {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.16);
+  }
+  html.light .defect-proof-title {
+    color: #0f172a;
+  }
+  html.light .defect-proof-zone-badge {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0c4a6e;
+  }
+  html.light .defect-proof-count-badge {
+    background: #d1fae5;
+    border-color: #059669;
+    color: #065f46;
+  }
+  html.light .defect-proof-card {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.14);
+  }
+  html.light .defect-proof-author {
+    color: #0f172a;
+  }
+  html.light .defect-proof-cite {
+    background: #fef3c7;
+    border-color: #d97706;
+    color: #78350f;
+  }
+  html.light .defect-tag-pill {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0c4a6e;
+  }
+  html.light .defect-proof-desc,
+  html.light .defect-proof-empty {
+    color: #334155;
+  }
+  html.light .defect-proof-link {
+    background: #0369a1;
+    border-color: #0369a1;
+    color: #ffffff;
+  }
+  html.light .defect-proof-link:hover {
+    background: #075985;
+  }
+
+  @media (max-width: 768px) {
+    .defect-svg-stage {
+      height: 300px;
+    }
+    .defect-proof-grid {
+      grid-template-columns: 1fr;
+    }
+  }

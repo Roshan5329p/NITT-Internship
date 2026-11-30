@@ -63,6 +63,33 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.csv$/i);
 
+    // Verify #litMlComparatorCard dropdown has zero "Params N/A" entries
+    const compNaCount = await page.locator('#litCompPaperSelect option').evaluateAll(
+      (opts) => opts.filter((o) => /Params N\/A/i.test(o.textContent || '')).length
+    );
+    expect(compNaCount).toBe(0);
+
+    // Click Defect Process Window tab -> inspect filter bar, callout, clickable zones & Binder Jetting axes
+    await page.locator('#navBtnDefectMap').click();
+    await expect(page.locator('#view_defect-map')).toHaveClass(/active/);
+    await expect(page.locator('#defectCalloutGroup')).toBeVisible();
+    await page.locator('.defect-layer-btn[data-layer="porosity"]').click();
+    await expect(page.locator('.defect-layer-btn[data-layer="porosity"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.defect-zone-interactive[data-zone="keyhole"]').click();
+    await expect(page.locator('#btnResetPinnedZone')).toBeVisible();
+    const proofLinksCount = await page.locator('#defectProofGrid a[href^="https://"]').count();
+    expect(proofLinksCount).toBeGreaterThan(0);
+    await page.locator('#btnResetPinnedZone').click();
+
+    // Switch to Binder Jetting -> confirm Sintering Temp vs Soak Time axes update on Defect Window SVG
+    await page.getByRole('radio', { name: /Binder Jetting/i }).click();
+    await expect(page.locator('#defectXAxisLabel')).toHaveText(/Soak Time \[min\]/);
+    await expect(page.locator('#defectYAxisLabel')).toHaveText(/Sintering Temp \[°C\]/);
+    await expect(page.locator('#defectProofGrid .defect-proof-card').first()).toBeVisible();
+
+    // Switch back to LPBF for downstream checks
+    await page.getByRole('radio', { name: /LPBF/i }).click();
+
     // Click Melt pool & thermal tab
     await page.locator('#navBtnMeltPool').click();
     await expect(page.locator('#view_melt-pool')).toHaveClass(/active/);

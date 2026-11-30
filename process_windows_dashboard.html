@@ -5717,61 +5717,84 @@ window.addEventListener('click', function(e) {
           </div>
         </div>
 
+        <div class="defect-layer-toolbar">
+          <div class="defect-layer-bar" role="group" aria-label="Defect graph overlay filter">
+            <button type="button" class="defect-layer-btn active" data-layer="all" aria-pressed="true" onclick="setDefectGraphLayer('all', this)">All Defects</button>
+            <button type="button" class="defect-layer-btn" data-layer="porosity" aria-pressed="false" onclick="setDefectGraphLayer('porosity', this)">Porosity</button>
+            <button type="button" class="defect-layer-btn" data-layer="cracks" aria-pressed="false" onclick="setDefectGraphLayer('cracks', this)">Cracks &amp; Delamination</button>
+            <button type="button" class="defect-layer-btn" data-layer="surface" aria-pressed="false" onclick="setDefectGraphLayer('surface', this)">Surface &amp; Distortion</button>
+          </div>
+          <div class="defect-layer-hint" id="defectZoneHintChip">
+            <span id="defectZoneHintText">Live sync with active operating point · Click any zone to filter Scopus proof</span>
+            <button type="button" class="defect-zone-reset-btn" id="btnResetPinnedZone" onclick="clearPinnedDefectZone()" style="display: none;">Follow Live Point</button>
+          </div>
+        </div>
+
         <div class="defect-window-split-grid">
-          <div style="position: relative; width: 100%; height: 420px; background: #070b10; border: 1px solid #142131; border-radius: 8px; overflow: hidden;">
-            <svg id="defectMapSvg" viewBox="0 0 600 360" style="width: 100%; height: 100%;">
+          <div class="defect-svg-stage">
+            <svg id="defectMapSvg" viewBox="0 0 600 360" style="width: 100%; height: 100%;" role="img" aria-label="Interactive 2D Defect Process Window Chart">
               <defs>
                 <linearGradient id="keyholeGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ef4444" stop-opacity="0.45"/>
-                  <stop offset="100%" stop-color="#ef4444" stop-opacity="0.10"/>
+                  <stop offset="0%" stop-color="#ef4444" stop-opacity="0.42"/>
+                  <stop offset="100%" stop-color="#ef4444" stop-opacity="0.12"/>
+                </linearGradient>
+                <linearGradient id="transitionGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.08"/>
                 </linearGradient>
                 <linearGradient id="lofGrad" x1="0" y1="1" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#f97316" stop-opacity="0.45"/>
-                  <stop offset="100%" stop-color="#f97316" stop-opacity="0.08"/>
+                  <stop offset="0%" stop-color="#f97316" stop-opacity="0.42"/>
+                  <stop offset="100%" stop-color="#f97316" stop-opacity="0.10"/>
                 </linearGradient>
                 <linearGradient id="conductionGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/>
-                  <stop offset="100%" stop-color="#10b981" stop-opacity="0.15"/>
+                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#10b981" stop-opacity="0.12"/>
                 </linearGradient>
                 <linearGradient id="ballingGrad" x1="1" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#eab308" stop-opacity="0.45"/>
-                  <stop offset="100%" stop-color="#eab308" stop-opacity="0.08"/>
+                  <stop offset="0%" stop-color="#eab308" stop-opacity="0.38"/>
+                  <stop offset="100%" stop-color="#eab308" stop-opacity="0.10"/>
                 </linearGradient>
+                <pattern id="ballingHatchPattern" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="8" height="8" fill="#eab308" fill-opacity="0.10"/>
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="#eab308" stroke-width="1.6" stroke-opacity="0.52"/>
+                </pattern>
               </defs>
 
               <!-- Grid Lines -->
-              <line class="gridline" x1="70" y1="30" x2="70" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line class="gridline" x1="200" y1="30" x2="200" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line class="gridline" x1="330" y1="30" x2="330" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line class="gridline" x1="460" y1="30" x2="460" y2="310" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line class="gridline" x1="70" y1="100" x2="560" y2="100" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line class="gridline" x1="70" y1="170" x2="560" y2="170" stroke="#16202c" stroke-dasharray="3 3"/>
-              <line class="gridline" x1="70" y1="240" x2="560" y2="240" stroke="#16202c" stroke-dasharray="3 3"/>
+              <line class="defect-gridline" x1="70" y1="30" x2="70" y2="310"/>
+              <line class="defect-gridline" x1="192" y1="30" x2="192" y2="310"/>
+              <line class="defect-gridline" x1="315" y1="30" x2="315" y2="310"/>
+              <line class="defect-gridline" x1="438" y1="30" x2="438" y2="310"/>
+              <line class="defect-gridline" x1="560" y1="30" x2="560" y2="310"/>
+              <line class="defect-gridline" x1="70" y1="100" x2="560" y2="100"/>
+              <line class="defect-gridline" x1="70" y1="170" x2="560" y2="170"/>
+              <line class="defect-gridline" x1="70" y1="240" x2="560" y2="240"/>
 
-              <!-- Dynamic Process Zones Group -->
-              <g id="defectZonesGroup">
-                <polygon points="70,30 350,30 220,130 70,160" fill="url(#keyholeGrad)" stroke="#ef4444" stroke-width="1.2"/>
-                <polygon points="260,310 560,310 560,170 380,240" fill="url(#lofGrad)" stroke="#f97316" stroke-width="1.2"/>
-                <polygon points="460,30 560,30 560,170 420,110" fill="url(#ballingGrad)" stroke="#eab308" stroke-width="1"/>
-                <polygon points="120,240 280,110 460,110 380,240" fill="url(#conductionGrad)" stroke="#10b981" stroke-width="1.8"/>
-                <text x="110" y="80" fill="#f87171" font-size="11" font-weight="bold">KEYHOLING REGIME (Deep Vapor Cavity)</text>
-                <text x="210" y="180" fill="#34d399" font-size="11" font-weight="bold">STABLE CONDUCTION WINDOW</text>
-                <text x="390" y="275" fill="#fb923c" font-size="10" font-weight="bold">LACK OF FUSION</text>
-                <text x="470" y="70" fill="#fde047" font-size="10" font-weight="bold">BALLING</text>
+              <!-- Dynamic Process Zones Group (rebuilt only on process / layer / pinned zone change) -->
+              <g id="defectZonesGroup"></g>
+
+              <!-- Crosshair Guides & Live Operating Point -->
+              <line id="svgCrossX" x1="240" y1="30" x2="240" y2="310" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>
+              <line id="svgCrossY" x1="70" y1="180" x2="560" y2="180" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>
+              <circle id="svgCursorRing" cx="240" cy="180" r="11" fill="none" stroke="#38bdf8" stroke-width="1.4" opacity="0.65"/>
+              <circle id="svgCursor" cx="240" cy="180" r="6" fill="#0ea5e9" stroke="#ffffff" stroke-width="2"/>
+
+              <!-- Edge-Aware Live Defect Callout (textContent + coordinates only during drag) -->
+              <line id="svgCalloutLeader" x1="240" y1="180" x2="254" y2="180" stroke="#38bdf8" stroke-width="1.2" opacity="0.85"/>
+              <g id="defectCalloutGroup" transform="translate(254, 140)">
+                <rect id="svgCalloutBg" class="defect-svg-callout-bg" x="0" y="0" width="224" height="74" rx="7"/>
+                <text id="svgCalloutTitle" class="defect-svg-callout-title" x="9" y="17">Optimal Conduction (280W, 960mm/s)</text>
+                <text id="svgCalloutDefects" class="defect-svg-callout-defects" x="9" y="34">&gt;99.8% Density • Balanced Marangoni Flow</text>
+                <rect id="svgCalloutHipBg" class="defect-svg-callout-hip-bg" x="8" y="45" width="208" height="20" rx="5"/>
+                <text id="svgCalloutHip" class="defect-svg-callout-hip" x="14" y="59">HIP: Optional (Closes Micro-Voids)</text>
               </g>
 
-              <!-- Dynamic Operating Point -->
-              <circle id="svgCursor" cx="240" cy="180" r="7" fill="#50d8e9" stroke="#fff" stroke-width="2">
-                <animate attributeName="r" values="6;9;6" dur="2s" repeatCount="indefinite"/>
-              </circle>
-              <text id="svgCursorLabel" x="255" y="185" fill="#50d8e9" font-size="11" font-family="monospace" font-weight="bold">Operating Point (280W, 960mm/s)</text>
-
               <!-- Axes & Ticks -->
-              <line x1="70" y1="310" x2="560" y2="310" stroke="#475569" stroke-width="1.5"/>
-              <line x1="70" y1="30" x2="70" y2="310" stroke="#475569" stroke-width="1.5"/>
+              <line class="defect-axis-line" x1="70" y1="310" x2="560" y2="310"/>
+              <line class="defect-axis-line" x1="70" y1="30" x2="70" y2="310"/>
               <g id="defectAxisTicks"></g>
-              <text x="295" y="346" fill="#94a3b8" font-size="11" text-anchor="middle" id="defectXAxisLabel">Scan Speed v (mm/s)</text>
-              <text x="16" y="170" fill="#94a3b8" font-size="11" text-anchor="middle" transform="rotate(-90 16 170)" id="defectYAxisLabel">Laser Power P (W)</text>
+              <text class="defect-axis-label" x="315" y="347" text-anchor="middle" id="defectXAxisLabel">Scan Speed v [mm/s]</text>
+              <text class="defect-axis-label" x="16" y="170" text-anchor="middle" transform="rotate(-90 16 170)" id="defectYAxisLabel">Laser Power P [W]</text>
             </svg>
           </div>
 
@@ -5805,6 +5828,18 @@ window.addEventListener('click', function(e) {
             </div>
           </aside>
         </div>
+
+        <section class="defect-proof-strip" id="defectProofStrip" aria-label="Peer-Reviewed Defect Proof">
+          <div class="defect-proof-header">
+            <div class="defect-proof-title-row">
+              <h3 class="defect-proof-title">Peer-Reviewed Defect Proof</h3>
+              <span class="defect-proof-zone-badge" id="defectProofZoneLabel">LPBF · Optimal Conduction</span>
+              <span class="defect-proof-count-badge" id="defectProofCountBadge">Synced Scopus Proof</span>
+            </div>
+            <button type="button" class="defect-zone-reset-btn" id="btnProofFollowLive" onclick="clearPinnedDefectZone()" style="display: none;">Follow Live Operating Point</button>
+          </div>
+          <div id="defectProofGrid" class="defect-proof-grid"></div>
+        </section>
 
         <!-- WHY THIS REGIME IS HAPPENING: THEORETICAL & EXPERIMENTAL BREAKDOWN -->
         <section class="defect-explainer-card" id="defectRegimeExplainerCard" aria-label="Theoretical and Experimental Defect Regime Breakdown">
@@ -9736,7 +9771,253 @@ function _renderBonthaCursorDom(snap) {
   }
 }
 
+let _activeDefectGraphLayer = 'all';
+let _pinnedDefectZone = null;
+let _lastDefectZoneStateKey = '';
+let _lastDefectProofKey = '';
+let _defectZoneEventsBound = false;
+
+function _escapeSvgText(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function _clipLabelText(str, maxLen) {
+  const s = String(str || '').trim();
+  if (s.length <= maxLen) return s;
+  return s.slice(0, Math.max(8, maxLen - 1)).trimEnd() + '…';
+}
+
+function _getDefectLayerText(zone, layer) {
+  if (!zone) return '';
+  if (layer === 'porosity') return `${_clipLabelText(zone.porosity, 40)} · ${zone.hipStatus}`;
+  if (layer === 'cracks') return _clipLabelText(zone.cracks, 52);
+  if (layer === 'surface') return _clipLabelText(zone.surface, 52);
+  return _clipLabelText((zone.summaryPills || []).slice(0, 3).join(' • '), 54);
+}
+
+function _buildZoneMorphIconSvg(procId, zoneId, x, y, strokeCol) {
+  if (zoneId === 'lof' || zoneId === 'under_sinter') {
+    if (procId === 'binder-jetting') {
+      return `<path d="M${x},${y + 3} L${x + 4},${y - 2} L${x + 8},${y + 3} L${x + 12},${y - 2}" fill="none" stroke="${strokeCol}" stroke-width="1.4"/>`;
+    }
+    if (procId === 'waam') {
+      return `<rect x="${x}" y="${y - 2}" width="11" height="4" rx="1.5" fill="none" stroke="${strokeCol}" stroke-width="1.3"/>`;
+    }
+    return `<polygon points="${x},${y + 1} ${x + 5},${y - 4} ${x + 11},${y + 2} ${x + 5},${y + 5}" fill="${strokeCol}" fill-opacity="0.32" stroke="${strokeCol}" stroke-width="1.2"/>`;
+  }
+  if (zoneId === 'keyhole' || zoneId === 'overheating' || zoneId === 'over_sinter') {
+    return `<circle cx="${x + 5}" cy="${y + 1}" r="4" fill="${strokeCol}" fill-opacity="0.28" stroke="${strokeCol}" stroke-width="1.3"/>`;
+  }
+  return `<circle cx="${x + 5}" cy="${y + 1}" r="2.6" fill="${strokeCol}" fill-opacity="0.5"/>`;
+}
+
+function _bindDefectZoneSvgDelegation() {
+  if (_defectZoneEventsBound) return;
+  const zones = $id('defectZonesGroup');
+  if (!zones) return;
+  _defectZoneEventsBound = true;
+  zones.addEventListener('click', (evt) => {
+    const grp = evt.target && evt.target.closest ? evt.target.closest('.defect-zone-interactive') : null;
+    if (!grp) return;
+    const zId = grp.getAttribute('data-zone');
+    if (zId) pinDefectZone(zId);
+  });
+  zones.addEventListener('keydown', (evt) => {
+    if (evt.key !== 'Enter' && evt.key !== ' ') return;
+    const grp = evt.target && evt.target.closest ? evt.target.closest('.defect-zone-interactive') : null;
+    if (!grp) return;
+    evt.preventDefault();
+    const zId = grp.getAttribute('data-zone');
+    if (zId) pinDefectZone(zId);
+  });
+}
+
+function _syncPinnedZoneControls(procKey, spec, pinnedId) {
+  const resetBtn = $id('btnResetPinnedZone');
+  const proofResetBtn = $id('btnProofFollowLive');
+  const hintText = $id('defectZoneHintText');
+  const isPinned = Boolean(pinnedId);
+  if (resetBtn) resetBtn.style.display = isPinned ? 'inline-flex' : 'none';
+  if (proofResetBtn) proofResetBtn.style.display = isPinned ? 'inline-flex' : 'none';
+  if (hintText) {
+    if (isPinned && spec) {
+      const z = spec.zones.find((item) => item.id === pinnedId);
+      hintText.textContent = `Pinned zone: ${z ? z.shortTitle : pinnedId} · Literature & overlay locked until reset`;
+    } else {
+      hintText.textContent = 'Live sync with active operating point · Click any zone to filter Scopus proof';
+    }
+  }
+}
+
+function renderDefectProofStrip(forceProc, forceZoneId) {
+  const grid = $id('defectProofGrid');
+  if (!grid) return;
+  const solvers = window.Ti64Solvers || {};
+  const specs = solvers.DEFECT_PROCESS_SPECS;
+  const normProcFn = solvers.normalizeDefectProcessKey;
+  const normRegFn = solvers.normalizeDefectRegimeForProcess;
+  const filterFn = solvers.filterDefectProofPapers;
+  if (!specs || !normProcFn || !normRegFn || !filterFn) return;
+
+  const phys = window.latestPhysicsState || {};
+  const regInfo = window.latestRegimeClassification || null;
+  const procKey = forceProc || normProcFn(phys.process || (typeof currentProcess !== 'undefined' ? currentProcess : 'lpbf'));
+  const spec = specs[procKey] || specs.lpbf;
+  const rawZone = forceZoneId ||
+    (_pinnedDefectZone && _pinnedDefectZone.proc === procKey ? _pinnedDefectZone.zoneId : null) ||
+    normRegFn(procKey, (regInfo && regInfo.code) || phys.regimeCode || 'conduction', {
+      heatInputJmm: phys.heatInputJmm,
+      v: phys.v,
+      lwRatio: phys.lwRatio
+    });
+  const zoneObj = spec.zones.find((z) => z.id === rawZone) || spec.zones[0];
+
+  const proofKey = `${procKey}|${zoneObj.id}|${_activeDefectGraphLayer}`;
+  const catalog = (typeof livePapersCatalog !== 'undefined' && Array.isArray(livePapersCatalog) && livePapersCatalog.length > 0)
+    ? livePapersCatalog
+    : (typeof PAPERS_DATABASE !== 'undefined' && Array.isArray(PAPERS_DATABASE) ? PAPERS_DATABASE : []);
+
+  const matched = filterFn(catalog, procKey, zoneObj.id, _activeDefectGraphLayer);
+  const countBadge = $id('defectProofCountBadge');
+  const zoneBadge = $id('defectProofZoneLabel');
+  if (zoneBadge) {
+    const layerLabel = _activeDefectGraphLayer === 'all' ? 'All Defects'
+      : (_activeDefectGraphLayer === 'porosity' ? 'Porosity'
+        : (_activeDefectGraphLayer === 'cracks' ? 'Cracks & Delamination' : 'Surface & Distortion'));
+    zoneBadge.textContent = `${spec.paperProcessLabel} · ${zoneObj.shortTitle} · ${layerLabel}`;
+  }
+  if (countBadge) {
+    countBadge.textContent = `${matched.length} Scopus ${matched.length === 1 ? 'Paper' : 'Papers'}`;
+  }
+
+  const cacheSignature = `${proofKey}|${catalog.length}|${matched.length}`;
+  if (_lastDefectProofKey === cacheSignature && grid.childElementCount > 0) return;
+  _lastDefectProofKey = cacheSignature;
+
+  if (matched.length === 0) {
+    const emptyDiv = document.createElement('div');
+    emptyDiv.className = 'defect-proof-empty';
+    emptyDiv.textContent = `No defect-specific mechanism papers tagged for ${spec.paperProcessLabel} (${zoneObj.shortTitle}) under this layer filter.`;
+    grid.replaceChildren(emptyDiv);
+    return;
+  }
+
+  const cards = matched.slice(0, 6).map((paper) => {
+    const card = document.createElement('article');
+    card.className = 'defect-proof-card';
+
+    const top = document.createElement('div');
+    top.className = 'defect-proof-card-top';
+    const auth = document.createElement('span');
+    auth.className = 'defect-proof-author';
+    auth.textContent = String(paper.author || paper.authors || 'Ti-6Al-4V Study');
+    const cite = document.createElement('span');
+    cite.className = 'defect-proof-cite';
+    const citeNum = Number.isFinite(Number(paper.citedByCount)) ? Number(paper.citedByCount) : 0;
+    cite.textContent = `Cited by ${citeNum}`;
+    top.append(auth, cite);
+    card.appendChild(top);
+
+    const tagRow = document.createElement('div');
+    tagRow.className = 'defect-proof-tags';
+    const tags = Array.isArray(paper.defectTags) ? paper.defectTags : [];
+    for (const rawTag of tags.slice(0, 4)) {
+      const pill = document.createElement('span');
+      pill.className = 'defect-tag-pill';
+      pill.textContent = String(rawTag).replace(/_/g, ' ');
+      tagRow.appendChild(pill);
+    }
+    if (tagRow.childElementCount > 0) card.appendChild(tagRow);
+
+    const desc = document.createElement('p');
+    desc.className = 'defect-proof-desc';
+    desc.textContent = _clipLabelText(String(paper.desc || paper.title || ''), 140);
+    card.appendChild(desc);
+
+    const linksRow = document.createElement('div');
+    linksRow.className = 'defect-proof-links';
+    const addLink = (url, label) => {
+      if (!url) return;
+      const a = document.createElement('a');
+      a.className = 'defect-proof-link';
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = label;
+      linksRow.appendChild(a);
+    };
+    addLink(paper.safeDoiUrl, 'DOI ↗');
+    if (paper.safeScopusUrl && paper.safeScopusUrl !== paper.safeDoiUrl) {
+      addLink(paper.safeScopusUrl, 'Scopus ↗');
+    }
+    if (paper.safeOaUrl) {
+      addLink(paper.safeOaUrl, 'Open Access ↗');
+    }
+    if (linksRow.childElementCount > 0) card.appendChild(linksRow);
+
+    return card;
+  });
+
+  grid.replaceChildren(...cards);
+}
+
+function setDefectGraphLayer(layer, btn) {
+  const allowed = ['all', 'porosity', 'cracks', 'surface'];
+  _activeDefectGraphLayer = allowed.includes(layer) ? layer : 'all';
+  document.querySelectorAll('.defect-layer-btn').forEach((b) => {
+    const active = b === btn || b.getAttribute('data-layer') === _activeDefectGraphLayer;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  _lastRenderedDefectMapProc = '';
+  const phys = window.latestPhysicsState || {};
+  const proc = phys.process || (typeof currentProcess !== 'undefined' ? currentProcess : 'lpbf');
+  updateDefectMapSvg(proc, Number(phys.p ?? 280), Number(phys.v ?? 960));
+  renderDefectProofStrip();
+}
+
+function pinDefectZone(zoneId) {
+  const solvers = window.Ti64Solvers || {};
+  const normProcFn = solvers.normalizeDefectProcessKey;
+  const phys = window.latestPhysicsState || {};
+  const procKey = normProcFn
+    ? normProcFn(phys.process || (typeof currentProcess !== 'undefined' ? currentProcess : 'lpbf'))
+    : 'lpbf';
+  if (_pinnedDefectZone && _pinnedDefectZone.proc === procKey && _pinnedDefectZone.zoneId === zoneId) {
+    clearPinnedDefectZone();
+    return;
+  }
+  _pinnedDefectZone = { proc: procKey, zoneId };
+  _lastRenderedDefectMapProc = '';
+  updateDefectMapSvg(procKey, Number(phys.p ?? 280), Number(phys.v ?? 960));
+  renderDefectProofStrip(procKey, zoneId);
+}
+
+function clearPinnedDefectZone() {
+  _pinnedDefectZone = null;
+  _lastRenderedDefectMapProc = '';
+  const phys = window.latestPhysicsState || {};
+  const proc = phys.process || (typeof currentProcess !== 'undefined' ? currentProcess : 'lpbf');
+  updateDefectMapSvg(proc, Number(phys.p ?? 280), Number(phys.v ?? 960));
+  renderDefectProofStrip();
+}
+
 function updateDefectMapSvg(proc, p, v) {
+  const solvers = window.Ti64Solvers || {};
+  const specs = solvers.DEFECT_PROCESS_SPECS;
+  const normProcFn = solvers.normalizeDefectProcessKey;
+  const normRegFn = solvers.normalizeDefectRegimeForProcess;
+  const bjPointFn = solvers.deriveBinderJettingSinterPoint;
+  const calloutBoxFn = solvers.computeEdgeAwareCalloutBox;
+
+  if (!specs || !normProcFn || !normRegFn || !calloutBoxFn) return;
+
+  const procKey = normProcFn(proc);
+  const spec = specs[procKey] || specs.lpbf;
   const zones = $id('defectZonesGroup');
   const ticks = $id('defectAxisTicks');
   const titleEl = $id('defectMapTitle');
@@ -9744,108 +10025,243 @@ function updateDefectMapSvg(proc, p, v) {
   const xLbl = $id('defectXAxisLabel');
   const yLbl = $id('defectYAxisLabel');
 
-  if (zones && window.__lpbfDefectZonesHtml === undefined) {
-    window.__lpbfDefectZonesHtml = zones.innerHTML;
-  }
-  if (ticks && window.__lpbfDefectTicksHtml === undefined) {
-    window.__lpbfDefectTicksHtml = ticks.innerHTML;
-  }
+  _bindDefectZoneSvgDelegation();
 
-  let minP = 80, maxP = 450, minV = 300, maxV = 2200;
-  if (proc === 'waam') {
-    minP = 1000; maxP = 4500; minV = 2; maxV = 24;
-  } else if (proc === 'ded-laser') {
-    minP = 400; maxP = 3000; minV = 4; maxV = 40;
+  const mapX = (xv) => 70 + ((xv - spec.xMin) / (spec.xMax - spec.xMin)) * 490;
+  const mapY = (yv) => 310 - ((yv - spec.yMin) / (spec.yMax - spec.yMin)) * 280;
+
+  if (_pinnedDefectZone && _pinnedDefectZone.proc !== procKey) {
+    _pinnedDefectZone = null;
   }
-  const mapX = vv => 70 + ((vv - minV) / (maxV - minV)) * 490;
-  const mapY = pp => 310 - ((pp - minP) / (maxP - minP)) * 280;
+  const pinnedId = _pinnedDefectZone ? _pinnedDefectZone.zoneId : '';
+  const renderKey = `${procKey}|${_activeDefectGraphLayer}|${pinnedId}`;
 
-  if (_lastRenderedDefectMapProc !== proc) {
-    _lastRenderedDefectMapProc = proc;
-    if (proc === 'waam') {
-      if (titleEl) titleEl.innerText = 'Ti-6Al-4V WAAM Process Window (Arc Power vs Travel Speed)';
-      if (subEl) subEl.innerText = 'Linear Heat Input Zones: Lack of Fusion (<120 J/mm) · Conduction (120–600 J/mm) · Overheat/Coarse-β (>600 J/mm)';
-      if (xLbl) xLbl.textContent = 'Arc Travel Speed v (mm/s)';
-      if (yLbl) yLbl.textContent = 'Arc Power P (W)';
+  if (_lastRenderedDefectMapProc !== procKey || _lastDefectZoneStateKey !== renderKey) {
+    _lastRenderedDefectMapProc = procKey;
+    _lastDefectZoneStateKey = renderKey;
 
-      if (zones) {
-        const x1_oh = mapX(2), y1_oh = mapY(1200);
-        const x2_oh = mapX(7.5), y2_oh = mapY(4500);
-        const x1_lof = mapX(1000 / 120);
-        const y2_lof = mapY(24 * 120);
-        zones.innerHTML = `
-          <rect x="70" y="30" width="490" height="280" fill="rgba(16, 185, 129, 0.10)" />
-          <polygon points="70,30 ${x2_oh.toFixed(1)},30 ${x1_oh.toFixed(1)},${y1_oh.toFixed(1)} 70,${y1_oh.toFixed(1)}" fill="rgba(239, 68, 68, 0.18)" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" />
-          <polygon points="${x1_lof.toFixed(1)},310 560,310 560,${y2_lof.toFixed(1)}" fill="rgba(245, 158, 11, 0.18)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,3" />
-          <text x="86" y="54" fill="#fca5a5" font-size="11" font-weight="600">OVERHEAT / COARSE-β (HI &gt; 600 J/mm)</text>
-          <text x="235" y="168" fill="#6ee7b7" font-size="12" font-weight="700">OPTIMAL WAAM WINDOW (120–600 J/mm)</text>
-          <text x="360" y="294" fill="#fcd34d" font-size="11" font-weight="600">LACK OF FUSION (HI &lt; 120 J/mm)</text>
+    if (titleEl) titleEl.innerText = spec.title;
+    if (subEl) subEl.innerText = spec.subtitle;
+    if (xLbl) xLbl.textContent = spec.xLabel;
+    if (yLbl) yLbl.textContent = spec.yLabel;
+    _syncPinnedZoneControls(procKey, spec, pinnedId);
+
+    if (zones) {
+      const zoneMap = Object.fromEntries(spec.zones.map((z) => [z.id, z]));
+      const renderZoneBox = (zoneId, x, y, w, h, accentCol) => {
+        const z = zoneMap[zoneId];
+        if (!z) return '';
+        const textLine = _activeDefectGraphLayer === 'all'
+          ? _clipLabelText((z.summaryPills || []).slice(0, 2).join(' · '), Math.max(22, Math.floor(w / 5.4)))
+          : _clipLabelText(_getDefectLayerText(z, _activeDefectGraphLayer), Math.max(24, Math.floor(w / 5.3)));
+        const showIcon = _activeDefectGraphLayer === 'porosity';
+        const tx = showIcon ? x + 22 : x + 8;
+        const iconMarkup = showIcon ? _buildZoneMorphIconSvg(procKey, z.id, x + 7, y + 25, accentCol) : '';
+        return `
+          <rect class="defect-zone-pill-bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>
+          <text class="defect-zone-title" x="${x + 8}" y="${y + 13}" fill="${accentCol}">${_escapeSvgText(z.shortTitle.toUpperCase())}</text>
+          ${iconMarkup}
+          <text class="defect-zone-sub" x="${tx}" y="${y + 27}">${_escapeSvgText(textLine)}</text>
         `;
-      }
-      if (ticks) {
-        const xTicks = [4, 8, 12, 16, 20, 24].map(vt => {
-          const xx = mapX(vt).toFixed(1);
-          return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="${xx}" y="328" text-anchor="middle">${vt}</text>`;
-        }).join('');
-        const yTicks = [1000, 1800, 2600, 3500, 4500].map(pt => {
-          const yy = mapY(pt).toFixed(1);
-          return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="60" y="${parseFloat(yy) + 3}" text-anchor="end">${pt}</text>`;
-        }).join('');
-        ticks.innerHTML = xTicks + yTicks;
-      }
-    } else if (proc === 'ded-laser') {
-      if (titleEl) titleEl.innerText = 'Ti-6Al-4V L-DED Process Window (Laser Power vs Travel Speed)';
-      if (subEl) subEl.innerText = 'Linear Heat Input Zones: Lack of Fusion (<75 J/mm) · Conduction-Dilution (75–240 J/mm) · Over-dilution (>240 J/mm)';
-      if (xLbl) xLbl.textContent = 'Scan / Travel Speed v (mm/s)';
-      if (yLbl) yLbl.textContent = 'Laser Power P (W)';
+      };
 
-      if (zones) {
-        const x1_kh = mapX(4), y1_kh = mapY(960);
-        const x2_kh = mapX(12.5);
-        const x1_lof = mapX(400 / 75);
-        zones.innerHTML = `
-          <rect x="70" y="30" width="490" height="280" fill="rgba(16, 185, 129, 0.10)" />
-          <polygon points="70,30 ${x2_kh.toFixed(1)},30 ${x1_kh.toFixed(1)},${y1_kh.toFixed(1)} 70,${y1_kh.toFixed(1)}" fill="rgba(239, 68, 68, 0.18)" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" />
-          <polygon points="${x1_lof.toFixed(1)},310 560,310 560,30" fill="rgba(245, 158, 11, 0.18)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,3" />
-          <text x="86" y="54" fill="#fca5a5" font-size="11" font-weight="600">KEYHOLE / OVER-DILUTION (HI &gt; 240 J/mm)</text>
-          <text x="195" y="150" fill="#6ee7b7" font-size="12" font-weight="700">L-DED CONDUCTION WINDOW (75–240 J/mm)</text>
-          <text x="345" y="294" fill="#fcd34d" font-size="11" font-weight="600">LACK OF FUSION (HI &lt; 75 J/mm)</text>
-        `;
+      const wrapInteractive = (zoneId, innerMarkup) => {
+        const z = zoneMap[zoneId];
+        const selCls = pinnedId === zoneId ? ' is-selected' : '';
+        const aria = z ? `Inspect ${z.shortTitle} defects and Scopus literature` : `Inspect ${zoneId} defects`;
+        return `<g class="defect-zone-interactive${selCls}" data-zone="${zoneId}" tabindex="0" role="button" aria-label="${_escapeSvgText(aria)}">${innerMarkup}</g>`;
+      };
+
+      if (procKey === 'waam') {
+        const xOhMax = mapX(5500 / 600).toFixed(1);
+        const yOhMin = mapY(1200).toFixed(1);
+        const xLofMin = mapX(800 / 120).toFixed(1);
+        const yLofMax = mapY(16 * 120).toFixed(1);
+        zones.innerHTML = [
+          wrapInteractive('conduction', `
+            <polygon class="defect-zone-poly" points="${xOhMax},30 560,30 560,${yLofMax} ${xLofMin},310 70,310 70,${yOhMin}" fill="url(#conductionGrad)" stroke="#10b981" stroke-width="1.4"/>
+            ${renderZoneBox('conduction', 225, 146, 200, 36, '#34d399')}
+          `),
+          wrapInteractive('overheating', `
+            <polygon class="defect-zone-poly" points="70,30 ${xOhMax},30 70,${yOhMin}" fill="url(#keyholeGrad)" stroke="#ef4444" stroke-width="1.3"/>
+            ${renderZoneBox('overheating', 80, 38, 206, 36, '#f87171')}
+          `),
+          wrapInteractive('lof', `
+            <polygon class="defect-zone-poly" points="${xLofMin},310 560,310 560,${yLofMax}" fill="url(#lofGrad)" stroke="#f97316" stroke-width="1.3"/>
+            ${renderZoneBox('lof', 342, 266, 208, 36, '#fb923c')}
+          `),
+          `<path class="defect-isoline-path" d="M70,${yOhMin} L${xOhMax},30"/>`,
+          `<text class="defect-isoline-label" x="${(parseFloat(xOhMax) + 6).toFixed(1)}" y="44">HI = 600 J/mm</text>`,
+          `<path class="defect-isoline-path" d="M${xLofMin},310 L560,${yLofMax}"/>`,
+          `<text class="defect-isoline-label" x="454" y="${(parseFloat(yLofMax) - 6).toFixed(1)}">HI = 120 J/mm</text>`
+        ].join('');
+      } else if (procKey === 'ded-laser') {
+        const xKhMax = mapX(3500 / 240).toFixed(1);
+        const yKhMin = mapY(480).toFixed(1);
+        const xLofMin = mapX(300 / 75).toFixed(1);
+        const yLofMax = mapY(30 * 75).toFixed(1);
+        zones.innerHTML = [
+          wrapInteractive('conduction', `
+            <polygon class="defect-zone-poly" points="${xKhMax},30 560,30 560,${yLofMax} ${xLofMin},310 70,310 70,${yKhMin}" fill="url(#conductionGrad)" stroke="#10b981" stroke-width="1.4"/>
+            ${renderZoneBox('conduction', 218, 128, 204, 36, '#34d399')}
+          `),
+          wrapInteractive('keyhole', `
+            <polygon class="defect-zone-poly" points="70,30 ${xKhMax},30 70,${yKhMin}" fill="url(#keyholeGrad)" stroke="#ef4444" stroke-width="1.3"/>
+            ${renderZoneBox('keyhole', 80, 38, 212, 36, '#f87171')}
+          `),
+          wrapInteractive('lof', `
+            <polygon class="defect-zone-poly" points="${xLofMin},310 560,310 560,${yLofMax}" fill="url(#lofGrad)" stroke="#f97316" stroke-width="1.3"/>
+            ${renderZoneBox('lof', 342, 266, 208, 36, '#fb923c')}
+          `),
+          `<path class="defect-isoline-path" d="M70,${yKhMin} L${xKhMax},30"/>`,
+          `<text class="defect-isoline-label" x="${(parseFloat(xKhMax) + 6).toFixed(1)}" y="44">HI = 240 J/mm</text>`,
+          `<path class="defect-isoline-path" d="M${xLofMin},310 L560,${yLofMax}"/>`,
+          `<text class="defect-isoline-label" x="458" y="${(parseFloat(yLofMax) - 6).toFixed(1)}">HI = 75 J/mm</text>`
+        ].join('');
+      } else if (procKey === 'binder-jetting') {
+        const yOver = mapY(1350).toFixed(1);
+        const yUnder = mapY(1180).toFixed(1);
+        const hOpt = (parseFloat(yUnder) - parseFloat(yOver)).toFixed(1);
+        const hUnder = (310 - parseFloat(yUnder)).toFixed(1);
+        const hOver = (parseFloat(yOver) - 30).toFixed(1);
+        zones.innerHTML = [
+          wrapInteractive('over_sinter', `
+            <rect class="defect-zone-poly" x="70" y="30" width="490" height="${hOver}" fill="url(#keyholeGrad)" stroke="#ef4444" stroke-width="1.2"/>
+            ${renderZoneBox('over_sinter', 84, 42, 260, 36, '#f87171')}
+          `),
+          wrapInteractive('sintering', `
+            <rect class="defect-zone-poly" x="70" y="${yOver}" width="490" height="${hOpt}" fill="url(#conductionGrad)" stroke="#10b981" stroke-width="1.4"/>
+            ${renderZoneBox('sintering', 190, 158, 250, 36, '#34d399')}
+          `),
+          wrapInteractive('under_sinter', `
+            <rect class="defect-zone-poly" x="70" y="${yUnder}" width="490" height="${hUnder}" fill="url(#lofGrad)" stroke="#f97316" stroke-width="1.2"/>
+            ${renderZoneBox('under_sinter', 84, 262, 272, 36, '#fb923c')}
+          `),
+          `<path class="defect-isoline-path" d="M70,${yOver} L560,${yOver}"/>`,
+          `<text class="defect-isoline-label" x="380" y="${(parseFloat(yOver) - 5).toFixed(1)}">1350 °C Gravity Sag Limit</text>`,
+          `<path class="defect-isoline-path" d="M70,${yUnder} L560,${yUnder}"/>`,
+          `<text class="defect-isoline-label" x="380" y="${(parseFloat(yUnder) - 5).toFixed(1)}">1180 °C Closed-Pore Onset</text>`
+        ].join('');
+      } else {
+        // LPBF
+        const xBal = mapX(1650).toFixed(1);
+        zones.innerHTML = [
+          wrapInteractive('conduction', `
+            <polygon class="defect-zone-poly" points="70,198 286,144 ${xBal},144 ${xBal},254 185,310 70,310" fill="url(#conductionGrad)" stroke="#10b981" stroke-width="1.4"/>
+            ${renderZoneBox('conduction', 120, 206, 214, 36, '#34d399')}
+          `),
+          wrapInteractive('transition', `
+            <polygon class="defect-zone-poly" points="70,168 256,120 356,30 ${xBal},30 ${xBal},144 286,144 70,198" fill="url(#transitionGrad)" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 3"/>
+            ${renderZoneBox('transition', 214, 108, 162, 34, '#fbbf24')}
+          `),
+          wrapInteractive('keyhole', `
+            <polygon class="defect-zone-poly" points="70,30 356,30 256,120 70,168" fill="url(#keyholeGrad)" stroke="#ef4444" stroke-width="1.3"/>
+            ${renderZoneBox('keyhole', 80, 38, 224, 36, '#f87171')}
+          `),
+          wrapInteractive('balling', `
+            <polygon class="defect-zone-poly" points="${xBal},30 560,30 560,190 ${xBal},190" fill="url(#ballingHatchPattern)" stroke="#eab308" stroke-width="1.3"/>
+            ${renderZoneBox('balling', 387, 38, 165, 36, '#facc15')}
+          `),
+          wrapInteractive('lof', `
+            <polygon class="defect-zone-poly" points="185,310 ${xBal},254 ${xBal},190 560,190 560,310" fill="url(#lofGrad)" stroke="#f97316" stroke-width="1.3"/>
+            ${renderZoneBox('lof', 344, 266, 208, 36, '#fb923c')}
+          `),
+          `<path class="defect-isoline-path" d="M70,168 L256,120 L356,30"/>`,
+          `<text class="defect-isoline-label" x="250" y="92">ΔH/hs ≈ 5.5</text>`,
+          `<path class="defect-isoline-path" d="M185,310 L${xBal},254"/>`,
+          `<text class="defect-isoline-label" x="235" y="299">VED ≈ 55 J/mm³</text>`,
+          `<path class="defect-isoline-path" d="M${xBal},30 L${xBal},190"/>`,
+          `<text class="defect-isoline-label" x="${(parseFloat(xBal) + 5).toFixed(1)}" y="182">L/w &gt; π (1650)</text>`
+        ].join('');
       }
-      if (ticks) {
-        const xTicks = [5, 10, 15, 20, 25, 30, 35, 40].map(vt => {
-          const xx = mapX(vt).toFixed(1);
-          return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="${xx}" y="328" text-anchor="middle">${vt}</text>`;
-        }).join('');
-        const yTicks = [400, 1000, 1600, 2200, 3000].map(pt => {
-          const yy = mapY(pt).toFixed(1);
-          return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="60" y="${parseFloat(yy) + 3}" text-anchor="end">${pt}</text>`;
-        }).join('');
-        ticks.innerHTML = xTicks + yTicks;
-      }
-    } else {
-      if (titleEl) titleEl.innerText = 'Ti-6Al-4V LPBF Process Defect Map (Power vs Scan Speed)';
-      if (subEl) subEl.innerText = 'Coupled Rosenthal-Eagar Regimes: Lack of Fusion (A < 1.0) · Conduction · Keyhole (P* > 26)';
-      if (xLbl) xLbl.textContent = 'Scan Speed v (mm/s)';
-      if (yLbl) yLbl.textContent = 'Laser Power P (W)';
-      if (zones && window.__lpbfDefectZonesHtml) zones.innerHTML = window.__lpbfDefectZonesHtml;
-      if (ticks && window.__lpbfDefectTicksHtml) ticks.innerHTML = window.__lpbfDefectTicksHtml;
+    }
+
+    if (ticks) {
+      const xTicks = spec.xTicks.map((xt) => {
+        const xx = mapX(xt).toFixed(1);
+        return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="${xx}" y="328" text-anchor="middle">${xt}</text>`;
+      }).join('');
+      const yTicks = spec.yTicks.map((yt) => {
+        const yy = mapY(yt).toFixed(1);
+        return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="60" y="${parseFloat(yy) + 3}" text-anchor="end">${yt}</text>`;
+      }).join('');
+      ticks.innerHTML = xTicks + yTicks;
     }
   }
 
-  const svgP = Math.max(30, Math.min(310, mapY(p)));
-  const svgV = Math.max(70, Math.min(560, mapX(v)));
+  // Live crosshair coordinates & callout textContent only (60 FPS, zero full-SVG rebuilds)
+  const phys = window.latestPhysicsState || {};
+  const regInfo = window.latestRegimeClassification || null;
+  let plotXVal = v;
+  let plotYVal = p;
+  let coordTag = `${Math.round(p)}W, ${Math.round(v)}mm/s`;
+  if (procKey === 'binder-jetting' && bjPointFn) {
+    const t0Val = Number.isFinite(Number(phys.preheat)) ? Number(phys.preheat) : 150;
+    const bjPt = bjPointFn(p, v, t0Val);
+    plotXVal = bjPt.sinterHoldMin;
+    plotYVal = bjPt.sinterTempC;
+    coordTag = `${bjPt.sinterTempC}°C, ${bjPt.sinterHoldMin}min`;
+  }
+
+  const svgX = Math.max(70, Math.min(560, mapX(plotXVal)));
+  const svgY = Math.max(30, Math.min(310, mapY(plotYVal)));
 
   const cursor = $id('svgCursor');
-  if (cursor) {
-    cursor.setAttribute('cx', svgV);
-    cursor.setAttribute('cy', svgP);
-    const curLabel = $id('svgCursorLabel');
-    if (curLabel) {
-      curLabel.setAttribute('x', svgV > 395 ? Math.max(85, svgV - 165) : svgV + 14);
-      curLabel.setAttribute('y', Math.max(48, Math.min(295, svgP + 5)));
-      curLabel.textContent = `Operating (${p}W, ${v}mm/s)`;
-    }
+  const cursorRing = $id('svgCursorRing');
+  const crossX = $id('svgCrossX');
+  const crossY = $id('svgCrossY');
+  if (cursor) { cursor.setAttribute('cx', svgX.toFixed(1)); cursor.setAttribute('cy', svgY.toFixed(1)); }
+  if (cursorRing) { cursorRing.setAttribute('cx', svgX.toFixed(1)); cursorRing.setAttribute('cy', svgY.toFixed(1)); }
+  if (crossX) { crossX.setAttribute('x1', svgX.toFixed(1)); crossX.setAttribute('x2', svgX.toFixed(1)); }
+  if (crossY) { crossY.setAttribute('y1', svgY.toFixed(1)); crossY.setAttribute('y2', svgY.toFixed(1)); }
+
+  const activeZoneId = normRegFn(procKey, (regInfo && regInfo.code) || phys.regimeCode || 'conduction', {
+    heatInputJmm: phys.heatInputJmm,
+    v: plotXVal,
+    lwRatio: phys.lwRatio
+  });
+  const activeZone = spec.zones.find((z) => z.id === activeZoneId) || spec.zones[0];
+
+  const box = calloutBoxFn({
+    cx: svgX,
+    cy: svgY,
+    viewBoxW: 600,
+    viewBoxH: 360,
+    boxW: 224,
+    boxH: 74,
+    pad: 8,
+    offset: 14
+  });
+
+  const calloutGroup = $id('defectCalloutGroup');
+  if (calloutGroup) {
+    calloutGroup.setAttribute('transform', `translate(${box.x}, ${box.y})`);
+  }
+  const leader = $id('svgCalloutLeader');
+  if (leader) {
+    leader.setAttribute('x1', String(box.leaderX1));
+    leader.setAttribute('y1', String(box.leaderY1));
+    leader.setAttribute('x2', String(box.leaderX2));
+    leader.setAttribute('y2', String(box.leaderY2));
+  }
+  const cTitle = $id('svgCalloutTitle');
+  if (cTitle) {
+    cTitle.textContent = _clipLabelText(`${activeZone.shortTitle} (${coordTag})`, 34);
+  }
+  const cDefects = $id('svgCalloutDefects');
+  if (cDefects) {
+    const defectLine = _activeDefectGraphLayer === 'all'
+      ? (activeZone.summaryPills || []).slice(0, 2).join(' • ')
+      : _getDefectLayerText(activeZone, _activeDefectGraphLayer);
+    cDefects.textContent = _clipLabelText(defectLine, 38);
+  }
+  const cHip = $id('svgCalloutHip');
+  if (cHip) {
+    cHip.textContent = _clipLabelText(activeZone.hipStatus, 34);
+  }
+
+  if (!_pinnedDefectZone) {
+    renderDefectProofStrip(procKey, activeZone.id);
   }
 }
 
@@ -10998,8 +11414,15 @@ function switchTab(tabId, btn) {
   const hadDirtyPreds = tabId === 'predictions' && dirtyTabs.has('predictions');
   flushDirtyTab(tabId);
 
-  if (tabId === 'defect-map' && !_lastDefectExplainerKey && typeof updateDefectRegimeExplainer === 'function') {
-    updateDefectRegimeExplainer(window.latestPhysicsState);
+  if (tabId === 'defect-map') {
+    if (typeof updateDefectMapSvg === 'function') {
+      const s = _lastCalcSnapshot || window.latestPhysicsState || {};
+      updateDefectMapSvg(s.process || (typeof currentProcess !== 'undefined' ? currentProcess : 'lpbf'), Number(s.p ?? 280), Number(s.v ?? 960));
+    }
+    if (!_lastDefectExplainerKey && typeof updateDefectRegimeExplainer === 'function') {
+      updateDefectRegimeExplainer(window.latestPhysicsState);
+    }
+    if (typeof renderDefectProofStrip === 'function') renderDefectProofStrip();
   }
   if (tabId === 'digital-twin') {
     if (twinNeedsCadAutoFit) {
@@ -16042,6 +16465,8 @@ function deduplicateAndNormalizePapers(rawPapers) {
     const mDoi = absStr.match(/DOI:\s*([^|\]]+)/i);
     const mTop = absStr.match(/Topic:\s*([^|\]]+)/i);
     const mTheme = absStr.match(/Theme:\s*([^|\]]+)/i);
+    const mRegime = absStr.match(/Regime:\s*([^|\]]+)/i);
+    const mDefects = absStr.match(/Defects:\s*([^|\]]+)/i);
     const mOa = absStr.match(/OA:\s*([^|\]]+)/i);
     const mScopus = absStr.match(/Scopus:\s*([^|\]]+)/i);
     const mCited = absStr.match(/Cited:\s*(\d+)/i);
@@ -16050,7 +16475,16 @@ function deduplicateAndNormalizePapers(rawPapers) {
     const topicStr = p.topic || (mTop ? mTop[1].trim() : (curated?.topic || ''));
     const isAlProof = Boolean(curated?.active_learning_proof) || /active learning/i.test(topicStr);
     const isThermalProof = Boolean(curated?.thermal_meltpool_proof) || /thermal gradients\s*&\s*melt pool/i.test(topicStr);
-    const isExcludedProof = isAlProof || isThermalProof;
+    const isDefectPureProof = (/defect mechanisms?/i.test(topicStr) && curated?.benchmark_eligible !== true) ||
+      (Boolean(curated?.defect_mechanism_proof) && curated?.benchmark_eligible !== true);
+    const isDefectTagged = Boolean(curated?.defect_mechanism_proof) || /defect mechanisms?/i.test(topicStr);
+    const parsedDefectRegimes = Array.isArray(curated?.defectRegimes)
+      ? curated.defectRegimes
+      : (mRegime ? mRegime[1].split(',').map(s => s.trim()).filter(Boolean) : []);
+    const parsedDefectTags = Array.isArray(curated?.defectTags)
+      ? curated.defectTags
+      : (mDefects ? mDefects[1].split(',').map(s => s.trim()).filter(Boolean) : []);
+    const isExcludedProof = isAlProof || isThermalProof || isDefectPureProof;
     const citedNum = Number.isFinite(Number(curated?.citedByCount))
       ? Number(curated.citedByCount)
       : (mCited ? parseInt(mCited[1], 10) : null);
@@ -16064,14 +16498,19 @@ function deduplicateAndNormalizePapers(rawPapers) {
       doi: p.doi || (curated?.doi || (mDoi ? mDoi[1].trim() : '')),
       oaUrl: sanitizeExternalHttpUrl(p.oaUrl || (curated?.oaUrl || (mOa ? mOa[1].trim() : ''))),
       scopusUrl: sanitizeExternalHttpUrl(p.scopusUrl || (curated?.scopusUrl || (mScopus ? mScopus[1].trim() : ''))),
+      doiUrl: sanitizeExternalHttpUrl(p.doiUrl || curated?.doiUrl || (mDoi ? `https://doi.org/${mDoi[1].trim()}` : '')),
       journal: curated?.journal || (mJournal ? mJournal[1].trim() : ''),
+      year: p.year || curated?.year || null,
       citedByCount: citedNum,
       acquisitionMethod: curated?.acquisitionMethod || (mPolicy ? mPolicy[1].trim() : ''),
       active_learning_proof: isAlProof,
       thermal_meltpool_proof: isThermalProof,
+      defect_mechanism_proof: isDefectTagged,
+      defectRegimes: parsedDefectRegimes,
+      defectTags: parsedDefectTags,
       benchmark_eligible: isExcludedProof ? false : Boolean(curated?.benchmark_eligible),
       params_extracted: isExcludedProof ? false : Boolean(curated?.params_extracted),
-      type: curated?.type || (isAlProof ? 'MOD' : (isThermalProof ? (mTheme && mTheme[1].trim() === 'cross_process_review' ? 'REV' : (mTheme && mTheme[1].trim() === 'insitu_thermography' ? 'EXP' : 'MOD')) : 'EXP')),
+      type: curated?.type || (isAlProof ? 'MOD' : (isThermalProof ? (mTheme && mTheme[1].trim() === 'cross_process_review' ? 'REV' : (mTheme && mTheme[1].trim() === 'insitu_thermography' ? 'EXP' : 'MOD')) : (isDefectTagged ? 'DEFECT' : 'EXP'))),
       treatment: curated?.treatment || (citedNum !== null ? `Scopus (${citedNum} citations)` : (mTop ? `Scopus (${mTop[1].trim()})` : 'Scopus Indexed (Pending Extraction)')),
       desc: curated?.desc || ((p.title || '') + (absStr ? ` — ${absStr.substring(0, 115)}...` : '')),
       density: denStr,
@@ -16103,7 +16542,7 @@ async function initSupabaseCloudSync() {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000);
       try {
-        const localRes = await fetch('/api/papers?limit=350', { signal: controller.signal });
+        const localRes = await fetch('/api/papers?limit=450', { signal: controller.signal });
         if (!localRes.ok) throw new Error(`Papers API returned HTTP ${localRes.status}.`);
         const payload = await localRes.json();
         const list = Array.isArray(payload) ? payload : (payload && (payload.papers || payload.data));
@@ -16131,11 +16570,13 @@ async function initSupabaseCloudSync() {
       updateLitPaperCountBadges(liveCount);
       if (window.ActiveLearningUi) window.ActiveLearningUi.renderProofCard();
       if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
+      if (typeof renderDefectProofStrip === 'function') renderDefectProofStrip();
     } else {
       if (badge) badge.innerText = `⚡ Local Catalog (${PAPERS_DATABASE.length} Papers)`;
       updateLitPaperCountBadges(PAPERS_DATABASE.length);
       if (window.ActiveLearningUi) window.ActiveLearningUi.renderProofCard();
       if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
+      if (typeof renderDefectProofStrip === 'function') renderDefectProofStrip();
     }
   } catch (e) {
     console.warn('[papers] Could not render the live catalog; using local snapshot.', e);
@@ -16144,6 +16585,7 @@ async function initSupabaseCloudSync() {
     updateLitPaperCountBadges(PAPERS_DATABASE.length);
     if (window.ActiveLearningUi) window.ActiveLearningUi.renderProofCard();
     if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
+    if (typeof renderDefectProofStrip === 'function') renderDefectProofStrip();
   }
   drawLitTopicGraph();
 }

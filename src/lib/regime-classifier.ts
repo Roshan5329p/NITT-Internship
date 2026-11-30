@@ -115,7 +115,14 @@ export function normalizeCanonicalProcessId(rawProcessId?: string | null): Canon
   const norm = String(rawProcessId || 'lpbf').toLowerCase().trim();
   if (norm === 'waam') return 'waam';
   if (norm === 'lded' || norm === 'ded-laser' || norm === 'ded' || norm === 'l-ded') return 'lded';
-  if (norm === 'binder_jetting' || norm === 'binder-jetting' || norm === 'bj' || norm === 'bjt') {
+  if (
+    norm === 'binder_jetting' ||
+    norm === 'binder-jetting' ||
+    norm === 'binder jetting' ||
+    norm === 'bj' ||
+    norm === 'bjt' ||
+    norm.includes('binder')
+  ) {
     return 'binder_jetting';
   }
   return 'lpbf';
