@@ -15,7 +15,10 @@ const state = {
   speed: 1,
   rafId: null,
   lastFrameTs: 0,
-  rafTickCount: 0,
+  rafTickCount: 0
+};
+
+const cache = {
   lpbfSim: null,
   ldedSim: null,
   lpbfParams: null,
@@ -40,6 +43,13 @@ function fmtCool(rateKs) {
   if (rateKs >= 1e5) return (rateKs / 1e5).toFixed(1) + 'e5';
   if (rateKs >= 1000) return Math.round(rateKs).toLocaleString();
   return rateKs.toFixed(1);
+}
+
+function getSlice(sim, idx) {
+  if (!sim || !Array.isArray(sim.layers) || sim.layers.length === 0) return null;
+  const n = Math.max(1, sim.layers.length);
+  const safeIdx = Math.max(0, Math.min(n - 1, Math.round(idx)));
+  return sim.layers[safeIdx];
 }
 
   function isReducedMotion() {

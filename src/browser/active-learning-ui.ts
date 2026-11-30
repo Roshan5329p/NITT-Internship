@@ -15,6 +15,10 @@ import {
 } from '../lib/active-learning';
 import { sanitizeExternalHttpUrl, formatSafeCsvCell } from '../components/LabCalibrationPanel';
 
+function clampFinite(val, min, max, fallback) {
+  return Number.isFinite(val) ? Math.max(min, Math.min(max, val)) : fallback;
+}
+
 function sanitizeHttpUrl(rawUrl) {
   const safe = sanitizeExternalHttpUrl(rawUrl);
   return safe.startsWith('http://') ? 'https://' + safe.slice(7) : safe;
