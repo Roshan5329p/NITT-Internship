@@ -6,7 +6,14 @@
  * calibrated 95% prediction intervals, and ASTM F2924 qualification guardrails.
  */
 
-import { setCorsHeaders, normalizeProcessName, validateProcessInputs } from './_shared.js';
+import {
+  oxygenDuctilityFactor,
+  oxygenStrengtheningDeltaMpa,
+  normalizeOxygenWtPct,
+  normalizeProcessName,
+  setCorsHeaders,
+  validateProcessInputs
+} from './_shared.js';
 import { evaluateTi64PinnNode, getPinnCalibrationData } from './_pinn.js';
 import {
   THERMOPHYSICAL_BASELINE,
@@ -45,7 +52,7 @@ const BENCHMARK_STATS = {
 // Per-process Out-of-Distribution (OOD) training envelopes
 const OOD_ENVELOPES = {
   lpbf: {
-    n_benchmark_variants: LITERATURE_DATASET_META.totalVariants,
+    n_benchmark_variants: 24,
     power_range: [50, 400],
     speed_range: [100, 1600],
     hatch_range: [50, 140],
@@ -54,7 +61,7 @@ const OOD_ENVELOPES = {
     linear_hi_range: [0.05, 1.5]
   },
   'ded-laser': {
-    n_benchmark_variants: 48,
+    n_benchmark_variants: 10,
     power_range: [300, 3500],
     speed_range: [4, 40],
     hatch_range: [400, 2500],
@@ -63,7 +70,7 @@ const OOD_ENVELOPES = {
     linear_hi_range: [35.0, 280.0]
   },
   waam: {
-    n_benchmark_variants: 46,
+    n_benchmark_variants: 1,
     power_range: [900, 5500],
     speed_range: [2, 25],
     hatch_range: [1500, 6500],
@@ -72,7 +79,7 @@ const OOD_ENVELOPES = {
     linear_hi_range: [100.0, 650.0]
   },
   'binder-jetting': {
-    n_benchmark_variants: 26,
+    n_benchmark_variants: 0,
     power_range: [60, 220],
     speed_range: [50, 600],
     hatch_range: [25, 150],
@@ -201,6 +208,14 @@ export default function handler(req, res) {
     const isDed = proc === 'ded-laser';
     const isBinderJetting = proc === 'binder-jetting';
     const isEli = (q.alloy || '').toLowerCase().includes('eli') || (q.alloy || '').toLowerCase().includes('gr23');
+    const oxygenWtPct = normalizeOxygenWtPct(q.oxygen ?? q.oxygen_wt_pct, isEli);
+    if (oxygenWtPct === null) {
+      return res.status(400).json({
+        status: 'error',
+        code: 'INVALID_OXYGEN_PARAMETER',
+        message: 'Interstitial oxygen must be a finite value between 0.08 and 0.22 wt%.'
+      });
+    }
 
     const rawPost = (q.post || q.condition || 'hip').toLowerCase();
     let stateKey = 'hip';
@@ -275,7 +290,6 @@ export default function handler(req, res) {
     const predGpr = Math.round(0.65 * gprPrior + 0.35 * predXgb);
 
     // 5. Physics-Informed Neural Network (Cascaded Thermal PDE + Hall-Petch Metallurgy MLP)
-    const o2Wt = Number.isFinite(Number(q.oxygen)) ? Number(q.oxygen) : (isEli ? 0.11 : 0.16);
     const pinnEval = evaluateTi64PinnNode({
       processId: proc,
       P: p,
@@ -285,7 +299,7 @@ export default function handler(req, res) {
       T0: preheatC,
       db: validation.accepted_parameters.spot || 80,
       postProcessing: stateKey,
-      oxygenWtPct: o2Wt
+      oxygenWtPct
     });
     const predPinn = pinnEval.metallurgy.vickers_hardness_hv;
 
@@ -331,49 +345,69 @@ export default function handler(req, res) {
     const calHv = Math.round(applyCalibratedResidual({
       processId: proc, prop: 'hardness_hv', priorVal: finalHv,
       P: p, v, h, t, T0: preheatC, ved, hi, htTempC, postProcessing: stateKey,
-      oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
+      oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
     }));
     finalHv = Math.max(state.hv_range[0] - 25, Math.min(state.hv_range[1] + 25, calHv));
 
     const procValidation = matrixSource?.[valCellKey]?.[proc] || null;
     const hvCell = procValidation?.hardness_hv || null;
+    const cohortSize = hvCell && Number.isFinite(hvCell.nSamples) ? hvCell.nSamples : 0;
+    const sparseCohort = cohortSize < 5;
 
-    // Calibrated 95% Prediction Interval (PI = ± 1.96 · σ_calibrated)
-    // Never hidden; expands under out-of-distribution conditions
-    const sigmaBase = (hvCell && Number.isFinite(hvCell.rmse)) ? Math.max(modelMeta.rmse_hv, hvCell.rmse) : modelMeta.rmse_hv;
-    const sigmaCalibrated = sigmaBase * (1.0 + oodDist * 0.95);
-    const piHalfWidth = Math.round(1.96 * sigmaCalibrated);
+    const denseReferenceWidths = Object.values(matrixSource?.[valCellKey] || {})
+      .map((cell) => cell?.hardness_hv)
+      .filter((cell) => cell && cell.nSamples >= 5 && Number.isFinite(cell.pi95HalfWidth))
+      .map((cell) => cell.pi95HalfWidth);
+    const denseReferenceHalfWidth = denseReferenceWidths.length > 0
+      ? Math.max(...denseReferenceWidths)
+      : 1.96 * modelMeta.rmse_hv;
+    const calibratedHalfWidth = !sparseCohort && hvCell && Number.isFinite(hvCell.pi95HalfWidth)
+      ? hvCell.pi95HalfWidth
+      : Math.max(1.96 * modelMeta.rmse_hv, denseReferenceHalfWidth);
+    const piHalfWidth = Math.round(
+      calibratedHalfWidth * (1.0 + oodDist * 0.95) * (sparseCohort ? 2.0 : 1.0)
+    );
+    const piLowerHv = Math.max(0, finalHv - piHalfWidth);
     const pi95 = {
-      lower_hv: finalHv - piHalfWidth,
-      upper_hv: finalHv + piHalfWidth,
+      lower_hv: piLowerHv,
+      upper_hv: Math.max(piLowerHv, finalHv + piHalfWidth),
       half_width_hv: piHalfWidth,
-      confidence_level: '95% Calibrated Prediction Interval',
-      empirical_coverage_pct: (hvCell && Number.isFinite(hvCell.pi95CoveragePct)) ? hvCell.pi95CoveragePct : 95.2
+      confidence_level: sparseCohort
+        ? '95% conservative Physics-Prior interval (sparse cohort; coverage uncalibrated)'
+        : '95% Calibrated Prediction Interval',
+      empirical_coverage_pct: sparseCohort
+        ? null
+        : ((hvCell && Number.isFinite(hvCell.pi95CoveragePct)) ? hvCell.pi95CoveragePct : 95.2)
     };
 
     // Tabor Scaling + Calibrated Tensile & Elongation predictions
     const taborFactor = state.tabor_factor;
     const rawUts = Math.round(finalHv * taborFactor);
-    const predUts = Math.round(applyCalibratedResidual({
+    const rawPredUts = Math.round(applyCalibratedResidual({
       processId: proc, prop: 'uts_mpa', priorVal: rawUts,
       P: p, v, h, t, T0: preheatC, ved, hi, htTempC, postProcessing: stateKey,
-      oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
+      oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
     }));
+    const referenceOxygenWtPct = isEli ? 0.11 : 0.16;
+    const oxygenStrengtheningDelta = oxygenStrengtheningDeltaMpa(oxygenWtPct, referenceOxygenWtPct);
+    const oxygenDuctilityRatio = oxygenDuctilityFactor(oxygenWtPct) / oxygenDuctilityFactor(referenceOxygenWtPct);
+    const predUts = Math.max(0, Math.min(3000, rawPredUts + oxygenStrengtheningDelta * 1.08));
     const rawYs = Math.round(predUts * 0.91);
-    const predYs = Math.round(applyCalibratedResidual({
+    const rawPredYs = Math.round(applyCalibratedResidual({
       processId: proc, prop: 'ys_mpa', priorVal: rawYs,
       P: p, v, h, t, T0: preheatC, ved, hi, htTempC, postProcessing: stateKey,
-      oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
+      oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
     }));
+    const predYs = Math.max(0, Math.min(predUts, rawPredYs + oxygenStrengtheningDelta));
     const elPriorBase = (proc === 'lpbf' && stateKey === 'as_built')
       ? (7.0 + (14.2 - 7.0) * preheatSigmoid)
       : state.elong_pct;
     const rawElong = applyCalibratedResidual({
       processId: proc, prop: 'elongation_pct', priorVal: elPriorBase,
       P: p, v, h, t, T0: preheatC, ved, hi, htTempC, postProcessing: stateKey,
-      oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
+      oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli, modelId: valCellKey
     });
-    const predElong = parseFloat(Math.max(1.5, Math.min(22.0, rawElong)).toFixed(1));
+    const predElong = parseFloat(Math.max(1.5, Math.min(22.0, rawElong * oxygenDuctilityRatio)).toFixed(1));
 
     // Rockwell C (HRC) conversion via ASTM E140 Table 1 piecewise-linear interpolation
     const approxHrc = hvToHrcNumeric(finalHv);
@@ -399,7 +433,9 @@ export default function handler(req, res) {
     // ASTM F2924 / F3001 (ELI) Compliance Check
     const minYs = isEli ? 795 : 825;
     const minUts = isEli ? 860 : 895;
-    const isPass = predYs >= minYs && predUts >= minUts && predElong >= 10.0 && stateKey !== 'as_built';
+    const oxygenLimit = isEli ? 0.13 : 0.20;
+    const passChemistry = oxygenWtPct < oxygenLimit;
+    const isPass = passChemistry && predYs >= minYs && predUts >= minUts && predElong >= 10.0 && stateKey !== 'as_built';
 
     res.status(200).json({
       status: 'success',
@@ -413,8 +449,9 @@ export default function handler(req, res) {
         loo_mae_hv: (hvCell && Number.isFinite(hvCell.mae)) ? hvCell.mae : modelMeta.loo_mae_hv,
         rmse_hv: (hvCell && Number.isFinite(hvCell.rmse)) ? hvCell.rmse : modelMeta.rmse_hv,
         r2_score: (hvCell && hvCell.r2 !== null) ? hvCell.r2 : modelMeta.r2,
-        process_accuracy_pct: hvCell ? hvCell.accuracyPct : null,
-        process_validation_type: hvCell ? hvCell.validationType : 'lopo_cv',
+        process_accuracy_pct: !sparseCohort && hvCell ? hvCell.accuracyPct : null,
+        process_validation_type: sparseCohort ? 'physics_prior_only' : (hvCell ? hvCell.validationType : 'lopo_cv'),
+        validation_cohort_size: cohortSize,
         training_papers_count: BENCHMARK_STATS.n_papers,
         training_variants_count: BENCHMARK_STATS.n_points,
         calibration_summary: liveBundle.calibration_summary || CALIBRATION_SUMMARY
@@ -443,7 +480,7 @@ export default function handler(req, res) {
         elongation_pct: predElong,
         tabor_scaling: {
           tabor_factor: taborFactor,
-          relation: 'UTS [MPa] ≈ taborFactor · HV'
+          relation: 'UTS [MPa] ≈ taborFactor · HV, adjusted for interstitial oxygen chemistry'
         },
         microstructure: {
           predicted_lath_width_um: predLath,
@@ -487,9 +524,13 @@ export default function handler(req, res) {
           ved_range_j_mm3: env.ved_range,
           linear_hi_range_j_mm: env.linear_hi_range
         },
+        cohort_size: cohortSize,
+        cohort_mode: sparseCohort ? 'physics_prior_only' : 'validated',
         warning: isOod
-          ? `Input parameters fall outside the indexed ${validation.process_name} experimental envelope (N = ${env.n_benchmark_variants}). Prediction interval has been widened to reflect extrapolation uncertainty.`
-          : `Inside validated ${validation.process_name} experimental training domain.`
+          ? `Input parameters fall outside the ${validation.process_name} operating envelope (N = ${env.n_benchmark_variants}). Prediction interval has been widened to reflect extrapolation uncertainty.${sparseCohort ? ` Sparse cohort (N=${cohortSize}) also uses Physics-Prior Mode with no process-specific empirical coverage.` : ''}`
+          : (sparseCohort
+              ? `Sparse ${validation.process_name} cohort (N=${cohortSize}): Physics-Prior Mode uses a conservative widened interval; process-specific empirical coverage is unavailable.`
+              : `Inside validated ${validation.process_name} experimental training domain.`)
       },
       qualification: {
         standard: isEli
@@ -497,11 +538,14 @@ export default function handler(req, res) {
           : 'ASTM F2924-21 (Grade 5 Component Specification)',
         component_class: state.astm_class,
         assessment: isPass ? (isEli ? 'ASTM F3001 QUALIFIED' : 'ASTM F2924 QUALIFIED') : 'NON-COMPLIANT',
+        chemistry_verified: passChemistry,
         reason: isPass
           ? `Meets ${isEli ? 'ASTM F3001' : 'ASTM F2924'} tensile minimums (YS ${predYs} ≥ ${minYs} MPa, UTS ${predUts} ≥ ${minUts} MPa, Elongation ${predElong}% ≥ 10.0%).`
-          : (stateKey === 'as_built'
+          : (!passChemistry
+              ? `Interstitial oxygen ${oxygenWtPct.toFixed(3)} wt% must be below ${oxygenLimit.toFixed(3)} wt% for the selected alloy.`
+              : (stateKey === 'as_built'
               ? 'As-built α\' martensite fails ASTM elongation requirement (<10%). Stress-Relief, Annealing, STA, or HIP required.'
-              : `Tensile properties do not satisfy ${isEli ? 'ASTM F3001' : 'ASTM F2924'} Section 9 threshold (YS ≥ ${minYs} MPa, UTS ≥ ${minUts} MPa).`)
+              : `Tensile properties do not satisfy ${isEli ? 'ASTM F3001' : 'ASTM F2924'} Section 9 threshold (YS ≥ ${minYs} MPa, UTS ≥ ${minUts} MPa).`))
       }
     });
   } catch (err) {

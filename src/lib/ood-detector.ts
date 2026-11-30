@@ -227,7 +227,7 @@ export const PROCESS_REFERENCE_ENVELOPES: Record<string, ProcessReferenceEnvelop
   lpbf: {
     processId: 'lpbf',
     displayName: 'LPBF',
-    studyCount: 178,
+    studyCount: 24,
     nominalBaseline: { P: 280, v: 960, h: 110, t: 40, db: 80, T0: 200 },
     sliderBounds: {
       P: [80, 450],
@@ -257,7 +257,7 @@ export const PROCESS_REFERENCE_ENVELOPES: Record<string, ProcessReferenceEnvelop
   'ded-laser': {
     processId: 'ded-laser',
     displayName: 'L-DED',
-    studyCount: 178,
+    studyCount: 10,
     nominalBaseline: { P: 1600, v: 15, h: 1200, t: 450, db: 1500, T0: 100 },
     sliderBounds: {
       P: [400, 3000],
@@ -286,7 +286,7 @@ export const PROCESS_REFERENCE_ENVELOPES: Record<string, ProcessReferenceEnvelop
   waam: {
     processId: 'waam',
     displayName: 'WAAM',
-    studyCount: 178,
+    studyCount: 1,
     nominalBaseline: { P: 2400, v: 8, h: 3500, t: 1500, db: 3000, T0: 120 },
     sliderBounds: {
       P: [1200, 4500],
@@ -315,7 +315,7 @@ export const PROCESS_REFERENCE_ENVELOPES: Record<string, ProcessReferenceEnvelop
   'binder-jetting': {
     processId: 'binder-jetting',
     displayName: 'Binder Jetting',
-    studyCount: 178,
+    studyCount: 0,
     nominalBaseline: { P: 120, v: 400, h: 50, t: 50, db: 35, T0: 180 },
     sliderBounds: {
       P: [50, 250],
@@ -490,13 +490,13 @@ export function evaluateOodRisk(
     status = 'boundary';
   }
 
-  let piMultiplier = 1.0;
+  let piMultiplier = env.studyCount < 5 ? 2.0 : 1.0;
   if (status !== 'in_distribution') {
     const effectiveDm = violations.length > 0
       ? Math.max(mahalanobisDistance, 3.5 + 0.35 * violations.length)
       : mahalanobisDistance;
     const progress = Math.min(1.0, Math.max(0.0, (effectiveDm - 2.5) / 3.5));
-    piMultiplier = Number((1.0 + progress * 1.2).toFixed(2));
+    piMultiplier = Math.max(piMultiplier, Number((1.0 + progress * 1.2).toFixed(2)));
   }
 
   return {

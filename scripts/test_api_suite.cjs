@@ -326,6 +326,54 @@ async function runTests() {
     assert(scopusRes.statusCode === 503 || scopusRes.statusCode === 200);
   });
 
+  await test('api/scopus.js maps authorization, quota, timeout, and network failures to safe JSON errors', async () => {
+    const originalFetch = global.fetch;
+    const originalApiKey = process.env.SCOPUS_API_KEY;
+    process.env.SCOPUS_API_KEY = 'test-only-scopus-key';
+    const statuses = [
+      [401, 'SCOPUS_UNAUTHORIZED'],
+      [403, 'SCOPUS_FORBIDDEN'],
+      [429, 'QUOTA_EXCEEDED']
+    ];
+    try {
+      for (const [status, code] of statuses) {
+        global.fetch = async () => ({
+          ok: false,
+          status,
+          headers: { get: () => null }
+        });
+        const { req, res } = createMockReqRes('GET', { query: 'Ti-6Al-4V' });
+        await scopusHandler(req, res);
+        assert.strictEqual(res.statusCode, status);
+        assert.strictEqual(res.body.code, code);
+        assert.strictEqual(typeof res.body.message, 'string');
+        assert(res.body.message.length > 10);
+        assert(!JSON.stringify(res.body).includes(process.env.SCOPUS_API_KEY));
+      }
+
+      global.fetch = async () => {
+        const error = new Error('timeout details');
+        error.name = 'AbortError';
+        throw error;
+      };
+      let timeout = createMockReqRes('GET', { query: 'Ti-6Al-4V' });
+      await scopusHandler(timeout.req, timeout.res);
+      assert.strictEqual(timeout.res.statusCode, 504);
+      assert.strictEqual(timeout.res.body.code, 'UPSTREAM_TIMEOUT');
+
+      global.fetch = async () => { throw new TypeError('private network detail'); };
+      const network = createMockReqRes('GET', { query: 'Ti-6Al-4V' });
+      await scopusHandler(network.req, network.res);
+      assert.strictEqual(network.res.statusCode, 502);
+      assert.strictEqual(network.res.body.code, 'SCOPUS_UNAVAILABLE');
+      assert(!JSON.stringify(network.res.body).includes('private network detail'));
+    } finally {
+      global.fetch = originalFetch;
+      if (originalApiKey === undefined) delete process.env.SCOPUS_API_KEY;
+      else process.env.SCOPUS_API_KEY = originalApiKey;
+    }
+  });
+
   await test('dashboard HTML removes hardcoded Supabase keys and pins occt-import-js SHA-256 integrity', async () => {
     const fs = require('fs');
     const path = require('path');

@@ -5,7 +5,14 @@
  * Enforces strict physical parameter validation without silent clamping.
  */
 
-import { setCorsHeaders, normalizeProcessName, validateProcessInputs } from './_shared.js';
+import {
+  oxygenDuctilityFactor,
+  oxygenStrengtheningDeltaMpa,
+  normalizeOxygenWtPct,
+  normalizeProcessName,
+  setCorsHeaders,
+  validateProcessInputs
+} from './_shared.js';
 import { CALIBRATION_SUMMARY, applyCalibratedResidual } from './_platform_constants.js';
 
 // Validated Thermophysical Baseline Constants (Ti-6Al-4V Grade 5 & Grade 23 ELI)
@@ -70,6 +77,14 @@ export default function handler(req, res) {
     // Material State & Post-Processing Condition
     const rawPost = (q.post || q.condition || 'hip').toLowerCase();
     const isEli = (q.alloy || '').toLowerCase().includes('eli') || (q.alloy || '').toLowerCase().includes('gr23');
+    const oxygenWtPct = normalizeOxygenWtPct(q.oxygen ?? q.oxygen_wt_pct, isEli);
+    if (oxygenWtPct === null) {
+      return res.status(400).json({
+        status: 'error',
+        code: 'INVALID_OXYGEN_PARAMETER',
+        message: 'Interstitial oxygen must be a finite value between 0.08 and 0.22 wt%.'
+      });
+    }
     const isHip = rawPost.includes('hip');
     const isSta = rawPost.includes('sta') || rawPost.includes('solution') || rawPost.includes('aged');
     const isSr = rawPost.includes('stress') || rawPost.includes('650');
@@ -239,30 +254,36 @@ export default function handler(req, res) {
       taborFactor = isAsBuilt ? 3.15 : (isHip ? 2.95 : (isSta ? 3.08 : 3.05));
       const postNormEval = isHip ? 'HIP' : (isSta ? 'Solution-Aged' : (isAnneal ? 'Annealed' : (isSr ? 'Stress-Relieved' : 'As-Built')));
       const htTempC = Number.isFinite(Number(q.ht_temp_c)) ? Number(q.ht_temp_c) : undefined;
-      const o2Wt = Number.isFinite(Number(q.oxygen)) ? Number(q.oxygen) : (isEli ? 0.11 : 0.16);
       const buildOriDeg = Number.isFinite(Number(q.orientation_deg)) ? Number(q.orientation_deg) : 0;
       predHv = Math.round(applyCalibratedResidual({
         processId: proc, prop: 'hardness_hv', priorVal: predHv,
         P: p, v, h, t, T0: preheat, ved, hi: linearHeatInput, htTempC, postProcessing: postNormEval,
-        oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli
+        oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli
       }));
       predUts = Math.round(applyCalibratedResidual({
         processId: proc, prop: 'uts_mpa', priorVal: predHv * taborFactor,
         P: p, v, h, t, T0: preheat, ved, hi: linearHeatInput, htTempC, postProcessing: postNormEval,
-        oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli
+        oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli
       }));
       predYs = Math.round(applyCalibratedResidual({
         processId: proc, prop: 'ys_mpa', priorVal: predUts * 0.91,
         P: p, v, h, t, T0: preheat, ved, hi: linearHeatInput, htTempC, postProcessing: postNormEval,
-        oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli
+        oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli
       }));
       const elongUpperCap = (isAsBuilt && !isWaam && !isDed && preheat < 350) ? 8.9 : 22.0;
       predElong = parseFloat(Math.max(1.5, Math.min(elongUpperCap, applyCalibratedResidual({
         processId: proc, prop: 'elongation_pct', priorVal: predElong,
         P: p, v, h, t, T0: preheat, ved, hi: linearHeatInput, htTempC, postProcessing: postNormEval,
-        oxygenWtPct: o2Wt, buildOrientationDeg: buildOriDeg, isEli
+        oxygenWtPct, buildOrientationDeg: buildOriDeg, isEli
       }))).toFixed(1));
     }
+
+    const referenceOxygenWtPct = isEli ? 0.11 : 0.16;
+    const oxygenStrengtheningDelta = oxygenStrengtheningDeltaMpa(oxygenWtPct, referenceOxygenWtPct);
+    const oxygenDuctilityRatio = oxygenDuctilityFactor(oxygenWtPct) / oxygenDuctilityFactor(referenceOxygenWtPct);
+    predYs = Math.round(Math.max(0, Math.min(3000, predYs + oxygenStrengtheningDelta)));
+    predUts = Math.round(Math.max(predYs, Math.min(3000, predUts + oxygenStrengtheningDelta * 1.08)));
+    predElong = Number(Math.max(1.5, Math.min(40, predElong * oxygenDuctilityRatio)).toFixed(1));
 
     // ASTM F2924 Compliance Guardrails (Section 5):
     // ALL 3 criteria must hold simultaneously:
@@ -274,7 +295,8 @@ export default function handler(req, res) {
     const minElong = 10.0;
     const minDensity = 99.5;
 
-    const passChemistry = true; // Selected alloy matches specification limits
+    const oxygenLimit = isEli ? 0.13 : 0.20;
+    const passChemistry = oxygenWtPct < oxygenLimit;
     const passDensity = relativeDensity >= minDensity;
     const passTensile = (predYs >= minYs) && (predUts >= minUts) && (predElong >= minElong);
     const passPostProcessing = !isAsBuilt; // As-built alpha' fails ductility without post-processing
@@ -284,11 +306,13 @@ export default function handler(req, res) {
     let astmClass = isHip ? 'Class 1' : (isSta ? 'High-Strength Aviation' : ((isSr || isAnneal) ? 'Class 2' : 'Class 3'));
     let astmAssessment = overallQualified
       ? 'ASTM F2924 QUALIFIED (PASS)'
-      : (isAsBuilt
-          ? 'NON-COMPLIANT (Ductility Failure: As-Built α\' martensite exhibits <8% elongation; requires Stress-Relief, Annealing, STA, or HIP)'
-          : (!safeWindow
-              ? `NON-COMPLIANT (Defect Regime: ${regime})`
-              : 'NON-COMPLIANT (Sub-threshold mechanical criteria)'));
+      : (!passChemistry
+          ? `NON-COMPLIANT (Interstitial oxygen ${oxygenWtPct.toFixed(3)} wt% must be below ${oxygenLimit.toFixed(3)} wt% for the selected alloy)`
+          : (isAsBuilt
+              ? 'NON-COMPLIANT (Ductility Failure: As-Built α\' martensite exhibits <8% elongation; requires Stress-Relief, Annealing, STA, or HIP)'
+              : (!safeWindow
+                  ? `NON-COMPLIANT (Defect Regime: ${regime})`
+                  : 'NON-COMPLIANT (Sub-threshold mechanical criteria)')));
 
     const simulationId = 'SIM-' + Date.now().toString(36).toUpperCase();
 

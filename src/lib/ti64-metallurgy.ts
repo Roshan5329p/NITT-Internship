@@ -184,7 +184,7 @@ export function computeOxygenAndReuseEffects(params: {
 
   const astmF3001LimitWtPct = 0.13;
   const astmF2924LimitWtPct = 0.20;
-  const astmF3001OxygenPass = effectiveOxygenWtPct <= astmF3001LimitWtPct;
+  const astmF3001OxygenPass = effectiveOxygenWtPct < astmF3001LimitWtPct;
   const astmF2924OxygenPass = effectiveOxygenWtPct <= astmF2924LimitWtPct;
   const activeAlloyOxygenPass =
     alloyId === 'ti64_eli' ? astmF3001OxygenPass : astmF2924OxygenPass;
@@ -192,7 +192,7 @@ export function computeOxygenAndReuseEffects(params: {
   let chemistryAlert: string | null = null;
   if (alloyId === 'ti64_eli' && !astmF3001OxygenPass) {
     chemistryAlert =
-      `ASTM F3001 FAILURE: Interstitial O₂ (${effectiveOxygenWtPct.toFixed(3)} wt%) exceeds 0.130 wt% Grade 23 ELI threshold.`;
+      `ASTM F3001 FAILURE: Interstitial O₂ (${effectiveOxygenWtPct.toFixed(3)} wt%) must remain below 0.130 wt% for Grade 23 ELI.`;
   } else if (alloyId === 'ti64_gr5' && !astmF2924OxygenPass) {
     chemistryAlert =
       `ASTM F2924 FAILURE: Interstitial O₂ (${effectiveOxygenWtPct.toFixed(3)} wt%) exceeds 0.200 wt% Grade 5 threshold.`;

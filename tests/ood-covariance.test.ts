@@ -74,7 +74,9 @@ describe('Full 6x6 Regularized Covariance Mahalanobis OOD Detector', () => {
       expect(inRes.covarianceMode).toBe('full_6x6_regularized');
       expect(inRes.status).toBe('in_distribution');
       expect(inRes.mahalanobisDistance).toBeLessThanOrEqual(2.5);
-      expect(inRes.piMultiplier).toBe(1.0);
+      expect(inRes.piMultiplier).toBe(inRes.studyCount < 5 ? 2.0 : 1.0);
+      if (c.proc === 'waam') expect(inRes.studyCount).toBe(1);
+      if (c.proc === 'binder_jetting') expect(inRes.studyCount).toBe(0);
 
       expect(offRes.status).toBe('extrapolating');
       expect(offRes.mahalanobisDistance).toBeGreaterThan(3.5);

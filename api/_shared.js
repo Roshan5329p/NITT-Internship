@@ -118,6 +118,23 @@ export function normalizeProcessName(raw) {
   return 'lpbf';
 }
 
+export function normalizeOxygenWtPct(raw, isEli) {
+  if (raw === undefined || raw === null || raw === '') return isEli ? 0.11 : 0.16;
+  const oxygenWtPct = Number(raw);
+  if (!Number.isFinite(oxygenWtPct) || oxygenWtPct < 0.08 || oxygenWtPct > 0.22) return null;
+  return Number(oxygenWtPct.toFixed(3));
+}
+
+export function oxygenStrengtheningDeltaMpa(oxygenWtPct, referenceWtPct) {
+  return ((oxygenWtPct - referenceWtPct) / 0.05) * 70;
+}
+
+export function oxygenDuctilityFactor(oxygenWtPct) {
+  const excessAboveBase = Math.max(0, oxygenWtPct - 0.12);
+  const belowBase = Math.max(0, 0.12 - oxygenWtPct);
+  return Math.max(0.45, Math.min(1.12, 1.0 - 3.6 * excessAboveBase + 1.5 * belowBase));
+}
+
 export function validateProcessInputs(inputs, procKey) {
   const limits = PROCESS_LIMITS[procKey] || PROCESS_LIMITS.lpbf;
   const rejected = [];

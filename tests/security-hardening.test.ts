@@ -52,4 +52,20 @@ describe('Security Hardening Regressions', () => {
     expect(rowLimitResult.validCount).toBe(0);
     expect(rowLimitResult.errors[0].reason).toContain('5,000');
   });
+
+  it('reports malformed calibration cells and truncated parameter rows instead of accepting NaN', () => {
+    const header = 'sample_id,process,P_W,v_mm_s,h_um,t_um,T0_C,post_proc,measured_HV,measured_YS_MPa,measured_UTS_MPa,measured_elong_pct';
+    const malformedRows = parseLabCouponsCsv([
+      header,
+      'NITT-BAD-HV,lpbf,280,960,110,40,200,HIP,NaN,912,996,14.8',
+      'NITT-TRUNCATED,lpbf,280,960,110'
+    ].join('\n'));
+
+    expect(malformedRows.validCount).toBe(0);
+    expect(malformedRows.errors).toHaveLength(2);
+    expect(malformedRows.errors[0].rowNumber).toBe(2);
+    expect(malformedRows.errors[0].reason).toMatch(/non-numeric|non-positive/i);
+    expect(malformedRows.errors[1].rowNumber).toBe(3);
+    expect(malformedRows.errors[1].reason).toMatch(/required process-parameter/i);
+  });
 });

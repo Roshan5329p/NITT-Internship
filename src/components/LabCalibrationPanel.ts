@@ -131,7 +131,17 @@ function parseOptionalPositive(raw: string | undefined): { valid: boolean; value
  * Enforces 2 MB / 5,000-row safety limits and rejects malformed rows individually without crashing.
  */
 export function parseLabCouponsCsv(csvText: string, fileSizeBytes?: number): ParsedLabCsvResult {
-  const effectiveBytes = typeof fileSizeBytes === 'number' ? fileSizeBytes : (csvText ? csvText.length : 0);
+  const effectiveBytes = typeof fileSizeBytes === 'number'
+    ? fileSizeBytes
+    : (csvText ? new TextEncoder().encode(csvText).byteLength : 0);
+  if (!Number.isFinite(effectiveBytes) || effectiveBytes < 0) {
+    return {
+      coupons: [],
+      errors: [{ rowNumber: 0, rawLine: '', reason: 'CSV file size is invalid.' }],
+      validCount: 0,
+      rejectedCount: 1
+    };
+  }
   if (effectiveBytes > MAX_LAB_CSV_FILE_BYTES) {
     return {
       coupons: [],
@@ -208,6 +218,7 @@ export function parseLabCouponsCsv(csvText: string, fileSizeBytes?: number): Par
       rejectedCount: 0
     };
   }
+  const requiredValueCount = Math.max(...REQUIRED_HEADERS.map((header) => headers.indexOf(header))) + 1;
 
   const colIdx = new Map<string, number>();
   headers.forEach((h, i) => {
@@ -221,8 +232,12 @@ export function parseLabCouponsCsv(csvText: string, fileSizeBytes?: number): Par
   for (let i = 1; i < lines.length; i++) {
     const rawLine = lines[i];
     const parts = parseCsvRow(rawLine);
-    if (parts.length < headers.length - 4) {
-      errors.push({ rowNumber: i + 1, rawLine, reason: 'Too few comma-separated fields.' });
+    if (parts.length < requiredValueCount) {
+      errors.push({ rowNumber: i + 1, rawLine, reason: 'Missing one or more required process-parameter fields.' });
+      continue;
+    }
+    if (parts.length > headers.length) {
+      errors.push({ rowNumber: i + 1, rawLine, reason: 'Too many comma-separated fields for the header row.' });
       continue;
     }
 

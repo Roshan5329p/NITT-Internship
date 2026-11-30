@@ -5853,7 +5853,9 @@ function updateAstmAuditor() {
   const isEliAlloy = (phys.alloyId === 'ti64_eli' || (typeof currentAlloy !== 'undefined' && currentAlloy === 'ti64_eli'));
   const measuredO2 = phys.o2Content !== undefined ? Number(phys.o2Content) : (isEliAlloy ? 0.110 : 0.160);
   const o2ThreshLimit = (currentAuditStandard === 'F3001' || currentAuditStandard === 'ISO5832' || isEliAlloy) ? 0.130 : 0.200;
-  const passO2 = measuredO2 <= o2ThreshLimit;
+  const passO2 = (currentAuditStandard === 'F3001' || currentAuditStandard === 'ISO5832' || isEliAlloy)
+    ? measuredO2 < o2ThreshLimit
+    : measuredO2 <= o2ThreshLimit;
   const o2Sub = passO2
     ? `Interstitial O₂ (${measuredO2.toFixed(3)} wt%) within ${o2ThreshLimit.toFixed(3)} wt% cap (${isEliAlloy ? 'ASTM F3001 ELI' : 'ASTM F2924 Gr5'})`
     : `${isEliAlloy || currentAuditStandard === 'F3001' ? 'ASTM F3001 ELI' : 'ASTM F2924 Gr5'} FAILURE: ${measuredO2.toFixed(3)} wt% O₂ exceeds ${o2ThreshLimit.toFixed(3)} wt% limit`;
@@ -6711,7 +6713,7 @@ window.evaluateLocalResidualStressMpa = evaluateLocalResidualStressMpa;
 
 // ========================================================
 // ========================================================
-// OUT-OF-DISTRIBUTION (OOD) EXTRAPOLATION DETECTOR (N=178)
+// OUT-OF-DISTRIBUTION (OOD) EXTRAPOLATION DETECTOR (process-specific validated cohort sizes)
 // Full 6x6 Regularized Covariance Mahalanobis (Sigma_reg = Sigma + lambda*I)
 // ========================================================
 var OOD_FEATURE_ORDER = ['P', 'v', 'h', 't', 'T0', 'ved'];
@@ -6719,7 +6721,7 @@ var PROCESS_REFERENCE_ENVELOPES = {
   lpbf: {
     processId: 'lpbf',
     displayName: 'LPBF',
-    studyCount: 178,
+    studyCount: 24,
     nominalBaseline: { P: 280, v: 960, h: 110, t: 40, db: 80, T0: 200 },
     sliderBounds: { P: [80, 450], v: [300, 2200], h: [50, 180], t: [20, 90], db: [40, 160], T0: [25, 650] },
     parameters: {
@@ -6741,7 +6743,7 @@ var PROCESS_REFERENCE_ENVELOPES = {
   'ded-laser': {
     processId: 'ded-laser',
     displayName: 'L-DED',
-    studyCount: 178,
+    studyCount: 10,
     nominalBaseline: { P: 1600, v: 15, h: 1200, t: 450, db: 1500, T0: 100 },
     sliderBounds: { P: [400, 3000], v: [4, 40], h: [600, 2200], t: [150, 1000], db: [800, 3500], T0: [25, 300] },
     parameters: {
@@ -6763,7 +6765,7 @@ var PROCESS_REFERENCE_ENVELOPES = {
   waam: {
     processId: 'waam',
     displayName: 'WAAM',
-    studyCount: 178,
+    studyCount: 1,
     nominalBaseline: { P: 2400, v: 8, h: 3500, t: 1500, db: 3000, T0: 120 },
     sliderBounds: { P: [1200, 4500], v: [3, 25], h: [2000, 6000], t: [800, 2500], db: [2000, 6000], T0: [25, 350] },
     parameters: {
@@ -6785,7 +6787,7 @@ var PROCESS_REFERENCE_ENVELOPES = {
   'binder-jetting': {
     processId: 'binder-jetting',
     displayName: 'Binder Jetting',
-    studyCount: 178,
+    studyCount: 0,
     nominalBaseline: { P: 120, v: 400, h: 50, t: 50, db: 35, T0: 180 },
     sliderBounds: { P: [50, 250], v: [150, 900], h: [30, 120], t: [25, 100], db: [20, 100], T0: [25, 220] },
     parameters: {
@@ -6952,13 +6954,13 @@ function evaluateOodRisk(params, processId) {
     status = 'boundary';
   }
 
-  let piMultiplier = 1.0;
+  let piMultiplier = env.studyCount < 5 ? 2.0 : 1.0;
   if (status !== 'in_distribution') {
     const effectiveDm = violations.length > 0
       ? Math.max(mahalanobisDistance, 3.5 + 0.35 * violations.length)
       : mahalanobisDistance;
     const progress = Math.min(1.0, Math.max(0.0, (effectiveDm - 2.5) / 3.5));
-    piMultiplier = Number((1.0 + progress * 1.2).toFixed(2));
+    piMultiplier = Math.max(piMultiplier, Number((1.0 + progress * 1.2).toFixed(2)));
   }
 
   return {
@@ -7005,12 +7007,12 @@ function computeOxygenAndReuseEffects(params) {
   const below = Math.max(0, 0.12 - effectiveOxygenWtPct);
   const ductilityMultiplier = Number(Math.max(0.45, Math.min(1.12, 1.0 - 3.6 * excess + 1.5 * below)).toFixed(4));
   const kicMultiplier = Number(Math.max(0.55, Math.min(1.10, 1.0 - 2.8 * excess + 1.2 * below)).toFixed(4));
-  const astmF3001OxygenPass = effectiveOxygenWtPct <= 0.13;
+  const astmF3001OxygenPass = effectiveOxygenWtPct < 0.13;
   const astmF2924OxygenPass = effectiveOxygenWtPct <= 0.20;
   const activeAlloyOxygenPass = alloyId === 'ti64_eli' ? astmF3001OxygenPass : astmF2924OxygenPass;
   let chemistryAlert = null;
   if (alloyId === 'ti64_eli' && !astmF3001OxygenPass) {
-    chemistryAlert = `ASTM F3001 FAILURE: Interstitial O₂ (${effectiveOxygenWtPct.toFixed(3)} wt%) exceeds 0.130 wt% Grade 23 ELI threshold.`;
+    chemistryAlert = `ASTM F3001 FAILURE: Interstitial O₂ (${effectiveOxygenWtPct.toFixed(3)} wt%) must remain below 0.130 wt% for Grade 23 ELI.`;
   } else if (alloyId === 'ti64_gr5' && !astmF2924OxygenPass) {
     chemistryAlert = `ASTM F2924 FAILURE: Interstitial O₂ (${effectiveOxygenWtPct.toFixed(3)} wt%) exceeds 0.200 wt% Grade 5 threshold.`;
   }
@@ -7483,9 +7485,12 @@ function evaluateForwardTi64Candidate(params) {
     htTempC: prior.htTempC, postProcessing: prior.post, oxygenWtPct: prior.oxygenWtPct,
     buildOrientationDeg: ori, surfaceTreatment: prior.surfTreat, isEli: prior.isEli, alloyId
   };
-  const predictedHv = Math.round(applyCalibratedResidualUi({ ...calArgs, prop: 'hardness_hv', priorVal: prior.hardness_hv, modelId: 'ensemble' }));
-  const utsMpa = Math.round(applyCalibratedResidualUi({ ...calArgs, prop: 'uts_mpa', priorVal: prior.uts_mpa, modelId: 'ensemble' }));
-  const yieldStrengthMpa = Math.round(applyCalibratedResidualUi({ ...calArgs, prop: 'ys_mpa', priorVal: prior.ys_mpa, modelId: 'ensemble' }));
+  const rawHv = Math.round(applyCalibratedResidualUi({ ...calArgs, prop: 'hardness_hv', priorVal: prior.hardness_hv, modelId: 'ensemble' }));
+  const predictedHv = Math.round(Math.max(260, Math.min(460, Number.isFinite(rawHv) ? rawHv : prior.hardness_hv)));
+  const rawUtsMpa = Math.round(applyCalibratedResidualUi({ ...calArgs, prop: 'uts_mpa', priorVal: prior.uts_mpa, modelId: 'ensemble' }));
+  const utsMpa = Math.round(Math.max(0, Math.min(3000, Number.isFinite(rawUtsMpa) ? rawUtsMpa : prior.uts_mpa)));
+  const rawYieldStrengthMpa = Math.round(applyCalibratedResidualUi({ ...calArgs, prop: 'ys_mpa', priorVal: prior.ys_mpa, modelId: 'ensemble' }));
+  const yieldStrengthMpa = Math.round(Math.max(0, Math.min(utsMpa, Number.isFinite(rawYieldStrengthMpa) ? rawYieldStrengthMpa : prior.ys_mpa)));
 
   const poreKnock = densityPct < 99.2 ? Math.exp(-0.45 * Math.max(0, 99.5 - densityPct)) : 1.0;
   const lofPen = lofIndex > 1.05 ? Math.max(0.15, 1.0 - (lofIndex - 1.05) * 1.4) : 1.0;
@@ -8096,10 +8101,11 @@ function renderUnifiedModelsUI(modelPredictions, stateKey, oodResultInput) {
     benchLabel.innerText = `Range of published ${stateShort} experiments (${benchRange[0]} - ${benchRange[1]} HV)`;
   }
 
-  const piMult = (oodResult && oodResult.status !== 'in_distribution' && Number.isFinite(oodResult.piMultiplier))
+  const piMult = (oodResult && Number.isFinite(oodResult.piMultiplier))
     ? oodResult.piMultiplier
     : 1.0;
   const isExtrapolating = Boolean(oodResult && oodResult.status === 'extrapolating');
+  const sparseCohort = Boolean(oodResult && Number.isFinite(oodResult.studyCount) && oodResult.studyCount < 5);
 
   // Derive model results array with dynamic OOD 95% PI widening
   const modelResults = ML_MODELS_REGISTRY.map((m) => {
@@ -8113,7 +8119,7 @@ function renderUnifiedModelsUI(modelPredictions, stateKey, oodResultInput) {
       calibratedPi95: widenedPi95,
       predictedHv: predHv,
       hrc: hrc,
-      coverage: m.coveragePct || 95.2
+      coverage: sparseCohort ? null : (m.coveragePct || 95.2)
     };
   });
   window.latestModelResults = modelResults;
@@ -8136,23 +8142,37 @@ function renderUnifiedModelsUI(modelPredictions, stateKey, oodResultInput) {
   const elCi = document.getElementById('kpi_ci');
   if (elCi) {
     const extrapTag = isExtrapolating ? ' (Extrapolated)' : '';
-    elCi.innerText = `± ${activeModel.calibratedPi95} HV [Calibrated 95% PI]${extrapTag} · ${activeModel.coverage}% Empirical Coverage`;
+    const intervalLabel = sparseCohort
+      ? 'Conservative Physics-Prior Interval; cohort coverage uncalibrated'
+      : `Calibrated 95% PI · ${activeModel.coverage}% Empirical Coverage`;
+    elCi.innerText = `± ${activeModel.calibratedPi95} HV [${intervalLabel}]${extrapTag}`;
   }
 
   // Update Extrapolation Alert Banner above the Hardness from Each Model table
   const oodBanner = document.getElementById('oodExtrapolationBanner');
   if (oodBanner) {
-    if (isExtrapolating) {
+    if (isExtrapolating || sparseCohort) {
       oodBanner.style.display = 'block';
+      oodBanner.setAttribute('role', sparseCohort && !isExtrapolating ? 'status' : 'alert');
+      const headingEl = document.getElementById('oodBannerHeading');
+      if (headingEl) {
+        headingEl.textContent = sparseCohort
+          ? `Sparse Cohort Warning — N=${oodResult.studyCount} validated process samples; Physics-Prior Mode`
+          : 'Extrapolation Warning — Outside Validated Literature Envelope (N=199 Studies)';
+      }
       const bodyEl = document.getElementById('oodBannerBody');
       if (bodyEl) {
-        bodyEl.innerHTML = `Full-Covariance Mahalanobis Distance <strong>d<sub>M</sub> = ${oodResult.mahalanobisDistance.toFixed(2)}</strong> exceeds the validated literature training envelope. Calibrated <strong>95% PI</strong> uncertainty bounds have been widened by <strong>×${oodResult.piMultiplier.toFixed(2)}</strong>.`;
+        bodyEl.innerHTML = sparseCohort
+          ? `Only <strong>N=${oodResult.studyCount}</strong> validated samples are available for this process. Predictions use Physics-Prior Mode; the conservative interval is widened by <strong>×${oodResult.piMultiplier.toFixed(2)}</strong>, and process-specific empirical coverage is unavailable.${isExtrapolating ? ` Joint operating-point distance is <strong>d<sub>M</sub> = ${oodResult.mahalanobisDistance.toFixed(2)}</strong> and also lies outside the validated envelope.` : ''}`
+          : `Full-Covariance Mahalanobis Distance <strong>d<sub>M</sub> = ${oodResult.mahalanobisDistance.toFixed(2)}</strong> exceeds the validated literature training envelope. Calibrated <strong>95% PI</strong> uncertainty bounds have been widened by <strong>×${oodResult.piMultiplier.toFixed(2)}</strong>.`;
       }
       const listEl = document.getElementById('oodViolationsList');
       if (listEl) {
         const items = (oodResult.violations && oodResult.violations.length > 0)
           ? oodResult.violations
-          : [`Multi-parameter combination (dM = ${oodResult.mahalanobisDistance.toFixed(2)} > 3.50) lies outside the joint literature covariance hull.`];
+          : (sparseCohort
+              ? [`The validated mechanical-property cohort for this process contains N=${oodResult.studyCount}; interval coverage cannot be estimated from this cohort.`]
+              : [`Multi-parameter combination (dM = ${oodResult.mahalanobisDistance.toFixed(2)} > 3.50) lies outside the joint literature covariance hull.`]);
         listEl.innerHTML = items.map(v => `<li>${v}</li>`).join('');
       }
     } else {
@@ -8482,6 +8502,11 @@ window.addEventListener('click', function(e) {
     </div>
   </div>
 </header>
+
+<div id="cloudSyncFallbackNotice" role="status" aria-live="polite" style="display:none; align-items:center; justify-content:space-between; gap:12px; margin:8px 18px; padding:9px 12px; border:1px solid rgba(245,158,11,0.4); border-radius:8px; background:rgba(245,158,11,0.10); color:#fcd34d; font-size:12px;">
+  <span>Live cloud sync unavailable — showing verified local catalog snapshot</span>
+  <button type="button" aria-label="Dismiss cloud sync notice" onclick="dismissCloudSyncFallbackNotice()" style="border:0; background:transparent; color:inherit; cursor:pointer; font-weight:700;">Dismiss</button>
+</div>
 
 <!-- NAVIGATION TABS -->
 <nav class="tabs-bar-wrapper">
@@ -8850,7 +8875,7 @@ window.addEventListener('click', function(e) {
           <span class="kpi-badge tag-cyan" id="kpi_model_badge">ACTIVE</span>
         </div>
         <div class="kpi-value" id="kpi_hv">340 HV</div>
-        <div class="kpi-sub" id="kpi_ci">± 10.2 HV [Calibrated 95% PI] · 95.2% Empirical Coverage</div>
+        <div class="kpi-sub" id="kpi_ci">Conservative 95% intervals; process-specific coverage depends on verified cohort size</div>
       </div>
 
       <div class="kpi-card kpi-card-2">
@@ -12463,7 +12488,7 @@ window.addEventListener('click', function(e) {
 
             <label for="chkCadForceLoad" style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); cursor: pointer;">
               <input type="checkbox" id="chkCadForceLoad" onchange="cadForceLoadAnyway = Boolean(this.checked);">
-              Force Load Anyway (High-RAM Workstation override above 1 GB / 60 MB caps)
+              Force Load Anyway (BREP files only; STL files remain capped at 1 GB)
             </label>
 
             <!-- Streaming Worker Progress Bar -->
@@ -20739,6 +20764,16 @@ function deduplicateAndNormalizePapers(rawPapers) {
   return out;
 }
 
+function dismissCloudSyncFallbackNotice() {
+  const notice = document.getElementById('cloudSyncFallbackNotice');
+  if (notice) notice.style.display = 'none';
+}
+
+function showCloudSyncFallbackNotice() {
+  const notice = document.getElementById('cloudSyncFallbackNotice');
+  if (notice) notice.style.display = 'flex';
+}
+
 async function initSupabaseCloudSync() {
   const badge = document.getElementById('supabaseStatusBadge');
   try {
@@ -20746,16 +20781,21 @@ async function initSupabaseCloudSync() {
     let rawPapers = null;
     let sourceLabel = 'API Synced';
     if (window.location.protocol !== 'file:') {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
       try {
-        const localRes = await fetch('/api/papers?limit=350');
-        if (localRes.ok) {
-          const payload = await localRes.json();
-          const list = Array.isArray(payload) ? payload : (payload.papers || payload.data || []);
-          if (Array.isArray(list) && list.length > 0) {
-            rawPapers = list;
-          }
-        }
-      } catch (_) {}
+        const localRes = await fetch('/api/papers?limit=350', { signal: controller.signal });
+        if (!localRes.ok) throw new Error(`Papers API returned HTTP ${localRes.status}.`);
+        const payload = await localRes.json();
+        const list = Array.isArray(payload) ? payload : (payload && (payload.papers || payload.data));
+        if (!Array.isArray(list)) throw new Error('Papers API returned an invalid catalog response.');
+        if (list.length > 0) rawPapers = list;
+      } catch (error) {
+        console.warn('[papers] Live catalog sync unavailable; using local snapshot.', error);
+        showCloudSyncFallbackNotice();
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
     if (rawPapers && rawPapers.length > 0) {
@@ -20779,6 +20819,8 @@ async function initSupabaseCloudSync() {
       if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
     }
   } catch (e) {
+    console.warn('[papers] Could not render the live catalog; using local snapshot.', e);
+    showCloudSyncFallbackNotice();
     if (badge) badge.innerText = `⚡ Local Catalog (${PAPERS_DATABASE.length} Papers)`;
     updateLitPaperCountBadges(PAPERS_DATABASE.length);
     if (window.ActiveLearningUi) window.ActiveLearningUi.renderProofCard();
@@ -23354,7 +23396,9 @@ function openAuditCertificateModal() {
   const isEliAlloy = (phys.alloyId === 'ti64_eli' || (typeof currentAlloy !== 'undefined' && currentAlloy === 'ti64_eli'));
   const measuredO2 = phys.o2Content !== undefined ? Number(phys.o2Content) : (isEliAlloy ? 0.110 : 0.160);
   const o2ThreshLimit = (currentAuditStandard === 'F3001' || currentAuditStandard === 'ISO5832' || isEliAlloy) ? 0.130 : 0.200;
-  const passO2 = measuredO2 <= o2ThreshLimit;
+  const passO2 = (currentAuditStandard === 'F3001' || currentAuditStandard === 'ISO5832' || isEliAlloy)
+    ? measuredO2 < o2ThreshLimit
+    : measuredO2 <= o2ThreshLimit;
   const o2Sub = passO2
     ? `Interstitial O₂ (${measuredO2.toFixed(3)} wt%) within ${o2ThreshLimit.toFixed(3)} wt% cap (${isEliAlloy ? 'ASTM F3001 ELI' : 'ASTM F2924 Gr5'})`
     : `${isEliAlloy || currentAuditStandard === 'F3001' ? 'ASTM F3001 ELI' : 'ASTM F2924 Gr5'} FAILURE: ${measuredO2.toFixed(3)} wt% O₂ exceeds ${o2ThreshLimit.toFixed(3)} wt% limit`;
@@ -23664,7 +23708,8 @@ function _parseStlBufferUi(buffer) {
     isBin = !(/^\s*solid\b/i.test(s) && /\bfacet\s+normal\b/i.test(s));
   }
   if (isBin) {
-    const count = Math.min(rawTri, Math.floor((buffer.byteLength - 84) / 50));
+    if (84 + rawTri * 50 !== buffer.byteLength) throw new Error('Binary STL triangle count does not match the file size.');
+    const count = rawTri;
     if (count <= 0) throw new Error('Binary STL has 0 triangles.');
     const pos = new Float32Array(count * 9), norm = new Float32Array(count * 9);
     let valid = 0;
@@ -23687,9 +23732,29 @@ function _parseStlBufferUi(buffer) {
   }
   const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
   const rx = /vertex\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
-  const coords = []; let m;
-  while ((m = rx.exec(text)) !== null) coords.push(Number(m[1]), Number(m[2]), Number(m[3]));
-  const triTot = Math.floor(coords.length / 9);
+  const coords = [];
+  const facetCount = (text.match(/^\s*facet\b/gim) || []).length;
+  const facetStartCount = (text.match(/^\s*facet\s+normal\b/gim) || []).length;
+  const facetEndCount = (text.match(/^\s*endfacet\b/gim) || []).length;
+  const facetBlocks = text.match(/^\s*facet\s+normal\b[\s\S]*?^\s*endfacet\b/gim) || [];
+  const vertexLineCount = (text.match(/^\s*vertex\b/gim) || []).length;
+  if (facetCount === 0 || facetCount !== facetStartCount || facetStartCount !== facetEndCount ||
+      facetBlocks.length !== facetStartCount || vertexLineCount !== facetStartCount * 3) {
+    throw new Error('ASCII STL facet and vertex counts are inconsistent.');
+  }
+  for (const facet of facetBlocks) {
+    const vertexLines = facet.match(/^\s*vertex\b.*$/gim) || [];
+    if (vertexLines.length !== 3) throw new Error('Each ASCII STL facet must contain exactly three vertices.');
+    rx.lastIndex = 0;
+    let m, parsedVertices = 0;
+    while ((m = rx.exec(facet)) !== null) {
+      coords.push(Number(m[1]), Number(m[2]), Number(m[3]));
+      parsedVertices++;
+    }
+    if (parsedVertices !== 3) throw new Error('ASCII STL contains a malformed vertex record.');
+  }
+  if (!coords.every(Number.isFinite)) throw new Error('ASCII STL contains non-finite vertex coordinates.');
+  const triTot = facetBlocks.length;
   if (triTot <= 0) throw new Error('ASCII STL contains 0 valid facet vertices.');
   const pos = new Float32Array(triTot * 9), norm = new Float32Array(triTot * 9);
   let valid = 0;
@@ -23745,8 +23810,8 @@ function _parseStlInStreamingWorker(file, overhangDeg, onProgress) {
       '    let minX = Infinity, minY = Infinity, minZ = Infinity;',
       '    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;',
       '    if (isBinary) {',
-      '      const maxPossible = Math.floor((file.size - 84) / 50);',
-      '      nTri = exactBinMatch ? nTriHead : Math.min(nTriHead, maxPossible);',
+      '      if (!exactBinMatch) throw new Error("Binary STL triangle count does not match the file size.");',
+      '      nTri = nTriHead;',
       '      if (!(nTri > 0)) throw new Error("Binary STL has 0 triangles.");',
       '      allVerts = new Float32Array(nTri * 9);',
       '      const SLICE_TRIS = 320000;',
@@ -23788,22 +23853,28 @@ function _parseStlInStreamingWorker(file, overhangDeg, onProgress) {
       '      let capTris = 65536;',
       '      allVerts = new Float32Array(capTris * 9);',
       '      let triVertIdx = 0;',
+      '      let asciiFacetCount = 0, asciiFacetEnded = 0, asciiFacetOpen = false, facetVertexCount = 0;',
       '      let carry = "";',
       '      let offset = 0;',
       '      const triTmp = new Float32Array(9);',
       '      const parseLine = function(line) {',
-      '        const vIdx = line.indexOf("vertex");',
-      '        if (vIdx < 0) {',
-      '          const vUp = line.indexOf("VERTEX");',
-      '          if (vUp < 0) return;',
-      '        }',
       '        const s = line.trim();',
-      '        if (!/^vertex\\s+/i.test(s)) return;',
+      '        if (/^facet\\b/i.test(s)) {',
+      '          if (!/^facet\\s+normal\\b/i.test(s) || asciiFacetOpen) throw new Error("Malformed or nested ASCII STL facet.");',
+      '          asciiFacetOpen = true; asciiFacetCount++; facetVertexCount = 0; return;',
+      '        }',
+      '        if (/^endfacet\\b/i.test(s)) {',
+      '          if (!asciiFacetOpen || facetVertexCount !== 3) throw new Error("ASCII STL facet must contain exactly three vertices.");',
+      '          asciiFacetOpen = false; asciiFacetEnded++; facetVertexCount = 0; return;',
+      '        }',
+      '        if (/^vertex\\b/i.test(s)) {',
+      '          if (!asciiFacetOpen) throw new Error("ASCII STL vertex is outside a facet.");',
       '        const parts = s.split(/\\s+/);',
-      '        if (parts.length < 4) return;',
+      '        if (parts.length !== 4 || facetVertexCount >= 3) throw new Error("Malformed ASCII STL vertex record.");',
       '        const x = Number(parts[1]), y = Number(parts[2]), z = Number(parts[3]);',
-      '        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;',
+      '        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) throw new Error("ASCII STL contains non-finite vertex coordinates.");',
       '        triTmp[triVertIdx * 3] = x; triTmp[triVertIdx * 3 + 1] = y; triTmp[triVertIdx * 3 + 2] = z;',
+      '        facetVertexCount++;',
       '        triVertIdx++;',
       '        if (triVertIdx === 3) {',
       '          triVertIdx = 0;',
@@ -23823,6 +23894,9 @@ function _parseStlInStreamingWorker(file, overhangDeg, onProgress) {
       '          if (triTmp[2] > maxZ) maxZ = triTmp[2]; if (triTmp[5] > maxZ) maxZ = triTmp[5]; if (triTmp[8] > maxZ) maxZ = triTmp[8];',
       '          nTri++;',
       '        }',
+      '        return;',
+      '        }',
+      '        if (/\\bvertex\\b/i.test(s)) throw new Error("Malformed ASCII STL vertex record.");',
       '      };',
       '      while (offset < file.size) {',
       '        const end = Math.min(file.size, offset + CHUNK_BYTES);',
@@ -23844,7 +23918,7 @@ function _parseStlInStreamingWorker(file, overhangDeg, onProgress) {
       '      }',
       '      const tail = carry + decoder.decode();',
       '      if (tail.length > 0) parseLine(tail);',
-      '      if (!(nTri > 0)) throw new Error("ASCII STL contains 0 valid facet triangles.");',
+      '      if (!(nTri > 0) || asciiFacetCount !== asciiFacetEnded || asciiFacetOpen || facetVertexCount !== 0 || triVertIdx !== 0 || nTri !== asciiFacetCount) throw new Error("ASCII STL facet and vertex counts are inconsistent.");',
       '    }',
       '    if (!Number.isFinite(minX)) throw new Error("No valid finite vertices found in STL.");',
       '    const ox = (minX + maxX) * 0.5, oy = (minY + maxY) * 0.5, oz = (minZ + maxZ) * 0.5;',
@@ -24017,10 +24091,14 @@ function _showCadGuardrail(type, html) {
   if (!box) return;
   box.style.display = 'block';
   if (type === 'error') {
+    box.setAttribute('role', 'alert');
     box.style.background = 'rgba(244,63,94,0.12)'; box.style.border = '1px solid rgba(244,63,94,0.45)'; box.style.color = '#fda4af';
-  } else if (type === 'warn') {
-    box.style.background = 'rgba(245,158,11,0.12)'; box.style.border = '1px solid rgba(245,158,11,0.45)'; box.style.color = '#fde68a';
   } else {
+    box.removeAttribute('role');
+  }
+  if (type === 'warn') {
+    box.style.background = 'rgba(245,158,11,0.12)'; box.style.border = '1px solid rgba(245,158,11,0.45)'; box.style.color = '#fde68a';
+  } else if (type !== 'error') {
     box.style.background = 'rgba(16,185,129,0.10)'; box.style.border = '1px solid rgba(16,185,129,0.35)'; box.style.color = '#6ee7b7';
   }
   box.innerHTML = html;
@@ -24320,10 +24398,7 @@ async function processCadFile(file) {
 
   if (ext === 'stl') {
     if (file.size > MAX_CAD_FILE_SIZE) {
-      if (!cadForceLoadAnyway) {
-        return _showCadGuardrail('error', `STL file <strong>${safeName}</strong> (${mb.toFixed(1)} MB) exceeds 1 GB (1,024 MB) safety limit. Enable "Force Load Anyway" to override.`);
-      }
-      warnings.push(`Workstation override active: streaming ${mb.toFixed(1)} MB STL above 1 GB cap.`);
+      return _showCadGuardrail('error', `STL file <strong>${safeName}</strong> (${mb.toFixed(1)} MB) exceeds the 1 GB (1,024 MB) safety limit.`);
     }
   } else if (mb > CAD_GUARDRAIL_RULES.brepMaxMb) {
     if (!cadForceLoadAnyway) {

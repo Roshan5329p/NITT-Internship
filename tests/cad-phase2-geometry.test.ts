@@ -27,6 +27,30 @@ function buildBoxMesh(x0: number, y0: number, z0: number, x1: number, y1: number
 }
 
 describe('CAD Phase 2: Geometry Analysis Engine', () => {
+  it('rejects binary and ASCII STL files whose declared facet geometry is incomplete', () => {
+    const truncatedBinary = new ArrayBuffer(134);
+    new DataView(truncatedBinary).setUint32(80, 2, true);
+    expect(() => parseStlBuffer(truncatedBinary)).toThrow(/triangle count/i);
+
+    const validAscii = [
+      'solid triangle',
+      'facet normal 0 0 1',
+      'outer loop',
+      'vertex 0 0 0',
+      'vertex 1 0 0',
+      'vertex 0 1 0',
+      'endloop',
+      'endfacet',
+      'endsolid triangle'
+    ].join('\n');
+    const parsedAscii = parseStlBuffer(new TextEncoder().encode(validAscii).buffer);
+    expect(parsedAscii.format).toBe('stl-ascii');
+    expect(parsedAscii.triangleCount).toBe(1);
+
+    const truncatedAscii = validAscii.replace('vertex 0 1 0\n', '');
+    expect(() => parseStlBuffer(new TextEncoder().encode(truncatedAscii).buffer)).toThrow(/facet|vertex/i);
+  });
+
   it('computes exact volume, surface area, wall thickness, zero overhang & constant slice A(z) for a 20 mm cube', () => {
     const cube = buildBoxMesh(0, 0, 0, 20, 20, 20);
     const geo = analyzeCadGeometry(cube, { overhangThresholdDeg: 45, layerThicknessMm: 0.5 });

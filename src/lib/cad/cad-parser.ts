@@ -93,8 +93,10 @@ export function parseStlBuffer(buffer: ArrayBuffer): ParsedCadMesh {
     headerText = headerText.trim();
 
     const rawCount = dv.getUint32(80, true);
-    const maxReadable = Math.floor((buffer.byteLength - 84) / 50);
-    const count = Math.min(rawCount, maxReadable);
+    if (84 + rawCount * 50 !== buffer.byteLength) {
+      throw new Error('Binary STL triangle count does not match the file size.');
+    }
+    const count = rawCount;
     if (count <= 0) {
       throw new Error('Binary STL contains 0 triangles.');
     }
@@ -165,14 +167,44 @@ export function parseStlBuffer(buffer: ArrayBuffer): ParsedCadMesh {
   // ASCII STL parsing
   const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
   const vertexRegex = /vertex\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s+([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
-
   const coords: number[] = [];
-  let match: RegExpExecArray | null;
-  while ((match = vertexRegex.exec(text)) !== null) {
-    coords.push(Number(match[1]), Number(match[2]), Number(match[3]));
+  const facetCount = (text.match(/^\s*facet\b/gim) || []).length;
+  const facetStartCount = (text.match(/^\s*facet\s+normal\b/gim) || []).length;
+  const facetEndCount = (text.match(/^\s*endfacet\b/gim) || []).length;
+  const facetBlocks = text.match(/^\s*facet\s+normal\b[\s\S]*?^\s*endfacet\b/gim) || [];
+  const vertexLineCount = (text.match(/^\s*vertex\b/gim) || []).length;
+  if (
+    facetCount === 0 ||
+    facetCount !== facetStartCount ||
+    facetStartCount !== facetEndCount ||
+    facetBlocks.length !== facetStartCount ||
+    vertexLineCount !== facetStartCount * 3
+  ) {
+    throw new Error('ASCII STL facet and vertex counts are inconsistent.');
   }
 
-  const triTotal = Math.floor(coords.length / 9);
+  for (const facet of facetBlocks) {
+    const vertexLines = facet.match(/^\s*vertex\b.*$/gim) || [];
+    if (vertexLines.length !== 3) {
+      throw new Error('Each ASCII STL facet must contain exactly three vertices.');
+    }
+    vertexRegex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    let parsedVertexCount = 0;
+    while ((match = vertexRegex.exec(facet)) !== null) {
+      coords.push(Number(match[1]), Number(match[2]), Number(match[3]));
+      parsedVertexCount++;
+    }
+    if (parsedVertexCount !== 3) {
+      throw new Error('ASCII STL contains a malformed vertex record.');
+    }
+  }
+
+  if (!coords.every(Number.isFinite)) {
+    throw new Error('ASCII STL contains non-finite vertex coordinates.');
+  }
+
+  const triTotal = facetBlocks.length;
   if (triTotal <= 0) {
     throw new Error('ASCII STL file contains 0 valid facet vertices.');
   }

@@ -64,16 +64,31 @@ export default async function handler(req, res) {
     };
 
     if (!r.ok) {
-      await r.text().catch(() => '');
+      const upstreamError = r.status === 401
+        ? { code: 'SCOPUS_UNAUTHORIZED', message: 'Scopus rejected the server credentials. Verify the configured API access.' }
+        : r.status === 403
+          ? { code: 'SCOPUS_FORBIDDEN', message: 'Scopus denied access to this search. Check the account subscription and API permissions.' }
+          : r.status === 429
+            ? { code: 'QUOTA_EXCEEDED', message: 'The Scopus search quota has been reached. Please retry after the provider quota resets.' }
+            : { code: 'UPSTREAM_ERROR', message: 'The Scopus service could not complete the search. Please try again later.' };
       return res.status(r.status).json({
         status: 'error',
-        statusCode: r.status,
-        message: 'Upstream Elsevier Scopus service returned an error.',
+        code: upstreamError.code,
+        message: upstreamError.message,
         rateLimit
       });
     }
 
-    const json = await r.json();
+    let json;
+    try {
+      json = await r.json();
+    } catch {
+      return res.status(502).json({
+        status: 'error',
+        code: 'UPSTREAM_INVALID_RESPONSE',
+        message: 'The Scopus service returned an unreadable response. Please try again later.'
+      });
+    }
     const searchResults = json['search-results'] || {};
     const totalResults = searchResults['opensearch:totalResults'] || '0';
     const rawEntries = searchResults['entry'] || [];
@@ -102,7 +117,10 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     if (err.name === 'AbortError') {
-      return res.status(504).json({ status: 'error', code: 'UPSTREAM_TIMEOUT', message: 'Upstream Elsevier Scopus service timed out after 8000ms.' });
+      return res.status(504).json({ status: 'error', code: 'UPSTREAM_TIMEOUT', message: 'The Scopus search timed out. Please try again later.' });
+    }
+    if (err instanceof TypeError) {
+      return res.status(502).json({ status: 'error', code: 'SCOPUS_UNAVAILABLE', message: 'The Scopus service is temporarily unavailable. Please try again later.' });
     }
     console.error('[api/scopus] Internal error:', err);
     res.status(500).json({ status: 'error', code: 'INTERNAL_ERROR', message: 'An unexpected internal error occurred.' });
