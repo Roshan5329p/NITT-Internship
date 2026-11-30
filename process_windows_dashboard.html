@@ -8629,45 +8629,45 @@ window.addEventListener('click', function(e) {
 <!-- NAVIGATION TABS -->
 <nav class="tabs-bar-wrapper">
   <div class="tabs-bar fx-pill-dock">
-    <button class="tab-btn active" onclick="switchTab('predictions', this)">
+    <button class="tab-btn active" data-tab="predictions" onclick="switchTab('predictions', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
       Predictions
     </button>
-    <button class="tab-btn" onclick="switchTab('process-map', this)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
-      Process Map
-    </button>
-    <button class="tab-btn" onclick="switchTab('defect-map', this)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-      Defect Process Window <span class="tab-tag tag-cyan">Enthalpy</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('economics', this)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      Build Economics & ESG <span class="tab-tag tag-emerald">ROI</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('digital-twin', this)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-      3D Digital Twin <span class="tab-tag tag-cyan">Tensor</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('qualification', this)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      ASTM Qualification <span class="tab-tag tag-amber">Audit</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('melt-pool', this)">
+    <button class="tab-btn" data-tab="melt-pool" onclick="switchTab('melt-pool', this)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
       Melt pool & thermal
     </button>
-    <button class="tab-btn" onclick="switchTab('literature', this)" id="navBtnLit">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
-      Literature Evidence (199 Papers)
-    </button>
-    <button class="tab-btn" onclick="switchTab('cad-analyzer', this)" id="navBtnCadAnalyzer">
+    <button class="tab-btn" data-tab="cad-analyzer" onclick="switchTab('cad-analyzer', this)" id="navBtnCadAnalyzer">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
       Part Analyzer <span class="tab-tag tag-cyan">CAD 3D</span>
     </button>
-    <button class="tab-btn" onclick="switchTab('active-learning', this)" id="navBtnActiveLearning">
+    <button class="tab-btn" data-tab="process-map" onclick="switchTab('process-map', this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+      Process Map
+    </button>
+    <button class="tab-btn" data-tab="defect-map" onclick="switchTab('defect-map', this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Defect Process Window <span class="tab-tag tag-cyan">Enthalpy</span>
+    </button>
+    <button class="tab-btn" data-tab="digital-twin" onclick="switchTab('digital-twin', this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      3D Digital Twin <span class="tab-tag tag-cyan">Tensor</span>
+    </button>
+    <button class="tab-btn" data-tab="economics" onclick="switchTab('economics', this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Build Economics & ESG <span class="tab-tag tag-emerald">ROI</span>
+    </button>
+    <button class="tab-btn" data-tab="qualification" onclick="switchTab('qualification', this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      ASTM Qualification <span class="tab-tag tag-amber">Audit</span>
+    </button>
+    <button class="tab-btn" data-tab="active-learning" onclick="switchTab('active-learning', this)" id="navBtnActiveLearning">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
       Active Learning <span class="tab-tag tag-cyan">Bayes</span>
+    </button>
+    <button class="tab-btn" data-tab="literature" onclick="switchTab('literature', this)" id="navBtnLit">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10"/><path d="M6 10h10"/></svg>
+      Literature Evidence (199 Papers)
     </button>
   </div>
 </nav>
@@ -15863,15 +15863,20 @@ function switchTab(tabId, btn) {
   
   let targetBtn = btn;
   if (!targetBtn) {
-    if (tabId === 'literature') {
-      targetBtn = document.getElementById('navBtnLit');
-    } else if (tabId === 'active-learning') {
-      targetBtn = document.getElementById('navBtnActiveLearning');
-    } else {
-      const tabOrder = ['predictions', 'process-map', 'defect-map', 'economics', 'digital-twin', 'qualification', 'melt-pool', 'literature', 'cad-analyzer', 'active-learning'];
-      const idx = tabOrder.indexOf(tabId);
-      if (idx !== -1) {
-        targetBtn = document.querySelectorAll('.tab-btn')[idx];
+    targetBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    if (!targetBtn) {
+      if (tabId === 'literature') {
+        targetBtn = document.getElementById('navBtnLit');
+      } else if (tabId === 'active-learning') {
+        targetBtn = document.getElementById('navBtnActiveLearning');
+      } else if (tabId === 'cad-analyzer') {
+        targetBtn = document.getElementById('navBtnCadAnalyzer');
+      } else {
+        const tabOrder = ['predictions', 'melt-pool', 'cad-analyzer', 'process-map', 'defect-map', 'digital-twin', 'economics', 'qualification', 'active-learning', 'literature'];
+        const idx = tabOrder.indexOf(tabId);
+        if (idx !== -1) {
+          targetBtn = document.querySelectorAll('.tab-btn')[idx];
+        }
       }
     }
   }
@@ -15936,7 +15941,7 @@ function switchTab(tabId, btn) {
 }
 
 function openEvidenceHub() {
-  const litNavBtn = document.getElementById('navBtnLit') || document.querySelectorAll('.tab-btn')[7];
+  const litNavBtn = document.getElementById('navBtnLit') || document.querySelector('.tab-btn[data-tab="literature"]') || document.querySelectorAll('.tab-btn')[9];
   switchTab('literature', litNavBtn);
 }
 
@@ -21505,17 +21510,21 @@ function handleGlobalSearch(q) {
     const pInput = document.getElementById('paperSearchInput');
     if (pInput) { pInput.value = term; filterPapersTable(); }
   } else if (term.includes('melt') || term.includes('pool') || term.includes('thermal') || term.includes('coen') || term.includes('rosenthal')) {
-    switchTab('melt-pool', document.querySelectorAll('.tab-btn')[6]);
+    switchTab('melt-pool');
+  } else if (term.includes('cad') || term.includes('part') || term.includes('stl') || term.includes('step')) {
+    switchTab('cad-analyzer');
+  } else if (term.includes('active learning') || term.includes('bayes')) {
+    switchTab('active-learning');
   } else if (term.includes('astm') || term.includes('audit') || term.includes('yield') || term.includes('f2924') || term.includes('f3001')) {
-    switchTab('qualification', document.querySelectorAll('.tab-btn')[5]);
+    switchTab('qualification');
   } else if (term.includes('defect') || term.includes('enthalpy') || term.includes('window') || term.includes('king')) {
-    switchTab('defect-map', document.querySelectorAll('.tab-btn')[2]);
+    switchTab('defect-map');
   } else if (term.includes('twin') || term.includes('3d') || term.includes('tensor')) {
-    switchTab('digital-twin', document.querySelectorAll('.tab-btn')[4]);
+    switchTab('digital-twin');
   } else if (term.includes('economic') || term.includes('cost') || term.includes('esg') || term.includes('roi')) {
-    switchTab('economics', document.querySelectorAll('.tab-btn')[3]);
+    switchTab('economics');
   } else if (term.includes('map') || term.includes('process map')) {
-    switchTab('process-map', document.querySelectorAll('.tab-btn')[1]);
+    switchTab('process-map');
   }
 }
 
