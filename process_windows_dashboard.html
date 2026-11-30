@@ -18,11 +18,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+<script>
+window.__LAZY_TAB_BUNDLES = {
+  'cad-analyzer': 'js/pinn-cad-showcase.js',
+  'active-learning': 'js/active-learning-ui.js'
+};
+</script>
 <script defer src="js/dashboard-data.js?v=20261129a"></script>
 <script defer src="js/ti64-solvers.js"></script>
-<script defer src="js/pinn-cad-showcase.js"></script>
 <script defer src="js/ui-motion.js"></script>
-<script defer src="js/active-learning-ui.js?v=20261126b"></script>
 <script defer src="js/chart-export.js"></script>
 <script type="application/ld+json">
 {
@@ -7654,6 +7658,13 @@ window.addEventListener('click', function(e) {
           </tbody>
         </table>
         </div>
+        <div id="litPaginationBar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg-subcard); border: 1px solid var(--border-color);">
+          <span id="litPageIndicator" role="status" aria-live="polite" style="font-size: 12px; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace;">Page 1 of 1 (25 per page)</span>
+          <div style="display: inline-flex; align-items: center; gap: 8px;">
+            <button type="button" class="step-btn" id="btnLitPrevPage" onclick="changeLitPage(-1)" aria-label="Previous literature page">← Prev</button>
+            <button type="button" class="step-btn" id="btnLitNextPage" onclick="changeLitPage(1)" aria-label="Next literature page">Next →</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -10906,6 +10917,41 @@ function flushDirtyTab(tabId) {
   }
 }
 
+const _lazyBundlePromises = {};
+function loadLazyTabBundle(tabKey, statusElId) {
+  const url = (window.__LAZY_TAB_BUNDLES && window.__LAZY_TAB_BUNDLES[tabKey]) || '';
+  if (!url) return Promise.resolve();
+  if (_lazyBundlePromises[tabKey]) return _lazyBundlePromises[tabKey];
+  const statusEl = statusElId ? document.getElementById(statusElId) : null;
+  if (statusEl) {
+    statusEl.setAttribute('role', 'status');
+    statusEl.textContent = 'Loading module...';
+    statusEl.style.display = 'block';
+  }
+  _lazyBundlePromises[tabKey] = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = () => {
+      if (statusEl && statusEl.textContent === 'Loading module...') {
+        statusEl.style.display = 'none';
+      }
+      resolve();
+    };
+    s.onerror = () => {
+      delete _lazyBundlePromises[tabKey];
+      if (statusEl) {
+        statusEl.setAttribute('role', 'alert');
+        statusEl.textContent = `Could not load ${tabKey} module. Check network connection and retry.`;
+        statusEl.style.display = 'block';
+      }
+      reject(new Error(`Failed to load lazy bundle: ${url}`));
+    };
+    document.head.appendChild(s);
+  });
+  return _lazyBundlePromises[tabKey];
+}
+
 function switchTab(tabId, btn) {
   let targetBtn = btn;
   if (!targetBtn) {
@@ -10963,23 +11009,48 @@ function switchTab(tabId, btn) {
     startTwinAnimation();
   }
   if (tabId === 'cad-analyzer') {
-    if (typeof initCadAnalyzerTab === 'function') initCadAnalyzerTab();
-    if (typeof PinnCadShowcase !== 'undefined') PinnCadShowcase.syncFromDashboard();
+    if (typeof PinnCadShowcase === 'undefined') {
+      loadLazyTabBundle('cad-analyzer', 'cadGuardrailBox')
+        .then(() => {
+          if (typeof initCadAnalyzerTab === 'function') initCadAnalyzerTab();
+          if (typeof PinnCadShowcase !== 'undefined') PinnCadShowcase.syncFromDashboard();
+        })
+        .catch(() => {});
+    } else {
+      if (typeof initCadAnalyzerTab === 'function') initCadAnalyzerTab();
+      PinnCadShowcase.syncFromDashboard();
+    }
   } else if (typeof PinnCadShowcase !== 'undefined') {
     PinnCadShowcase.pauseShowcase();
   }
   if (tabId === 'melt-pool' && typeof renderThermalMeltpoolProofCard === 'function') {
     renderThermalMeltpoolProofCard();
   }
-  if (tabId === 'active-learning' && typeof window !== 'undefined' && window.ActiveLearningUi) {
-    if (typeof window.ActiveLearningUi.renderProofCard === 'function') window.ActiveLearningUi.renderProofCard();
-    if (typeof window.ActiveLearningUi.initPlanner === 'function') window.ActiveLearningUi.initPlanner(true);
+  if (tabId === 'active-learning') {
+    if (typeof window !== 'undefined' && window.ActiveLearningUi) {
+      if (typeof window.ActiveLearningUi.renderProofCard === 'function') window.ActiveLearningUi.renderProofCard();
+      if (typeof window.ActiveLearningUi.initPlanner === 'function') window.ActiveLearningUi.initPlanner(true);
+    } else {
+      loadLazyTabBundle('active-learning', 'alActionToast')
+        .then(() => {
+          if (typeof window !== 'undefined' && window.ActiveLearningUi) {
+            if (typeof window.ActiveLearningUi.renderProofCard === 'function') window.ActiveLearningUi.renderProofCard();
+            if (typeof window.ActiveLearningUi.initPlanner === 'function') window.ActiveLearningUi.initPlanner(true);
+          }
+        })
+        .catch(() => {});
+    }
   }
   if (tabId === 'predictions' && !hadDirtyPreds && typeof renderPredMechCurves === 'function') {
     setTimeout(() => renderPredMechCurves(window.latestPhysicsState), 30);
   }
-  if (tabId === 'literature' && typeof drawLitTopicGraph === 'function') {
-    setTimeout(() => drawLitTopicGraph(), 30);
+  if (tabId === 'literature') {
+    if (typeof filterPapersTable === 'function' && (!filteredPapers || filteredPapers.length === 0)) {
+      filterPapersTable();
+    }
+    if (typeof drawLitTopicGraph === 'function') {
+      setTimeout(() => drawLitTopicGraph(), 30);
+    }
   }
   if (tabId === 'melt-pool') {
     updateMeltPoolAndThermal();
@@ -13188,11 +13259,47 @@ function formatSafeCsvCell(val) {
 }
 window.formatSafeCsvCell = formatSafeCsvCell;
 
+const LIT_PAGE_SIZE = 25;
+let litCurrentPage = 1;
+
+function updateLitPaginationControls(totalRows) {
+  const totalPages = Math.max(1, Math.ceil(totalRows / LIT_PAGE_SIZE));
+  if (litCurrentPage > totalPages) litCurrentPage = totalPages;
+  if (litCurrentPage < 1) litCurrentPage = 1;
+  const startRow = totalRows === 0 ? 0 : (litCurrentPage - 1) * LIT_PAGE_SIZE + 1;
+  const endRow = Math.min(totalRows, litCurrentPage * LIT_PAGE_SIZE);
+  const ind = document.getElementById('litPageIndicator');
+  if (ind) {
+    ind.textContent = totalRows === 0
+      ? 'Page 1 of 1 (0 records)'
+      : `Page ${litCurrentPage} of ${totalPages} (${startRow}–${endRow} of ${totalRows})`;
+  }
+  const prevBtn = document.getElementById('btnLitPrevPage');
+  const nextBtn = document.getElementById('btnLitNextPage');
+  if (prevBtn) prevBtn.disabled = litCurrentPage <= 1;
+  if (nextBtn) nextBtn.disabled = litCurrentPage >= totalPages;
+}
+
+function changeLitPage(delta) {
+  const sourceList = (filteredPapers && filteredPapers.length > 0)
+    ? filteredPapers
+    : ((livePapersCatalog && livePapersCatalog.length > 0) ? livePapersCatalog : PAPERS_DATABASE);
+  const totalPages = Math.max(1, Math.ceil((sourceList ? sourceList.length : 0) / LIT_PAGE_SIZE));
+  const next = Math.max(1, Math.min(totalPages, litCurrentPage + delta));
+  if (next === litCurrentPage) return;
+  litCurrentPage = next;
+  populatePapersTable(sourceList);
+}
+
 function populatePapersTable(papers) {
   const tbody = document.getElementById('papersTableBody');
   if (!tbody) return;
+  const rows = Array.isArray(papers) ? papers : [];
+  updateLitPaginationControls(rows.length);
+  const startIdx = (litCurrentPage - 1) * LIT_PAGE_SIZE;
+  const pageRows = rows.slice(startIdx, startIdx + LIT_PAGE_SIZE);
   let html = '';
-  (papers || []).forEach(p => {
+  pageRows.forEach(p => {
     const typeBadge = p.type === 'EXP'
       ? '<span class="res-tag res-tag-exp" title="Original Experimental Evidence">EXP</span>'
       : (p.type === 'REV'
@@ -13292,7 +13399,8 @@ function filterByProcess(proc, btn) {
   filterPapersTable();
 }
 
-function filterPapersTable() {
+function filterPapersTable(resetPage = true) {
+  if (resetPage) litCurrentPage = 1;
   const q = (document.getElementById('paperSearchInput')?.value || '').toLowerCase();
   const typeSel = (document.getElementById('paperTypeFilter')?.value || 'ALL').toUpperCase();
   const sourceList = (livePapersCatalog && livePapersCatalog.length > 0) ? livePapersCatalog : PAPERS_DATABASE;
@@ -16691,13 +16799,11 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   if (typeof renderMicrostructureSvg === 'function') renderMicrostructureSvg(globalMaterialState || 'hip');
 
-  // Defer background/off-screen work so FCP/LCP stay fast on mobile
+  // Defer background/off-screen work so FCP/LCP stay fast on mobile (3D Twin, Literature table & heavy tab bundles load lazily on tab click)
   deferNonCriticalInit(() => {
     initSupabaseCloudSync();
-    populatePapersTable(PAPERS_DATABASE);
     renderBonthaProfileTable();
     if (typeof updateCustomEconomics === 'function') updateIndustrialEconomics();
-    startTwinAnimation();
     ensureMpAnimationRunning();
   });
 });
