@@ -1,21 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
-function attachErrorGuards(page: import('@playwright/test').Page) {
+async function attachErrorGuards(page: Page) {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
-  const cspViolations: string[] = [];
 
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
   });
   page.on('pageerror', (err) => pageErrors.push(err.message));
-  awaitPageCsp(page, cspViolations);
 
-  return { consoleErrors, pageErrors, cspViolations };
-}
-
-function awaitPageCsp(page: import('@playwright/test').Page, cspViolations: string[]) {
-  void page.addInitScript(() => {
+  await page.addInitScript(() => {
     (window as unknown as { __cspViolations: string[] }).__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
       (window as unknown as { __cspViolations: string[] }).__cspViolations.push(
@@ -23,17 +17,17 @@ function awaitPageCsp(page: import('@playwright/test').Page, cspViolations: stri
       );
     });
   });
-  page.on('close', () => {
-    cspViolations.length = 0;
-  });
+
+  return { consoleErrors, pageErrors };
 }
 
 test.describe('NIT Titanium AM Platform E2E Smoke', () => {
   test('desktop 1280x800: slider KPI update, lazy tabs, Demo STL, 25-row pagination & CSV export', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const guards = attachErrorGuards(page);
+    const guards = await attachErrorGuards(page);
 
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(response?.headers()['content-security-policy'] || '').not.toBe('');
     await page.waitForSelector('#kpi_hv');
 
     // Single <title> and zero horizontal overflow
@@ -49,17 +43,19 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     expect(initialShowcaseLoaded).toBe(false);
     expect(initialAlLoaded).toBe(false);
 
-    // Change laser power slider and verify live KPI readout updates
+    // Change laser power slider and wait for RAF-scheduled KPI calculation to update #kpi_hv
+    await expect(page.locator('#kpi_hv')).not.toHaveText('');
     const initialHv = await page.locator('#kpi_hv').innerText();
     await page.locator('#sl_p').evaluate((el: HTMLInputElement) => {
       el.value = '380';
       el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect(page.locator('#val_p')).toHaveText(/380/);
+    await expect(page.locator('#kpi_hv')).not.toHaveText(initialHv);
     const updatedHv = await page.locator('#kpi_hv').innerText();
-    expect(updatedHv).not.toBe('');
     expect(Number.isFinite(parseFloat(updatedHv))).toBe(true);
-    expect(initialHv).not.toBe('');
+    expect(updatedHv).not.toBe(initialHv);
 
     // Verify CSV export triggers a real file download
     const downloadPromise = page.waitForEvent('download');
@@ -92,17 +88,18 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     expect(rowCount).toBeLessThanOrEqual(25);
     await expect(page.locator('#litPageIndicator')).toContainText(/Page 1 of/);
 
-    const cspList = await page.evaluate(() => (window as any).__cspViolations || []);
-    expect(cspList).toEqual([]);
+    const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
+    expect(cspViolations).toEqual([]);
     expect(guards.consoleErrors).toEqual([]);
     expect(guards.pageErrors).toEqual([]);
   });
 
   test('mobile 375x812: zero horizontal overflow and zero runtime errors', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    const guards = attachErrorGuards(page);
+    const guards = await attachErrorGuards(page);
 
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(response?.headers()['content-security-policy'] || '').not.toBe('');
     await page.waitForSelector('#kpi_hv');
 
     expect(await page.evaluate(() => document.querySelectorAll('title').length)).toBe(1);
@@ -111,8 +108,8 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     );
     expect(mobileOverflow).toBe(false);
 
-    const cspList = await page.evaluate(() => (window as any).__cspViolations || []);
-    expect(cspList).toEqual([]);
+    const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
+    expect(cspViolations).toEqual([]);
     expect(guards.consoleErrors).toEqual([]);
     expect(guards.pageErrors).toEqual([]);
   });
