@@ -77,19 +77,43 @@ public class PropertyPredictor {
         return cap * Math.tanh(raw / Math.max(1e-6, cap));
     }
 
-    // Ti-6Al-4V Hall-Petch parameters (Cao et al. 2021 Fig. 13a)
-    public static final double SIGMA_0 = 710.0;           // Friction stress (MPa)
-    public static final double K_HALL_PETCH = 0.32;       // Hall-Petch slope (MPa * m^0.5)
+    private static double loadConstant(String json, String key, double fallback) {
+        if (json == null || json.isEmpty()) return fallback;
+        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)").matcher(json);
+        return m.find() ? Double.parseDouble(m.group(1)) : fallback;
+    }
 
-    // ASTM F2924 Minimums for PBF Ti-6Al-4V (Grade 5)
-    public static final double ASTM_F2924_MIN_YS = 825.0;     // MPa
-    public static final double ASTM_F2924_MIN_UTS = 895.0;    // MPa
-    public static final double ASTM_F2924_MIN_ELONG = 10.0;   // %
+    private static final String SHARED_CONSTANTS_JSON;
+    static {
+        String loaded = "";
+        try {
+            Path cfgPath = Paths.get("config", "ti64_constants.json");
+            if (Files.exists(cfgPath)) {
+                loaded = Files.readString(cfgPath, StandardCharsets.UTF_8);
+            }
+        } catch (Exception ignored) {
+            // Fall back to embedded defaults when config/ is absent on classpath
+        }
+        SHARED_CONSTANTS_JSON = loaded;
+    }
 
-    // ASTM F3001 Minimums for PBF Ti-6Al-4V ELI (Grade 23)
-    public static final double ASTM_F3001_MIN_YS = 795.0;     // MPa
-    public static final double ASTM_F3001_MIN_UTS = 860.0;    // MPa
-    public static final double ASTM_F3001_MIN_ELONG = 10.0;   // %
+    // Ti-6Al-4V Hall-Petch parameters (loaded from config/ti64_constants.json)
+    public static final double SIGMA_0 = loadConstant(SHARED_CONSTANTS_JSON, "sigma0Mpa", 710.0);
+    public static final double K_HALL_PETCH = loadConstant(SHARED_CONSTANTS_JSON, "slopeMpaM05", 0.32);
+
+    // ASTM F2924 / F3001 Minimums (loaded from config/ti64_constants.json)
+    private static final String F2924_SECTION = SHARED_CONSTANTS_JSON.contains("\"F2924\"")
+        ? SHARED_CONSTANTS_JSON.substring(SHARED_CONSTANTS_JSON.indexOf("\"F2924\"")) : "";
+    private static final String F3001_SECTION = SHARED_CONSTANTS_JSON.contains("\"F3001\"")
+        ? SHARED_CONSTANTS_JSON.substring(SHARED_CONSTANTS_JSON.indexOf("\"F3001\"")) : "";
+
+    public static final double ASTM_F2924_MIN_YS = loadConstant(F2924_SECTION, "minYsMpa", 825.0);
+    public static final double ASTM_F2924_MIN_UTS = loadConstant(F2924_SECTION, "minUtsMpa", 895.0);
+    public static final double ASTM_F2924_MIN_ELONG = loadConstant(F2924_SECTION, "minElongationPct", 10.0);
+
+    public static final double ASTM_F3001_MIN_YS = loadConstant(F3001_SECTION, "minYsMpa", 795.0);
+    public static final double ASTM_F3001_MIN_UTS = loadConstant(F3001_SECTION, "minUtsMpa", 860.0);
+    public static final double ASTM_F3001_MIN_ELONG = loadConstant(F3001_SECTION, "minElongationPct", 10.0);
 
     public static class PredictionOutput {
         public double predictedYieldStrengthMpa;

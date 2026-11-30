@@ -1,6 +1,12 @@
 package com.nit.am.physics;
 
 import com.nit.am.model.AmRecord;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Analytical Thermal Physics, Solidification Kinetics & Defect Boundary Engine for Ti-6Al-4V AM.
@@ -14,16 +20,36 @@ import com.nit.am.model.AmRecord;
  */
 public class ThermalPhysicsEngine {
 
-    // Canonical Ti-6Al-4V thermophysical baseline constants (aligned with Node/TS/Dashboard)
-    public static final double DENSITY = 4430.0;                  // kg/m^3
-    public static final double SPECIFIC_HEAT = 670.0;             // J/(kg*K)
-    public static final double THERMAL_CONDUCTIVITY = 21.9;        // W/(m*K)
-    public static final double SOLIDUS_TEMP_K = 1877.15;          // K (1604.0 °C)
-    public static final double MELTING_TEMP_K = 1933.15;          // K (1660.0 °C liquidus)
-    public static final double BOILING_TEMP_K = 3560.15;          // K (3287.0 °C)
-    public static final double ROOM_TEMP_K = 298.15;              // K (25.0 °C)
-    public static final double LATENT_HEAT_FUSION = 286000.0;     // J/kg (286 kJ/kg)
-    public static final double DEFAULT_ABSORPTIVITY = 0.42;       // Canonical LPBF conduction absorptivity
+    private static double loadConstant(String json, String key, double fallback) {
+        if (json == null || json.isEmpty()) return fallback;
+        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)").matcher(json);
+        return m.find() ? Double.parseDouble(m.group(1)) : fallback;
+    }
+
+    private static final String SHARED_CONSTANTS_JSON;
+    static {
+        String loaded = "";
+        try {
+            Path cfgPath = Paths.get("config", "ti64_constants.json");
+            if (Files.exists(cfgPath)) {
+                loaded = Files.readString(cfgPath, StandardCharsets.UTF_8);
+            }
+        } catch (Exception ignored) {
+            // Fall back to defaults when config/ is absent on classpath
+        }
+        SHARED_CONSTANTS_JSON = loaded;
+    }
+
+    // Canonical Ti-6Al-4V thermophysical baseline constants (loaded from config/ti64_constants.json)
+    public static final double DENSITY = loadConstant(SHARED_CONSTANTS_JSON, "densityKgM3", 4430.0);
+    public static final double SPECIFIC_HEAT = loadConstant(SHARED_CONSTANTS_JSON, "specificHeatCapacityJKgK", 670.0);
+    public static final double THERMAL_CONDUCTIVITY = loadConstant(SHARED_CONSTANTS_JSON, "thermalConductivityWMK", 21.9);
+    public static final double SOLIDUS_TEMP_K = loadConstant(SHARED_CONSTANTS_JSON, "solidusTemperatureK", 1877.15);
+    public static final double MELTING_TEMP_K = loadConstant(SHARED_CONSTANTS_JSON, "liquidusTemperatureK", 1933.15);
+    public static final double BOILING_TEMP_K = loadConstant(SHARED_CONSTANTS_JSON, "boilingTemperatureK", 3560.15);
+    public static final double ROOM_TEMP_K = loadConstant(SHARED_CONSTANTS_JSON, "roomTemperatureK", 298.15);
+    public static final double LATENT_HEAT_FUSION = loadConstant(SHARED_CONSTANTS_JSON, "latentHeatOfFusionJKg", 286000.0);
+    public static final double DEFAULT_ABSORPTIVITY = loadConstant(SHARED_CONSTANTS_JSON, "effectiveLaserAbsorptivityConduction", 0.42);
 
     // Derived thermal diffusivity D = k / (rho * Cp) (~7.38e-6 m^2/s)
     public static final double THERMAL_DIFFUSIVITY = THERMAL_CONDUCTIVITY / (DENSITY * SPECIFIC_HEAT);

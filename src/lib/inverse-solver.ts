@@ -4,6 +4,7 @@
  * using the calibrated Ti-6Al-4V Rosenthal thermal, Hall-Petch, ASTM stress, and 6x6 OOD engines.
  */
 
+import ti64Constants from '../../config/ti64_constants.json';
 import { evaluateOodRisk } from './ood-detector';
 import { evaluateTi64Pinn, computePinnProcessGradients } from './ti64-pinn';
 import {
@@ -94,12 +95,12 @@ export function evaluateForwardTi64Candidate(params: {
   const isDed = processId === 'ded-laser';
   const processDisplayName = isWaam ? 'WAAM' : (isDed ? 'L-DED' : 'LPBF');
 
-  const density = 4430;
-  const specificHeat = 670;
-  const k = 21.9;
+  const density = ti64Constants.densityKgM3;
+  const specificHeat = ti64Constants.specificHeatCapacityJKgK;
+  const k = ti64Constants.thermalConductivityWMK;
   const thermalDiffusivity = k / (density * specificHeat);
-  const liquidusC = 1660;
-  const eta = isWaam ? 0.78 : (isDed ? 0.38 : 0.42);
+  const liquidusC = ti64Constants.liquidusTemperatureC;
+  const eta = isWaam ? 0.78 : (isDed ? 0.38 : ti64Constants.effectiveLaserAbsorptivityConduction);
   const deltaT = Math.max(50, liquidusC - T0);
 
   const ved = (P * 1e6) / Math.max(1, v * h * t);
@@ -219,9 +220,10 @@ export function evaluateForwardTi64Candidate(params: {
       ? (heatInputJmm < 75 ? 'Lack of Fusion' : (heatInputJmm > 240 ? 'Over-Dilution' : 'Conduction-Dilution'))
       : (lofIndex > 1.05 ? 'Lack of Fusion' : (keyholeRatio > 1.05 ? 'Keyhole' : 'Conduction Mode')));
 
-  const astmCompliant = yieldStrengthMpa >= (alloyId === 'ti64_eli' ? 795 : 825)
-    && utsMpa >= (alloyId === 'ti64_eli' ? 860 : 895)
-    && elongationPct >= 10.0
+  const astmMin = alloyId === 'ti64_eli' ? ti64Constants.astmMinimums.F3001 : ti64Constants.astmMinimums.F2924;
+  const astmCompliant = yieldStrengthMpa >= astmMin.minYsMpa
+    && utsMpa >= astmMin.minUtsMpa
+    && elongationPct >= astmMin.minElongationPct
     && densityPct >= (alloyId === 'ti64_eli' ? 99.7 : 99.5)
     && residualStressMpa <= (alloyId === 'ti64_eli' ? 50 : 60)
     && met.oxygen.activeAlloyOxygenPass;

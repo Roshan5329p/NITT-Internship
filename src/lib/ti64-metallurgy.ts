@@ -14,6 +14,8 @@
  *      - Yield strength sigma_y = sigma_0(O2) + k_HP * lambda_alpha^(-1/2)
  */
 
+import ti64Constants from '../../config/ti64_constants.json';
+
 export type Ti64AlloyGrade = 'ti64_gr5' | 'ti64_eli';
 export type BuildOrientationDeg = 0 | 45 | 90;
 export type ScanRotationDeg = 67 | 90;
@@ -170,7 +172,7 @@ export function computeOxygenAndReuseEffects(params: {
   // Solid-solution strengthening: ~ +70 MPa per +0.05 wt% O above virgin ELI reference (0.11 wt%)
   const deltaO2 = effectiveOxygenWtPct - 0.11;
   const solidSolutionDeltaYsMpa = Number(((deltaO2 / 0.05) * 70.0).toFixed(1));
-  const sigma0Mpa = Number((710.0 + solidSolutionDeltaYsMpa).toFixed(1));
+  const sigma0Mpa = Number((ti64Constants.hallPetch.sigma0Mpa + solidSolutionDeltaYsMpa).toFixed(1));
 
   // Ductility & fracture toughness embrittlement above ~0.12 wt% O
   const excessAboveBase = Math.max(0, effectiveOxygenWtPct - 0.12);
@@ -182,8 +184,8 @@ export function computeOxygenAndReuseEffects(params: {
     Math.max(0.55, Math.min(1.10, 1.0 - 2.8 * excessAboveBase + 1.2 * belowBase)).toFixed(4)
   );
 
-  const astmF3001LimitWtPct = 0.13;
-  const astmF2924LimitWtPct = 0.20;
+  const astmF3001LimitWtPct = ti64Constants.astmMinimums.F3001.maxOxygenWtPct;
+  const astmF2924LimitWtPct = ti64Constants.astmMinimums.F2924.maxOxygenWtPct;
   const astmF3001OxygenPass = effectiveOxygenWtPct < astmF3001LimitWtPct;
   const astmF2924OxygenPass = effectiveOxygenWtPct <= astmF2924LimitWtPct;
   const activeAlloyOxygenPass =

@@ -4,6 +4,8 @@
  * processing regime thresholds, and condition-dependent metallurgical lookup tables.
  */
 
+import ti64Constants from '../../config/ti64_constants.json';
+
 // 1. Application Version & Environment Metadata
 export const APP_METADATA = {
   name: "NIT Titanium AM Platform",
@@ -31,19 +33,19 @@ export const LITERATURE_META = LITERATURE_DATASET_META;
 
 // 3. Thermophysical Baseline Constants (Ti-6Al-4V Grade 5 & Grade 23 ELI)
 export const THERMOPHYSICAL_BASELINE = {
-  densityKgM3: 4430.0,
-  solidusTemperatureC: 1604.0,
-  solidusTemperatureK: 1877.15,
-  liquidusTemperatureC: 1660.0,
-  liquidusTemperatureK: 1933.15,
-  betaTransusGrade5C: 995.0,
-  betaTransusGrade23C: 975.0,
-  specificHeatCapacityJKgK: 670.0,  // solid-liquid average
-  thermalConductivityWMK: 21.9,    // near solidus
-  thermalDiffusivityM2S: 7.38e-6,   // alpha = k / (rho * cp)
-  latentHeatOfFusionJKg: 286000.0,
-  effectiveLaserAbsorptivityConduction: 0.42,
-  absorptivityRange: [0.35, 0.48] as [number, number]
+  densityKgM3: ti64Constants.densityKgM3,
+  solidusTemperatureC: ti64Constants.solidusTemperatureC,
+  solidusTemperatureK: ti64Constants.solidusTemperatureK,
+  liquidusTemperatureC: ti64Constants.liquidusTemperatureC,
+  liquidusTemperatureK: ti64Constants.liquidusTemperatureK,
+  betaTransusGrade5C: ti64Constants.betaTransusGrade5C,
+  betaTransusGrade23C: ti64Constants.betaTransusGrade23C,
+  specificHeatCapacityJKgK: ti64Constants.specificHeatCapacityJKgK,  // solid-liquid average
+  thermalConductivityWMK: ti64Constants.thermalConductivityWMK,    // near solidus
+  thermalDiffusivityM2S: ti64Constants.thermalDiffusivityM2S,   // alpha = k / (rho * cp)
+  latentHeatOfFusionJKg: ti64Constants.latentHeatOfFusionJKg,
+  effectiveLaserAbsorptivityConduction: ti64Constants.effectiveLaserAbsorptivityConduction,
+  absorptivityRange: ti64Constants.absorptivityRange as [number, number]
 } as const;
 
 // 4. Volumetric Energy Density (VED) Processing Windows for LPBF

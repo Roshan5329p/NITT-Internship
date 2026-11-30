@@ -5,6 +5,7 @@
  * live PDE & Hall-Petch physical consistency residuals for Ti-6Al-4V (Grade 5 & ELI).
  */
 
+import ti64Constants from '../../config/ti64_constants.json';
 import { TI64_PINN_WEIGHTS, type PinnSubNetworkBundle } from './pinn-weights';
 import {
   normalizePostProcessing,
@@ -241,17 +242,18 @@ export function evaluateTi64Pinn(input: Ti64PinnInput): Ti64PinnPrediction {
   const predictedHv = Math.round(clampFinite(mOut[4] * 400, 260, 460, 345));
 
   // Analytical Hall-Petch consistency check at predicted (lambda_alpha, YS)
-  const sigma0 = 710 + ((o2 - 0.11) / 0.05) * 70;
+  const sigma0 = ti64Constants.hallPetch.sigma0Mpa + ((o2 - 0.11) / 0.05) * 70;
   const hipAtt = post === 'HIP' ? 0.28 : (post === 'Annealed' ? 0.55 : (post === 'Stress-relieved' ? 0.85 : 1.0));
   const anisoYs = 1.0 - 0.035 * (1.0 - oriCos) * 0.78 * hipAtt;
   const expectedHpYs = (sigma0 + 220.0 / Math.sqrt(Math.max(0.25, alphaLathWidthUm)) + 68.0 * isSta) * anisoYs;
   const hallPetchResidualMpa = Number(Math.abs(yieldStrengthMpa - expectedHpYs).toFixed(1));
 
   // Enthalpy-conduction PDE discrepancy vs analytical T-dependent Rosenthal-Coen scale
-  const tEff = 0.5 * (T0 + 1660);
+  const liqC = ti64Constants.liquidusTemperatureC;
+  const tEff = 0.5 * (T0 + liqC);
   const kEff = 13.5 + 0.011 * Math.max(25, Math.min(1800, tEff));
-  const eta = isWaam ? 0.78 : (isDed ? 0.38 : 0.42);
-  const wScale = Math.sqrt((8 * P * eta) / Math.max(1e-6, Math.PI * Math.E * 4430 * 670 * Math.max(50, 1660 - T0) * Math.max(1e-3, v / 1000))) * 1e6;
+  const eta = isWaam ? 0.78 : (isDed ? 0.38 : ti64Constants.effectiveLaserAbsorptivityConduction);
+  const wScale = Math.sqrt((8 * P * eta) / Math.max(1e-6, Math.PI * Math.E * ti64Constants.densityKgM3 * ti64Constants.specificHeatCapacityJKgK * Math.max(50, liqC - T0) * Math.max(1e-3, v / 1000))) * 1e6;
   const widthRef = isWaam || isDed ? Math.max(db * 0.85, 0.75 * wScale + 0.4 * db) : Math.max(db * 0.55, wScale * 0.85);
   const thermalEnthalpyResidualPct = Number(
     clampFinite((Math.abs(widthUm - widthRef) / Math.max(30, widthRef)) * 100 * (kEff / 22.6), 0.1, 25.0, 2.5).toFixed(2)

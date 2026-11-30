@@ -1,0 +1,36 @@
+{
+  "material": "Ti-6Al-4V",
+  "densityKgM3": 4430.0,
+  "specificHeatCapacityJKgK": 670.0,
+  "thermalConductivityWMK": 21.9,
+  "thermalDiffusivityM2S": 7.38e-6,
+  "solidusTemperatureC": 1604.0,
+  "solidusTemperatureK": 1877.15,
+  "liquidusTemperatureC": 1660.0,
+  "liquidusTemperatureK": 1933.15,
+  "boilingTemperatureK": 3560.15,
+  "roomTemperatureK": 298.15,
+  "latentHeatOfFusionJKg": 286000.0,
+  "effectiveLaserAbsorptivityConduction": 0.42,
+  "absorptivityRange": [0.35, 0.48],
+  "betaTransusGrade5C": 995.0,
+  "betaTransusGrade23C": 975.0,
+  "hallPetch": {
+    "sigma0Mpa": 710.0,
+    "slopeMpaM05": 0.32
+  },
+  "astmMinimums": {
+    "F2924": {
+      "minYsMpa": 825.0,
+      "minUtsMpa": 895.0,
+      "minElongationPct": 10.0,
+      "maxOxygenWtPct": 0.20
+    },
+    "F3001": {
+      "minYsMpa": 795.0,
+      "minUtsMpa": 860.0,
+      "minElongationPct": 10.0,
+      "maxOxygenWtPct": 0.13
+    }
+  }
+}
