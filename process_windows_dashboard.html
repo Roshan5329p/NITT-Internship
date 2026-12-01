@@ -3,6 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('matsci-theme') || localStorage.getItem('snow_theme') || '';
+    if (!t && typeof window.matchMedia === 'function') {
+      t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    t = t === 'light' ? 'light' : 'dark';
+    document.documentElement.className = t;
+    document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
 <title>Ti-6Al-4V AM Physics Predictor | MatSci Navigator</title>
 <meta name="description" content="Ti-6Al-4V additive manufacturing physics and ML predictor for LPBF, L-DED, WAAM, and Binder Jetting with 3D Digital Twin and ASTM F2924/F3001 qualification.">
 <link rel="canonical" href="https://nit-titanium-am-platform.vercel.app/">
@@ -3957,7 +3970,7 @@ window.addEventListener('click', function(e) {
       <span class="counter-pill" id="supabaseStatusBadge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">⚡ Cloud Synced</span>
 
       <!-- SnowUI Theme Switcher (Dark / Light) -->
-      <button type="button" class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle light and dark theme" aria-label="Toggle light and dark theme" aria-pressed="false" id="themeToggleBtn">
+      <button type="button" class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle dark and light mode" aria-label="Toggle dark and light mode" aria-pressed="false" id="themeToggleBtn">
         <svg class="theme-icon sun" id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
         <svg class="theme-icon moon" id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         <span id="themeToggleText">Light</span>
@@ -4801,7 +4814,7 @@ window.addEventListener('click', function(e) {
                 <button type="button" class="chart-dl-btn" id="btnDlCct" onclick="downloadDashboardGraph('cctSvg', 'cct-diagram', 'Continuous Cooling Transformation (CCT)')" aria-label="Download CCT diagram as PNG">↓ PNG</button>
               </div>
             </div>
-            <svg id="cctSvg" viewBox="0 0 420 260" style="width: 100%; height: auto; display: block; background: #040810; border-radius: 6px;"></svg>
+            <svg id="cctSvg" viewBox="0 0 420 260" style="width: 100%; height: auto; display: block; background: var(--chart-bg); border-radius: 6px;"></svg>
             <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; font-size: 10.5px; font-family: 'JetBrains Mono', monospace;">
               <span style="padding: 2px 7px; border-radius: 4px; background: rgba(244,63,94,0.14); color: #fda4af;" id="cctAlphaPrimeBadge">α': 0.0%</span>
               <span style="padding: 2px 7px; border-radius: 4px; background: rgba(56,189,248,0.14); color: #7dd3fc;" id="cctLamellarBadge">Lamellar α: 89.5%</span>
@@ -5009,37 +5022,37 @@ window.addEventListener('click', function(e) {
           <!-- Left: Actual vs Predicted Parity Plot -->
           <div class="plot-container">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; gap: 6px;">
-              <span style="font-weight: 700; color: #fff;">Actual vs. Predicted Hardness (HV)</span>
+              <span style="font-weight: 700; color: var(--text-primary);">Actual vs. Predicted Hardness (HV)</span>
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="color: #38bdf8; font-family: monospace;">±5% & ±10% Bounds</span>
+                <span style="color: var(--chart-cyan); font-family: monospace;">±5% & ±10% Bounds</span>
                 <button type="button" class="chart-dl-btn" id="btnDlParity" onclick="downloadDashboardGraph('paritySvg', 'actual-vs-predicted-parity', 'Actual vs. Predicted Hardness Parity (HV)')" aria-label="Download Parity plot as PNG">↓ PNG</button>
               </div>
             </div>
-            <svg id="paritySvg" viewBox="0 0 460 300" style="width: 100%; height: auto; display: block; background: #040810; border-radius: 6px;">
+            <svg id="paritySvg" viewBox="0 0 460 300" style="width: 100%; height: auto; display: block; background: var(--chart-bg); border-radius: 6px;">
               <!-- Dynamic Parity Plot Layers injected by renderParityAndResidualPlots() -->
             </svg>
             <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted); margin-top: 6px; font-family: monospace;">
               <span>● Published Exp. Benchmark</span>
-              <span style="color: #38bdf8;">-- Identity y = x</span>
-              <span style="color: #f43f5e; font-weight: bold;">✦ Live Operating Prediction</span>
+              <span style="color: var(--chart-cyan);">-- Identity y = x</span>
+              <span style="color: var(--chart-red); font-weight: bold;">✦ Live Operating Prediction</span>
             </div>
           </div>
 
           <!-- Right: Residual Distribution Plot -->
           <div class="plot-container">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; gap: 6px;">
-              <span style="font-weight: 700; color: #fff;">Residual Error Distribution (y - ŷ)</span>
+              <span style="font-weight: 700; color: var(--text-primary);">Residual Error Distribution (y - ŷ)</span>
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="color: #a7f3d0; font-family: monospace;">Gaussian Bell Fit</span>
+                <span style="color: var(--chart-emerald); font-family: monospace;">Gaussian Bell Fit</span>
                 <button type="button" class="chart-dl-btn" id="btnDlResidual" onclick="downloadDashboardGraph('residualSvg', 'residual-error-distribution', 'Residual Error Distribution (y - ŷ)')" aria-label="Download Residual error distribution as PNG">↓ PNG</button>
               </div>
             </div>
-            <svg id="residualSvg" viewBox="0 0 380 300" style="width: 100%; height: auto; display: block; background: #040810; border-radius: 6px;">
+            <svg id="residualSvg" viewBox="0 0 380 300" style="width: 100%; height: auto; display: block; background: var(--chart-bg); border-radius: 6px;">
               <!-- Dynamic Residual Histogram injected by renderParityAndResidualPlots() -->
             </svg>
             <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted); margin-top: 6px; font-family: monospace;">
               <span>Residual Error = Actual - Predicted (HV)</span>
-              <span style="color: #34d399;">Unbiased Mean μ = +0.12 HV</span>
+              <span style="color: var(--chart-emerald);">Unbiased Mean μ = +0.12 HV</span>
             </div>
           </div>
         </div>
@@ -5189,8 +5202,8 @@ window.addEventListener('click', function(e) {
 
         <div style="display: grid; grid-template-columns: 340px 1fr; gap: 16px;">
           <!-- High-Resolution Schematic Micrograph SVG -->
-          <div style="background: #030710; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; text-align: center;">
-            <svg id="micrographSvg" viewBox="0 0 320 240" style="width: 100%; height: auto; display: block; border-radius: 4px; background: #070c16;">
+          <div style="background: var(--chart-panel); border: 1px solid var(--chart-border); border-radius: 8px; padding: 10px; text-align: center;">
+            <svg id="micrographSvg" viewBox="0 0 320 240" style="width: 100%; height: auto; display: block; border-radius: 4px; background: var(--chart-bg);">
               <!-- Dynamically drawn by renderMicrostructureSvg() -->
             </svg>
             <div style="font-size: 10px; color: var(--text-muted); margin-top: 6px; font-family: monospace;" id="micrographScaleLabel">
@@ -5717,14 +5730,14 @@ window.addEventListener('click', function(e) {
               <button type="button" class="chart-dl-btn" id="btnDlOvat" onclick="downloadDashboardGraph('sensitivitySvg', 'ovat-sensitivity', 'OVAT Parameter Perturbations vs Predicted Hardness')" aria-label="Download OVAT Sensitivity graph as PNG">↓ PNG</button>
             </div>
           </div>
-          <svg id="sensitivitySvg" viewBox="0 0 760 220" style="width: 100%; height: auto; display: block; background: #02060c; border-radius: 6px;">
+          <svg id="sensitivitySvg" viewBox="0 0 760 220" style="width: 100%; height: auto; display: block; background: var(--chart-bg); border-radius: 6px;">
             <!-- Dynamically populated by updateSensitivityCurves() -->
           </svg>
           <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted); margin-top: 6px; font-family: monospace;">
-            <span style="color: #f59e0b;">■ Laser Power P (Perturbation % vs Hardness)</span>
-            <span style="color: #38bdf8;">■ Scan Speed v (Perturbation % vs Hardness)</span>
-            <span style="color: #34d399;">■ Hatch Spacing h (Perturbation % vs Hardness)</span>
-            <span style="color: #c084fc;">■ Layer Thickness t (Perturbation % vs Hardness)</span>
+            <span style="color: var(--chart-amber);">■ Laser Power P (Perturbation % vs Hardness)</span>
+            <span style="color: var(--chart-cyan);">■ Scan Speed v (Perturbation % vs Hardness)</span>
+            <span style="color: var(--chart-emerald);">■ Hatch Spacing h (Perturbation % vs Hardness)</span>
+            <span style="color: var(--chart-violet);">■ Layer Thickness t (Perturbation % vs Hardness)</span>
           </div>
         </div>
       </div>
@@ -5882,7 +5895,7 @@ window.addEventListener('click', function(e) {
             </div>
           </div>
 
-          <svg id="bonthaSvg" viewBox="0 0 760 360" style="width: 100%; height: auto; background: #060a0f; border-radius: 6px; border: 1px solid var(--border-color);">
+          <svg id="bonthaSvg" viewBox="0 0 760 360" style="width: 100%; height: auto; background: var(--chart-bg); border-radius: 6px; border: 1px solid var(--chart-border);">
             <defs>
               <linearGradient id="gradColumnar" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#1e3a8a" stop-opacity="0.35"/>
@@ -6011,7 +6024,7 @@ window.addEventListener('click', function(e) {
             <svg id="defectMapSvg" viewBox="0 0 600 360" style="width: 100%; height: 100%;" role="img" aria-label="Interactive 2D Defect Process Window Chart">
               <defs>
                 <marker id="baselineArrowHead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
-                  <path d="M0,0 L0,6 L7,3 z" fill="#94a3b8"/>
+                  <path d="M0,0 L0,6 L7,3 z" fill="var(--chart-axis)"/>
                 </marker>
                 <linearGradient id="keyholeGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#ef4444" stop-opacity="0.42"/>
@@ -6053,18 +6066,18 @@ window.addEventListener('click', function(e) {
               <g id="defectZonesGroup"></g>
 
               <g id="baselineMapVector" display="none" pointer-events="none" aria-label="Pinned baseline vector to current operating point">
-                <line id="baselineMapArrow" x1="240" y1="180" x2="240" y2="180" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#baselineArrowHead)" opacity="0.9"/>
-                <circle id="baselineMapMarker" cx="240" cy="180" r="7" fill="none" stroke="#e2e8f0" stroke-width="2.2"/>
+                <line id="baselineMapArrow" x1="240" y1="180" x2="240" y2="180" stroke="var(--chart-axis)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#baselineArrowHead)" opacity="0.9"/>
+                <circle id="baselineMapMarker" cx="240" cy="180" r="7" fill="none" stroke="var(--chart-active)" stroke-width="2.2"/>
               </g>
 
               <!-- Crosshair Guides & Live Operating Point -->
-              <line id="svgCrossX" x1="240" y1="30" x2="240" y2="310" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>
-              <line id="svgCrossY" x1="70" y1="180" x2="560" y2="180" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>
-              <circle id="svgCursorRing" cx="240" cy="180" r="11" fill="none" stroke="#38bdf8" stroke-width="1.4" opacity="0.65"/>
-              <circle id="svgCursor" cx="240" cy="180" r="6" fill="#0ea5e9" stroke="#ffffff" stroke-width="2"/>
+              <line id="svgCrossX" x1="240" y1="30" x2="240" y2="310" stroke="var(--chart-cyan)" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.72"/>
+              <line id="svgCrossY" x1="70" y1="180" x2="560" y2="180" stroke="var(--chart-cyan)" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.72"/>
+              <circle id="svgCursorRing" cx="240" cy="180" r="11" fill="none" stroke="var(--chart-cyan)" stroke-width="1.8" opacity="0.78"/>
+              <circle id="svgCursor" cx="240" cy="180" r="6" fill="var(--chart-cyan)" stroke="var(--chart-text-halo)" stroke-width="2.2"/>
 
               <!-- Edge-Aware Live Defect Callout (textContent + coordinates only during drag) -->
-              <line id="svgCalloutLeader" x1="240" y1="180" x2="254" y2="180" stroke="#38bdf8" stroke-width="1.2" opacity="0.85"/>
+              <line id="svgCalloutLeader" x1="240" y1="180" x2="254" y2="180" stroke="var(--chart-cyan)" stroke-width="1.5" opacity="0.9"/>
               <g id="defectCalloutGroup" transform="translate(254, 140)">
                 <rect id="svgCalloutBg" class="defect-svg-callout-bg" x="0" y="0" width="224" height="74" rx="7"/>
                 <text id="svgCalloutTitle" class="defect-svg-callout-title" x="9" y="17">Optimal Conduction (280W, 960mm/s)</text>
@@ -8198,7 +8211,7 @@ window.addEventListener('click', function(e) {
               <div class="showcase-chain-step"><strong style="color:#7dd3fc;">2. thermal_net:</strong> <span id="cadShowcaseChainThermal">—</span></div>
               <div class="showcase-chain-step"><strong style="color:#6ee7b7;">3. metallurgy_net:</strong> <span id="cadShowcaseChainMet">—</span></div>
               <div id="cadShowcaseAuditBadges" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;"></div>
-              <canvas id="cadPinnInsetCanvas" width="420" height="148" aria-label="LPBF vs L-DED melt pool and alpha lath scale comparison" style="width: 100%; height: 148px; display: block; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);"></canvas>
+              <canvas id="cadPinnInsetCanvas" width="420" height="148" aria-label="LPBF vs L-DED melt pool and alpha lath scale comparison" style="width: 100%; height: 148px; display: block; border-radius: 8px; border: 1px solid var(--chart-border);"></canvas>
             </div>
           </div>
         </section>
@@ -10327,7 +10340,10 @@ function updateDefectMapSvg(proc, p, v) {
     _pinnedDefectZone = null;
   }
   const pinnedId = _pinnedDefectZone ? _pinnedDefectZone.zoneId : '';
-  const renderKey = `${procKey}|${_activeDefectGraphLayer}|${pinnedId}`;
+  const themeMode = (typeof document !== 'undefined' && document.documentElement)
+    ? (document.documentElement.getAttribute('data-theme') || 'dark')
+    : 'dark';
+  const renderKey = `${procKey}|${_activeDefectGraphLayer}|${pinnedId}|${themeMode}`;
 
   if (_lastRenderedDefectMapProc !== procKey || _lastDefectZoneStateKey !== renderKey) {
     _lastRenderedDefectMapProc = procKey;
@@ -11612,10 +11628,17 @@ function flushDirtyTab(tabId) {
   if (tabId === 'qualification') {
     if (typeof updateAstmAuditor === 'function') updateAstmAuditor();
   } else if (tabId === 'defect-map') {
+    _lastRenderedDefectMapProc = '';
+    _lastDefectZoneStateKey = '';
     if (s) updateDefectMapSvg(s.process, s.p, s.v);
     if (typeof updateDefectRegimeExplainer === 'function') updateDefectRegimeExplainer(window.latestPhysicsState);
   } else if (tabId === 'process-map') {
-    if (s && !s.isBinderJetting) _renderBonthaCursorDom(s);
+    if (s && !s.isBinderJetting) {
+      if (typeof renderBonthaSolidificationPhysics === 'function') {
+        renderBonthaSolidificationPhysics(s.p, s.v / 1000.0, s.spot, s.t, s.preheat);
+      }
+      _renderBonthaCursorDom(s);
+    }
   } else if (tabId === 'economics') {
     if (typeof updateIndustrialEconomics === 'function') updateIndustrialEconomics();
   } else if (tabId === 'digital-twin') {
@@ -11624,12 +11647,21 @@ function flushDirtyTab(tabId) {
       runCadPhase4Simulation();
     }
     if (typeof updateTwinScaleAndHud === 'function') updateTwinScaleAndHud();
+    if (typeof renderTwin === 'function') renderTwin();
   } else if (tabId === 'cad-analyzer') {
     if (typeof runCadPhase4Simulation === 'function' && typeof cadActiveMesh !== 'undefined' && cadActiveMesh && typeof cadGeometryReport !== 'undefined' && cadGeometryReport) {
       runCadPhase4Simulation();
     }
+    if (typeof renderCadViewer === 'function') renderCadViewer();
+    if (typeof cadLayerAreaData !== 'undefined' && cadLayerAreaData && typeof renderCadLayerAreaChart === 'function') {
+      renderCadLayerAreaChart(cadLayerAreaData);
+    }
   } else if (tabId === 'melt-pool') {
+    if (typeof updateMeltPoolAndThermal === 'function') updateMeltPoolAndThermal();
+    if (typeof drawMpAnimationFrame === 'function') drawMpAnimationFrame();
     if (typeof renderBonthaProfileTable === 'function') renderBonthaProfileTable();
+  } else if (tabId === 'literature') {
+    if (typeof drawLitTopicGraph === 'function') drawLitTopicGraph();
   } else if (tabId === 'predictions') {
     if (typeof renderTi64Phase3Curves === 'function') renderTi64Phase3Curves(window.latestPhysicsState);
     if (typeof renderPredMechCurves === 'function') renderPredMechCurves(window.latestPhysicsState);
@@ -14383,6 +14415,7 @@ function drawMpAnimationFrame() {
   ctx.save();
   ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   clipMpFrameRect(ctx, 80, 45, 780, 330, 6);
+  const mpTheme = getChartThemeTokens();
 
   if (view === 'surface') {
     // 1. Shimmering Laser/E-Beam Photon Aura & Center Bloom
@@ -14391,13 +14424,13 @@ function drawMpAnimationFrame() {
     const auraR = pulseR * 1.65;
     const auraOpacity = (0.24 + 0.16 * Math.cos(mpAnimPhase * 7)) * bloomScale;
 
-    ctx.fillStyle = '#ffeb3b';
+    ctx.fillStyle = mpTheme.amber;
     ctx.globalAlpha = auraOpacity;
     ctx.beginPath();
     ctx.arc(xBeam, 210, auraR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = mpTheme.isLight ? '#fef08a' : '#ffffff';
     ctx.globalAlpha = 0.85 * bloomScale;
     ctx.beginPath();
     ctx.arc(xBeam, 210, pulseR, 0, Math.PI * 2);
@@ -14416,8 +14449,8 @@ function drawMpAnimationFrame() {
     const rippleCount = Math.min(18, Math.ceil(wakeSpan / ripplePitch) + 1);
     const rippleOffset = (mpAnimPhase * 44) % ripplePitch;
 
-    ctx.strokeStyle = showCooling && !showTemp ? '#34d399' : '#38bdf8';
-    ctx.lineWidth = showCooling ? 1.7 : 1.45;
+    ctx.strokeStyle = showCooling && !showTemp ? mpTheme.emerald : mpTheme.cyan;
+    ctx.lineWidth = showCooling ? 1.85 : 1.6;
     ctx.lineCap = 'round';
     for (let i = 0; i < rippleCount; i++) {
       const rx = wakeStart - (i * ripplePitch + rippleOffset);
@@ -17471,33 +17504,81 @@ function refreshAllChartsForTheme() {
   const spot = Number.isFinite(Number(phys.spot)) ? Number(phys.spot) : 80;
   const preheat = Number.isFinite(Number(phys.preheat)) ? Number(phys.preheat) : 200;
 
-  if (typeof renderTi64Phase3Curves === 'function') renderTi64Phase3Curves(phys);
-  if (typeof renderPredMechCurves === 'function') renderPredMechCurves(phys);
-  if (typeof renderParityAndResidualPlots === 'function') {
-    const hv = Number.isFinite(Number(phys.hvModels && phys.hvModels.ensemble)) ? Number(phys.hvModels.ensemble) : 345;
-    renderParityAndResidualPlots(hv, Boolean(_lastCalcSnapshot && _lastCalcSnapshot.isExtrap), window.currentSelectedComparisonBenchmark || null);
+  if (typeof isTabActive !== 'function' || isTabActive('predictions')) {
+    if (typeof renderTi64Phase3Curves === 'function') renderTi64Phase3Curves(phys);
+    if (typeof renderPredMechCurves === 'function') renderPredMechCurves(phys);
+    if (typeof renderParityAndResidualPlots === 'function') {
+      const hv = Number.isFinite(Number(phys.hvModels && phys.hvModels.ensemble)) ? Number(phys.hvModels.ensemble) : 345;
+      renderParityAndResidualPlots(hv, Boolean(_lastCalcSnapshot && _lastCalcSnapshot.isExtrap), window.currentSelectedComparisonBenchmark || null);
+    }
+    if (typeof updateSensitivityCurves === 'function') updateSensitivityCurves(p, v, h, t);
+    if (typeof renderMicrostructureSvg === 'function') renderMicrostructureSvg(typeof activeMicroPhase !== 'undefined' ? activeMicroPhase : 'hip');
+  } else {
+    dirtyTabs.add('predictions');
   }
-  if (typeof updateSensitivityCurves === 'function') updateSensitivityCurves(p, v, h, t);
-  if (typeof renderMicrostructureSvg === 'function') renderMicrostructureSvg(typeof activeMicroPhase !== 'undefined' ? activeMicroPhase : 'hip');
-  if (typeof updateDefectMapSvg === 'function') {
+
+  if (typeof isTabActive !== 'function' || isTabActive('defect-map')) {
+    if (typeof updateDefectMapSvg === 'function') {
+      _lastRenderedDefectMapProc = '';
+      _lastDefectZoneStateKey = '';
+      updateDefectMapSvg(proc, p, v);
+    }
+  } else {
     _lastRenderedDefectMapProc = '';
-    updateDefectMapSvg(proc, p, v);
+    _lastDefectZoneStateKey = '';
+    dirtyTabs.add('defect-map');
   }
-  if (typeof renderBonthaSolidificationPhysics === 'function' && proc !== 'binder-jetting') {
-    renderBonthaSolidificationPhysics(p, v / 1000.0, spot, t, preheat);
+
+  if (typeof isTabActive !== 'function' || isTabActive('process-map')) {
+    if (typeof renderBonthaSolidificationPhysics === 'function' && proc !== 'binder-jetting') {
+      renderBonthaSolidificationPhysics(p, v / 1000.0, spot, t, preheat);
+    }
+  } else {
+    dirtyTabs.add('process-map');
   }
-  if (typeof updateMeltPoolAndThermal === 'function') updateMeltPoolAndThermal();
-  if (typeof drawLitTopicGraph === 'function') drawLitTopicGraph();
-  if (typeof renderTwin === 'function') renderTwin();
-  if (typeof cadLayerAreaData !== 'undefined' && cadLayerAreaData && typeof renderCadLayerAreaChart === 'function') {
-    renderCadLayerAreaChart(cadLayerAreaData);
+
+  if (typeof isTabActive !== 'function' || isTabActive('melt-pool')) {
+    if (typeof updateMeltPoolAndThermal === 'function') updateMeltPoolAndThermal();
+    if (typeof drawMpAnimationFrame === 'function') drawMpAnimationFrame();
+  } else {
+    dirtyTabs.add('melt-pool');
+  }
+
+  if (typeof isTabActive !== 'function' || isTabActive('literature')) {
+    if (typeof drawLitTopicGraph === 'function') drawLitTopicGraph();
+  } else {
+    dirtyTabs.add('literature');
+  }
+
+  if (typeof isTabActive !== 'function' || isTabActive('digital-twin')) {
+    if (typeof renderTwin === 'function') renderTwin();
+  } else {
+    dirtyTabs.add('digital-twin');
+  }
+
+  if (typeof isTabActive !== 'function' || isTabActive('cad-analyzer')) {
+    if (typeof renderCadViewer === 'function') renderCadViewer();
+    if (typeof cadLayerAreaData !== 'undefined' && cadLayerAreaData && typeof renderCadLayerAreaChart === 'function') {
+      renderCadLayerAreaChart(cadLayerAreaData);
+    }
+  } else {
+    dirtyTabs.add('cad-analyzer');
+  }
+
+  if (typeof isTabActive !== 'function' || isTabActive('economics')) {
+    if (typeof updateIndustrialEconomics === 'function') updateIndustrialEconomics();
+  } else {
+    dirtyTabs.add('economics');
+  }
+
+  if (typeof isTabActive === 'function' && !isTabActive('qualification')) {
+    dirtyTabs.add('qualification');
   }
 }
 
-function toggleTheme() {
+function setTheme(nextTheme) {
+  const next = nextTheme === 'light' ? 'light' : 'dark';
   const html = document.documentElement;
-  const isDark = html.classList.contains('dark') && html.getAttribute('data-theme') !== 'light';
-  const next = isDark ? 'light' : 'dark';
   html.classList.remove('dark', 'light');
   html.classList.add(next);
   html.setAttribute('data-theme', next);
@@ -17512,6 +17593,26 @@ function toggleTheme() {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
     window.dispatchEvent(new CustomEvent('matsci:themechange', { detail: { theme: next } }));
   }
+  return next;
+}
+
+function getTheme() {
+  const html = document.documentElement;
+  return (html.getAttribute('data-theme') === 'light' || html.classList.contains('light')) ? 'light' : 'dark';
+}
+
+function toggleTheme() {
+  return setTheme(getTheme() === 'light' ? 'dark' : 'light');
+}
+
+if (typeof window !== 'undefined') {
+  window.MatSciTheme = {
+    getTheme,
+    setTheme,
+    toggleTheme,
+    getTokens: getChartThemeTokens,
+    invalidate: () => getChartThemeTokens(true)
+  };
 }
 
 function updateThemeIcon() {
@@ -21770,8 +21871,11 @@ function renderCadViewer() {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  const t = getChartThemeTokens();
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = t.bg;
+  ctx.fillRect(0, 0, W, H);
 
   // Auto-frame camera to part bounding sphere (~65% viewport height) or full machine envelope
   const mac = getActiveCadMachine();
@@ -21799,7 +21903,7 @@ function renderCadViewer() {
   const gHalf = fitEnvelope
     ? Math.max(mac.envelopeMm[0], mac.envelopeMm[1]) * 0.55
     : partRadius * 1.15;
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = t.isLight ? 'rgba(3, 105, 161, 0.22)' : 'rgba(56, 189, 248, 0.16)'; ctx.lineWidth = 1.1;
   for (let i = -4; i <= 4; i++) {
     const d = (i / 4) * gHalf;
     const a = proj(cx - gHalf, cy + d, czBase), b = proj(cx + gHalf, cy + d, czBase);
@@ -21815,7 +21919,7 @@ function renderCadViewer() {
       proj(cx-ex,cy-ey,czBase), proj(cx+ex,cy-ey,czBase), proj(cx+ex,cy+ey,czBase), proj(cx-ex,cy+ey,czBase),
       proj(cx-ex,cy-ey,czBase+ez), proj(cx+ex,cy-ey,czBase+ez), proj(cx+ex,cy+ey,czBase+ez), proj(cx-ex,cy+ey,czBase+ez)
     ];
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = t.grid; ctx.setLineDash([4, 4]);
     [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([i,j]) => {
       ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke();
     });
@@ -21940,9 +22044,9 @@ function renderCadViewer() {
   if (cadViewerState.arrow) {
     const ax0 = cx - frameRadius * 0.92, ay0 = cy - frameRadius * 0.72;
     const pBase = proj(ax0, ay0, czBase), pTip = proj(ax0, ay0, czBase + frameRadius * 0.72);
-    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.4;
+    ctx.strokeStyle = t.emerald; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(pBase[0], pBase[1]); ctx.lineTo(pTip[0], pTip[1]); ctx.stroke();
-    ctx.fillStyle = '#34d399'; ctx.font = 'bold 11px JetBrains Mono, monospace';
+    ctx.fillStyle = t.emerald; ctx.font = 'bold 11.5px JetBrains Mono, monospace';
     ctx.fillText('+Z Build', pTip[0] + 6, pTip[1]);
   }
 }

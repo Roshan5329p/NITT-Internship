@@ -6,6 +6,19 @@
   <title>Physics &amp; LOPO-CV Methodology | MatSci Navigator</title>
   <meta name="description" content="Scientific methodology for MatSci Navigator Ti-6Al-4V additive manufacturing predictions: Rosenthal thermal kinetics, KU Leuven melt pool, Bontha CET, and LOPO-CV validation.">
   <link rel="canonical" href="https://nit-titanium-am-platform.vercel.app/methodology.html">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('matsci-theme') || localStorage.getItem('snow_theme') || '';
+        if (!t && typeof window.matchMedia === 'function') {
+          t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        t = t === 'light' ? 'light' : 'dark';
+        document.documentElement.className = t;
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <script defer src="js/ui-motion.js"></script>
   <style>
     :root {
@@ -155,8 +168,36 @@
       background: rgba(255, 255, 255, 0.94);
       border-color: var(--border-subtle);
     }
+    html.light .fx-aurora-fluted::after, [data-theme="light"] .fx-aurora-fluted::after {
+      background-image:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(241, 245, 249, 0.90) 100%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(15, 23, 42, 0.03) 0px,
+          rgba(15, 23, 42, 0.03) 1px,
+          rgba(255, 255, 255, 0.25) 1px,
+          rgba(255, 255, 255, 0.04) 36px
+        );
+    }
+    .theme-toggle-btn {
+      margin-left: auto;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: var(--radius-pill);
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle-btn:hover { background: rgba(56, 189, 248, 0.16); }
     h1 { color: #f8fafc; font-size: 26px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
     .sub { color: #e2e8f0; font-size: 14px; }
+    html.light h1, [data-theme="light"] h1 { color: var(--text-primary); }
+    html.light .sub, [data-theme="light"] .sub { color: var(--text-secondary); }
     h2 { font-size: 18px; font-weight: 700; color: var(--accent-link); margin: 22px 0 8px 0; }
     section { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--pad-card); margin-bottom: var(--gap-section); }
     p, li { color: var(--text-secondary); font-size: 14px; }
@@ -213,6 +254,7 @@
         <a href="/?proc=ded-laser">L-DED Preset</a>
         <a href="/?proc=waam">WAAM Preset</a>
         <a href="/?proc=binder-jetting">Binder Jetting Preset</a>
+        <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle dark and light mode" aria-pressed="false" onclick="toggleMethodologyTheme()">Light</button>
       </nav>
       <h1>Ti-6Al-4V Additive Manufacturing Physics &amp; Validation Methodology</h1>
       <p class="sub">Traceable thermal physics, Bontha solidification mapping, Leave-One-Paper-Out (LOPO-CV) calibration, and ASTM F2924 / F3001 qualification guardrails.</p>
@@ -296,5 +338,30 @@
       MatSci Navigator • NIT Tiruchirappalli Additive Manufacturing Division • Free Open-Access Engineering Tool
     </footer>
   </div>
+  <script>
+    function syncMethodologyThemeUi() {
+      var isLight = document.documentElement.getAttribute('data-theme') === 'light' || document.documentElement.classList.contains('light');
+      var btn = document.getElementById('themeToggleBtn');
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(isLight));
+        btn.textContent = isLight ? 'Dark' : 'Light';
+      }
+    }
+    function toggleMethodologyTheme() {
+      var isLight = document.documentElement.getAttribute('data-theme') === 'light' || document.documentElement.classList.contains('light');
+      var next = isLight ? 'dark' : 'light';
+      document.documentElement.className = next;
+      document.documentElement.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem('matsci-theme', next);
+        localStorage.setItem('snow_theme', next);
+      } catch (e) {}
+      syncMethodologyThemeUi();
+      if (typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('matsci:themechange', { detail: { theme: next } }));
+      }
+    }
+    window.addEventListener('DOMContentLoaded', syncMethodologyThemeUi);
+  </script>
 </body>
 </html>

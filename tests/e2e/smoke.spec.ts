@@ -181,29 +181,74 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
       const rootCs = getComputedStyle(document.documentElement);
       const axisLbl = document.querySelector('#defectXAxisLabel');
       const axisCs = axisLbl ? getComputedStyle(axisLbl) : null;
+      const cctEl = document.querySelector('#cctSvg');
+      const cctCs = cctEl ? getComputedStyle(cctEl) : null;
       return {
         saved: localStorage.getItem('matsci-theme'),
         chartBg: rootCs.getPropertyValue('--chart-bg').trim(),
+        chartText: rootCs.getPropertyValue('--chart-text').trim(),
         axisWeight: axisCs ? parseInt(axisCs.fontWeight, 10) : 0,
+        cctBg: cctCs ? cctCs.backgroundColor : '',
         events: (window as any).__themeEvents || []
       };
     });
     expect(lightStats.saved).toBe('light');
     expect(lightStats.chartBg.toLowerCase()).toBe('#ffffff');
+    expect(lightStats.chartText.toLowerCase()).toBe('#020617');
     expect(lightStats.axisWeight).toBeGreaterThanOrEqual(700);
+    expect(lightStats.cctBg).toBe('rgb(255, 255, 255)');
     expect(lightStats.events).toContain('light');
+
+    // Persist Light mode across reload & verify hidden/lazy tabs render cleanly in Light mode
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#kpi_hv');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.locator('#navBtnDigitalTwin').click();
+    await expect(page.locator('#view_digital-twin')).toHaveClass(/active/);
+    await page.locator('#navBtnProcessMap').click();
+    await expect(page.locator('#view_process-map')).toHaveClass(/active/);
+    await page.locator('#navBtnMeltPool').click();
+    await expect(page.locator('#view_melt-pool')).toHaveClass(/active/);
+    await page.locator('#navBtnActiveLearning').click();
+    await expect(page.locator('#view_active-learning')).toHaveClass(/active/);
+    await page.waitForFunction(() => typeof (window as any).ActiveLearningUi !== 'undefined');
+    await page.locator('#navBtnCadAnalyzer').click();
+    await expect(page.locator('#view_cad-analyzer')).toHaveClass(/active/);
+    await page.waitForFunction(() => typeof (window as any).PinnCadShowcase !== 'undefined');
+    await page.locator('#navBtnPredictions').click();
+    await expect(page.locator('#view_predictions')).toHaveClass(/active/);
 
     // Toggle back to Dark mode
     await page.locator('#themeToggleBtn').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'false');
-    const darkBg = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--chart-bg').trim().toLowerCase()
-    );
-    expect(darkBg).toBe('#070b14');
+    const darkStats = await page.evaluate(() => {
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        bg: cs.getPropertyValue('--chart-bg').trim().toLowerCase(),
+        text: cs.getPropertyValue('--chart-text').trim().toLowerCase()
+      };
+    });
+    expect(darkStats.bg).toBe('#070b14');
+    expect(darkStats.text).toBe('#f8fafc');
 
     const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
     expect(cspViolations).toEqual([]);
+    expect(guards.consoleErrors).toEqual([]);
+    expect(guards.pageErrors).toEqual([]);
+
+    // Verify methodology.html inherits synced theme and toggles cleanly
+    const methResp = await page.goto('/methodology.html', { waitUntil: 'domcontentloaded' });
+    expect(methResp?.headers()['content-security-policy'] || '').not.toBe('');
+    expect(await page.evaluate(() => document.querySelectorAll('title').length)).toBe(1);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.locator('#themeToggleBtn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => localStorage.getItem('matsci-theme'))).toBe('light');
+    const methCsp = await page.evaluate(() => (window as any).__cspViolations || []);
+    expect(methCsp).toEqual([]);
     expect(guards.consoleErrors).toEqual([]);
     expect(guards.pageErrors).toEqual([]);
   });

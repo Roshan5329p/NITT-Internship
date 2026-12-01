@@ -50,17 +50,30 @@
     --pad-card: 18px;
     --gap-section: 16px;
     --chart-bg: #070b14;
+    --chart-panel: #0f172a;
+    --chart-border: rgba(148, 163, 184, 0.32);
     --chart-axis: #e2e8f0;
+    --chart-tick: #cbd5e1;
     --chart-text: #f8fafc;
+    --chart-text-muted: #cbd5e1;
     --chart-secondary: #cbd5e1;
     --chart-grid: rgba(148, 163, 184, 0.28);
     --chart-text-halo: #070b14;
+    --chart-tooltip-bg: rgba(11, 18, 32, 0.96);
+    --chart-tooltip-border: rgba(148, 163, 184, 0.45);
+    --chart-tooltip-text: #f8fafc;
     --chart-cyan: #22d3ee;
     --chart-emerald: #34d399;
     --chart-amber: #fbbf24;
     --chart-red: #fb7185;
     --chart-violet: #a78bfa;
     --chart-active: #ffffff;
+    --chart-zone-optimal: #34d399;
+    --chart-zone-transition: #fbbf24;
+    --chart-zone-lof: #fb923c;
+    --chart-zone-keyhole: #fb7185;
+    --chart-zone-balling: #facc15;
+    --chart-zone-ood: #60a5fa;
     --chart-axis-width: 2.25px;
     --chart-grid-width: 1.25px;
     --chart-curve-width: 3.25px;
@@ -128,17 +141,30 @@
     --border-subtle: #64748b;
     --border-strong: #334155;
     --chart-bg: #ffffff;
+    --chart-panel: #f8fafc;
+    --chart-border: rgba(15, 23, 42, 0.24);
     --chart-axis: #0f172a;
+    --chart-tick: #1e293b;
     --chart-text: #020617;
+    --chart-text-muted: #334155;
     --chart-secondary: #334155;
     --chart-grid: rgba(15, 23, 42, 0.18);
     --chart-text-halo: #ffffff;
+    --chart-tooltip-bg: rgba(255, 255, 255, 0.98);
+    --chart-tooltip-border: rgba(15, 23, 42, 0.35);
+    --chart-tooltip-text: #020617;
     --chart-cyan: #0369a1;
     --chart-emerald: #047857;
     --chart-amber: #b45309;
     --chart-red: #be123c;
     --chart-violet: #6d28d9;
     --chart-active: #020617;
+    --chart-zone-optimal: #047857;
+    --chart-zone-transition: #b45309;
+    --chart-zone-lof: #c2410c;
+    --chart-zone-keyhole: #be123c;
+    --chart-zone-balling: #a16207;
+    --chart-zone-ood: #1d4ed8;
     --chart-axis-width: 2.25px;
     --chart-grid-width: 1.25px;
     --chart-curve-width: 3.25px;
@@ -331,6 +357,10 @@
     background: var(--bg-card-hover);
     border-color: var(--border-focus);
     transform: translateY(-1px);
+  }
+  .snow-theme-toggle:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 
   /* Navigation Tabs Bar (SnowUI Segmented Tabs) */
@@ -5232,47 +5262,47 @@
     border-color: #0284c7;
     color: #0c4a6e;
   }
-  html.light .defect-svg-stage {
-    background: #f8fafc;
-    border-color: rgba(15, 23, 42, 0.18);
+  html.light .defect-svg-stage, [data-theme="light"] .defect-svg-stage {
+    background: var(--chart-bg);
+    border-color: var(--chart-border);
   }
-  html.light .defect-gridline {
-    stroke: #cbd5e1;
+  html.light .defect-gridline, [data-theme="light"] .defect-gridline {
+    stroke: var(--chart-grid);
   }
-  html.light .defect-axis-line {
-    stroke: #334155;
+  html.light .defect-axis-line, [data-theme="light"] .defect-axis-line {
+    stroke: var(--chart-axis);
   }
-  html.light .defect-axis-label {
-    fill: #1e293b;
+  html.light .defect-axis-label, [data-theme="light"] .defect-axis-label {
+    fill: var(--chart-axis);
   }
-  html.light .defect-zone-pill-bg {
-    fill: rgba(255, 255, 255, 0.93);
-    stroke: rgba(15, 23, 42, 0.24);
+  html.light .defect-zone-pill-bg, [data-theme="light"] .defect-zone-pill-bg {
+    fill: var(--chart-tooltip-bg);
+    stroke: var(--chart-border);
   }
-  html.light .defect-zone-title {
-    fill: #0f172a !important;
+  html.light .defect-zone-title, [data-theme="light"] .defect-zone-title {
+    fill: var(--chart-text) !important;
   }
-  html.light .defect-zone-sub {
-    fill: #1e293b;
+  html.light .defect-zone-sub, [data-theme="light"] .defect-zone-sub {
+    fill: var(--chart-secondary);
   }
-  html.light .defect-zone-hip {
-    fill: #0369a1;
+  html.light .defect-zone-hip, [data-theme="light"] .defect-zone-hip {
+    fill: var(--chart-cyan);
   }
-  html.light .defect-isoline-path {
-    stroke: #475569;
+  html.light .defect-isoline-path, [data-theme="light"] .defect-isoline-path {
+    stroke: var(--chart-axis);
   }
-  html.light .defect-isoline-label {
-    fill: #334155;
+  html.light .defect-isoline-label, [data-theme="light"] .defect-isoline-label {
+    fill: var(--chart-secondary);
   }
-  html.light .defect-svg-callout-bg {
-    fill: rgba(255, 255, 255, 0.96);
-    stroke: #0369a1;
+  html.light .defect-svg-callout-bg, [data-theme="light"] .defect-svg-callout-bg {
+    fill: var(--chart-tooltip-bg);
+    stroke: var(--chart-cyan);
   }
-  html.light .defect-svg-callout-title {
-    fill: #0f172a;
+  html.light .defect-svg-callout-title, [data-theme="light"] .defect-svg-callout-title {
+    fill: var(--chart-tooltip-text);
   }
-  html.light .defect-svg-callout-defects {
-    fill: #1e293b;
+  html.light .defect-svg-callout-defects, [data-theme="light"] .defect-svg-callout-defects {
+    fill: var(--chart-secondary);
   }
   html.light .defect-svg-callout-hip-bg {
     fill: #e0f2fe;
