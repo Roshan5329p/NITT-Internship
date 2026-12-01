@@ -22,6 +22,50 @@ async function attachErrorGuards(page: Page) {
 }
 
 test.describe('NIT Titanium AM Platform E2E Smoke', () => {
+  test('pin baseline, compare live deltas, swap, revert, and unpin', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#kpi_hv');
+
+    await page.getByRole('button', { name: 'Pin Baseline' }).click();
+    await expect(page.locator('#baselineStatus')).toBeVisible();
+    await expect(page.locator('#baselineDelta_ved')).toContainText('0.0');
+    expect(await page.locator('.baseline-slider-tick').count()).toBe(6);
+    expect(await page.evaluate(() => new URL(location.href).searchParams.get('base')?.split(',').length)).toBe(6);
+
+    await page.locator('#navBtnDefectMap').click();
+    await expect(page.locator('#baselineMapVector')).toHaveAttribute('display', 'inline');
+
+    await page.locator('#sl_p').evaluate((el: HTMLInputElement) => {
+      el.value = '380';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.locator('#baselineDelta_ved')).not.toContainText('+0.0', { timeout: 5000 });
+    await page.waitForFunction(() => new URL(location.href).searchParams.has('base'));
+
+    await page.getByRole('button', { name: 'Swap' }).click();
+    await expect(page.locator('#baselineParamsLabel')).toContainText('Base: 380W');
+    await expect(page.locator('#sl_p')).toHaveValue('280');
+    await expect.poll(() => page.evaluate(() => new URL(location.href).searchParams.get('base')?.split(',')[0])).toBe('380');
+
+    await page.getByRole('button', { name: 'Revert' }).click();
+    await expect(page.locator('#sl_p')).toHaveValue('380');
+    await expect(page.locator('#baselineDelta_ved')).toContainText('0.0');
+
+    await page.getByRole('button', { name: 'Unpin' }).click();
+    await expect(page.getByRole('button', { name: 'Pin Baseline' })).toBeVisible();
+    expect(await page.locator('.baseline-slider-tick').count()).toBe(0);
+    expect(await page.evaluate(() => new URL(location.href).searchParams.has('base'))).toBe(false);
+
+    await page.goto('/?proc=lpbf&P=320&v=1000&h=100&t=40&db=90&T0=225&base=280,960,110,40,80,200', {
+      waitUntil: 'domcontentloaded'
+    });
+    await expect(page.locator('#baselineStatus')).toBeVisible();
+    await expect(page.locator('#baselineParamsLabel')).toContainText('Base: 280W');
+    await expect(page.locator('#sl_p')).toHaveValue('320');
+    await expect(page.locator('#baselineDelta_ved')).not.toContainText('0.0');
+  });
+
   test('desktop 1280x800: slider KPI update, lazy tabs, Demo STL, 25-row pagination & CSV export', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const guards = await attachErrorGuards(page);

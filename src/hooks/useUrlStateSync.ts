@@ -1,7 +1,7 @@
 /**
  * NIT Trichy Titanium AM Platform — Bi-Directional URL Query-String State Sync
  * Maps dashboard state to compact query parameters:
- *   ?proc=lpbf&alloy=ti64_gr5&P=280&v=960&h=110&t=40&db=80&T0=200&post=HIP&model=ensemble
+ *   ?proc=lpbf&alloy=ti64_gr5&P=280&v=960&h=110&t=40&db=80&T0=200&post=HIP&model=ensemble&base=260,1100,95,35,90,250
  * Includes safe hydration with strict finite & slider-bound clamping, plus 250 ms debounced history.replaceState.
  */
 
@@ -23,6 +23,16 @@ export interface DashboardUrlState {
   T0: number;
   post: PostProcessingState;
   model: ValidModelId;
+  base: DashboardBaselineParams | null;
+}
+
+export interface DashboardBaselineParams {
+  P: number;
+  v: number;
+  h: number;
+  t: number;
+  db: number;
+  T0: number;
 }
 
 const ALLOWED_PROCESSES: readonly ValidProcessId[] = ['lpbf', 'ded-laser', 'waam', 'binder-jetting'];
@@ -91,6 +101,30 @@ function clampFiniteNumber(
   return Math.max(bounds[0], Math.min(bounds[1], num));
 }
 
+function parseBaselineParams(
+  raw: string | null,
+  bounds: ReturnType<typeof resolveProcessEnvelope>['sliderBounds'],
+  defaults: DashboardBaselineParams
+): DashboardBaselineParams | null {
+  if (!raw) return null;
+  const values = raw.split(',').map((value) => value.trim() === '' ? NaN : Number(value));
+  if (values.length !== 4 && values.length !== 6) return null;
+  const candidate: DashboardBaselineParams = {
+    P: values[0],
+    v: values[1],
+    h: values[2],
+    t: values[3],
+    db: values.length === 6 ? values[4] : defaults.db,
+    T0: values.length === 6 ? values[5] : defaults.T0
+  };
+  const keys: (keyof DashboardBaselineParams)[] = ['P', 'v', 'h', 't', 'db', 'T0'];
+  return keys.every((key) => {
+    const value = candidate[key];
+    const range = bounds[key];
+    return Number.isFinite(value) && value >= range[0] && value <= range[1];
+  }) ? candidate : null;
+}
+
 /**
  * Safely parses a URL query string (`window.location.search`) into a validated DashboardUrlState.
  * Any malformed, out-of-range, or NaN values gracefully fall back or clamp to valid process bounds.
@@ -102,7 +136,7 @@ export function parseUrlDashboardState(search: string): DashboardUrlState {
   const base = env.nominalBaseline;
   const bounds = env.sliderBounds;
 
-  return {
+  const state: DashboardUrlState = {
     proc,
     alloy: sanitizeAlloyId(params.get('alloy')),
     P: clampFiniteNumber(params.get('P'), base.P, bounds.P),
@@ -112,13 +146,16 @@ export function parseUrlDashboardState(search: string): DashboardUrlState {
     db: clampFiniteNumber(params.get('db'), base.db, bounds.db),
     T0: clampFiniteNumber(params.get('T0'), base.T0, bounds.T0),
     post: sanitizePostState(params.get('post')),
-    model: sanitizeModelId(params.get('model'))
+    model: sanitizeModelId(params.get('model')),
+    base: null
   };
+  state.base = parseBaselineParams(params.get('base'), bounds, state);
+  return state;
 }
 
 /**
  * Serializes a DashboardUrlState into the canonical compact query string:
- * `?proc=lpbf&alloy=ti64_gr5&P=280&v=960&h=110&t=40&db=80&T0=200&post=HIP&model=ensemble`
+ * `?proc=lpbf&alloy=ti64_gr5&P=280&v=960&h=110&t=40&db=80&T0=200&post=HIP&model=ensemble[&base=P,v,h,t,db,T0]`
  */
 export function serializeDashboardStateToQuery(state: DashboardUrlState): string {
   const params = new URLSearchParams();
@@ -132,6 +169,16 @@ export function serializeDashboardStateToQuery(state: DashboardUrlState): string
   params.set('T0', String(state.T0));
   params.set('post', state.post);
   params.set('model', state.model);
+  if (state.base) {
+    params.set('base', [
+      state.base.P,
+      state.base.v,
+      state.base.h,
+      state.base.t,
+      state.base.db,
+      state.base.T0
+    ].join(','));
+  }
   return `?${params.toString()}`;
 }
 

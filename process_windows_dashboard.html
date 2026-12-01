@@ -3008,6 +3008,7 @@ window.setActiveModel = setActiveModel;
 // ========================================================
 var _urlSyncTimerId = null;
 var _isHydratingFromUrl = false;
+var pinnedBaseline = null;
 
 function sanitizeProcessId(raw) {
   return normalizeProcessId(raw);
@@ -3041,6 +3042,28 @@ function clampFiniteNumber(raw, fallback, bounds) {
   return clampFinite(raw, bounds[0], bounds[1], fallback);
 }
 
+function parseBaselineParams(raw, bounds, defaults) {
+  if (!raw) return null;
+  const values = String(raw).split(',').map(function(value) {
+    return value.trim() === '' ? NaN : Number(value);
+  });
+  if (values.length !== 4 && values.length !== 6) return null;
+  const candidate = {
+    P: values[0],
+    v: values[1],
+    h: values[2],
+    t: values[3],
+    db: values.length === 6 ? values[4] : defaults.db,
+    T0: values.length === 6 ? values[5] : defaults.T0
+  };
+  const keys = ['P', 'v', 'h', 't', 'db', 'T0'];
+  return keys.every(function(key) {
+    const value = candidate[key];
+    const range = bounds[key];
+    return Number.isFinite(value) && value >= range[0] && value <= range[1];
+  }) ? candidate : null;
+}
+
 function parseUrlDashboardState(search) {
   const params = new URLSearchParams(search || '');
   const proc = sanitizeProcessId(params.get('proc'));
@@ -3048,7 +3071,7 @@ function parseUrlDashboardState(search) {
   const base = env.nominalBaseline;
   const bounds = env.sliderBounds;
 
-  return {
+  const state = {
     proc: proc,
     alloy: sanitizeAlloyId(params.get('alloy')),
     P: clampFiniteNumber(params.get('P'), base.P, bounds.P),
@@ -3058,8 +3081,11 @@ function parseUrlDashboardState(search) {
     db: clampFiniteNumber(params.get('db'), base.db, bounds.db),
     T0: clampFiniteNumber(params.get('T0'), base.T0, bounds.T0),
     post: sanitizePostState(params.get('post')),
-    model: sanitizeModelId(params.get('model'))
+    model: sanitizeModelId(params.get('model')),
+    base: null
   };
+  state.base = parseBaselineParams(params.get('base'), bounds, state);
+  return state;
 }
 window.parseUrlDashboardState = parseUrlDashboardState;
 
@@ -3079,7 +3105,8 @@ function getCurrentDashboardUrlState() {
     db: clampFiniteNumber(document.getElementById('sl_spot')?.value, base.db, bounds.db),
     T0: clampFiniteNumber(document.getElementById('sl_preheat')?.value, base.T0, bounds.T0),
     post: sanitizePostState(document.getElementById('postProcessingSelect')?.value),
-    model: sanitizeModelId(typeof activeModelId !== 'undefined' ? activeModelId : 'ensemble')
+    model: sanitizeModelId(typeof activeModelId !== 'undefined' ? activeModelId : 'ensemble'),
+    base: pinnedBaseline ? Object.assign({}, pinnedBaseline.params) : null
   };
 }
 window.getCurrentDashboardUrlState = getCurrentDashboardUrlState;
@@ -3097,6 +3124,9 @@ function serializeDashboardStateToQuery(state) {
   params.set('T0', String(s.T0));
   params.set('post', s.post);
   params.set('model', s.model);
+  if (s.base) {
+    params.set('base', [s.base.P, s.base.v, s.base.h, s.base.t, s.base.db, s.base.T0].join(','));
+  }
   return '?' + params.toString();
 }
 window.serializeDashboardStateToQuery = serializeDashboardStateToQuery;
@@ -3127,6 +3157,220 @@ function scheduleUrlStateSync() {
   }, 250);
 }
 window.scheduleUrlStateSync = scheduleUrlStateSync;
+
+function getCurrentComparisonMetrics() {
+  const phys = window.latestPhysicsState || {};
+  const regime = window.latestRegimeClassification || {};
+  const width = Number(phys.estW ?? phys.width ?? 0);
+  const depth = Number(phys.estD ?? phys.depth ?? 0);
+  return {
+    ved: Number(phys.ved ?? regime.ved ?? 0),
+    meltPoolWidth: width,
+    meltPoolDepth: depth,
+    meltPoolLength: Number(phys.estL ?? phys.length ?? 0),
+    aspectRatio: Number(phys.aspectRatio ?? (depth / Math.max(1, width))),
+    coolingRate: Number(phys.coolingRate ?? 0),
+    defectRegime: phys.regimeCode || regime.code || 'cold',
+    isOOD: Boolean(phys.isOOD)
+  };
+}
+
+function createPinnedBaseline(params, metrics) {
+  const baselineParams = {
+    P: params.P,
+    v: params.v,
+    h: params.h,
+    t: params.t,
+    db: params.db,
+    T0: params.T0
+  };
+  return Object.freeze({
+    params: Object.freeze(baselineParams),
+    metrics: Object.freeze(Object.assign({}, metrics))
+  });
+}
+
+function setProcessSliderValues(params) {
+  const values = {
+    sl_p: params.P,
+    sl_v: params.v,
+    sl_h: params.h,
+    sl_t: params.t,
+    sl_spot: params.db,
+    sl_preheat: params.T0
+  };
+  Object.keys(values).forEach(function(id) {
+    const slider = document.getElementById(id);
+    if (slider) slider.value = String(values[id]);
+  });
+}
+
+function formatBaselineNumber(value) {
+  return Number(value).toFixed(1);
+}
+
+function renderBaselineSliderTicks() {
+  const inputIds = {
+    sl_p: 'P',
+    sl_v: 'v',
+    sl_h: 'h',
+    sl_t: 't',
+    sl_spot: 'db',
+    sl_preheat: 'T0'
+  };
+  Object.keys(inputIds).forEach(function(id) {
+    const input = document.getElementById(id);
+    if (!input || !input.parentElement) return;
+    let tick = input.parentElement.querySelector('.baseline-slider-tick');
+    if (!pinnedBaseline) {
+      if (tick) tick.remove();
+      return;
+    }
+    if (!tick) {
+      tick = document.createElement('span');
+      tick.className = 'baseline-slider-tick';
+      tick.setAttribute('aria-hidden', 'true');
+      input.parentElement.appendChild(tick);
+    }
+    const key = inputIds[id];
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const value = Number(pinnedBaseline.params[key]);
+    const ratio = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+    const thumbRadius = 9;
+    tick.style.left = (input.offsetLeft + thumbRadius + ratio * Math.max(0, input.clientWidth - thumbRadius * 2)) + 'px';
+    tick.style.top = (input.offsetTop + input.offsetHeight / 2 - 6) + 'px';
+  });
+}
+window.addEventListener('resize', renderBaselineSliderTicks);
+
+function renderBaselineComparison() {
+  const toolbar = document.getElementById('baselineToolbar');
+  const pinButton = document.getElementById('pinBaselineButton');
+  const status = document.getElementById('baselineStatus');
+  const warning = document.getElementById('baselineOodWarning');
+  if (toolbar) toolbar.classList.toggle('has-baseline', Boolean(pinnedBaseline));
+  if (pinButton) pinButton.hidden = Boolean(pinnedBaseline);
+  if (status) status.hidden = !pinnedBaseline;
+
+  const ids = ['ved', 'width', 'depth', 'length', 'aspect', 'cooling'];
+  ids.forEach(function(id) {
+    const badge = document.getElementById('baselineDelta_' + id);
+    if (badge) {
+      badge.hidden = !pinnedBaseline;
+      badge.classList.remove('ood-mismatch');
+      badge.textContent = '';
+    }
+  });
+  const regimeBadge = document.getElementById('baselineDelta_regime');
+  if (regimeBadge) {
+    regimeBadge.hidden = !pinnedBaseline;
+    regimeBadge.className = 'baseline-regime-delta';
+    regimeBadge.textContent = '';
+  }
+  if (warning) warning.hidden = true;
+
+  const vector = document.getElementById('baselineMapVector');
+  if (vector) vector.setAttribute('display', pinnedBaseline && currentProcess === 'lpbf' ? 'inline' : 'none');
+  renderBaselineSliderTicks();
+  if (!pinnedBaseline) return;
+
+  const paramsLabel = document.getElementById('baselineParamsLabel');
+  if (paramsLabel) {
+    paramsLabel.textContent = 'Base: ' + pinnedBaseline.params.P + 'W · ' + pinnedBaseline.params.v + 'mm/s';
+  }
+
+  const solverApi = window.Ti64Solvers;
+  if (!solverApi || typeof solverApi.computeComparison !== 'function') {
+    throw new Error('Baseline comparison utility is not available in the Ti64Solvers bundle.');
+  }
+  const comparison = solverApi.computeComparison(getCurrentComparisonMetrics(), pinnedBaseline.metrics);
+  const deltaConfig = {
+    ved: { key: 'ved', unit: ' J/mm³' },
+    width: { key: 'meltPoolWidth', unit: ' µm' },
+    depth: { key: 'meltPoolDepth', unit: ' µm' },
+    length: { key: 'meltPoolLength', unit: ' µm' },
+    aspect: { key: 'aspectRatio', unit: '' },
+    cooling: { key: 'coolingRate', unit: ' K/s' }
+  };
+  Object.keys(deltaConfig).forEach(function(id) {
+    const badge = document.getElementById('baselineDelta_' + id);
+    const config = deltaConfig[id];
+    const delta = comparison.deltas[config.key];
+    if (!badge) return;
+    const sign = delta.abs > 0 ? '+' : '';
+    const pct = delta.pct === null ? '' : ' (' + (delta.pct > 0 ? '+' : '') + delta.pct.toFixed(1) + '%)';
+    badge.textContent = sign + formatBaselineNumber(delta.abs) + config.unit + pct;
+    badge.classList.toggle('ood-mismatch', comparison.oodMismatch);
+  });
+
+  if (warning) warning.hidden = !comparison.oodMismatch;
+  if (regimeBadge) regimeBadge.classList.toggle('ood-mismatch', comparison.oodMismatch);
+  if (regimeBadge && comparison.regimeTransition.changed) {
+    const transition = comparison.regimeTransition;
+    regimeBadge.textContent = transition.from + ' → ' + transition.to;
+    if (transition.from !== 'conduction' && transition.to === 'conduction') {
+      regimeBadge.classList.add('regime-improved');
+    } else if (transition.from === 'conduction' && transition.to !== 'conduction') {
+      const severe = ['lof', 'keyhole', 'overheating', 'cold'].includes(transition.to);
+      regimeBadge.classList.add(severe ? 'regime-worsened' : 'regime-caution');
+    }
+    regimeBadge.title = 'Defect regime changed from ' + transition.from + ' to ' + transition.to;
+  }
+}
+
+function refreshBaselineMap() {
+  const phys = window.latestPhysicsState || {};
+  const proc = phys.process || currentProcess;
+  const p = Number(phys.p ?? document.getElementById('sl_p')?.value ?? 280);
+  const v = Number(phys.v ?? document.getElementById('sl_v')?.value ?? 960);
+  if (isTabActive('defect-map')) {
+    updateDefectMapSvg(proc, p, v);
+  } else {
+    dirtyTabs.add('defect-map');
+  }
+}
+
+function pinCurrentBaseline() {
+  if (!window.latestPhysicsState) calculatePhysics();
+  pinnedBaseline = createPinnedBaseline(getCurrentDashboardUrlState(), getCurrentComparisonMetrics());
+  renderBaselineComparison();
+  refreshBaselineMap();
+  flushUrlStateSync();
+}
+window.pinCurrentBaseline = pinCurrentBaseline;
+
+function swapBaselineWithCurrent() {
+  if (!pinnedBaseline) return;
+  const currentParams = getCurrentDashboardUrlState();
+  const currentMetrics = getCurrentComparisonMetrics();
+  const previousBaseline = pinnedBaseline;
+  pinnedBaseline = createPinnedBaseline(currentParams, currentMetrics);
+  setProcessSliderValues(previousBaseline.params);
+  calculatePhysics();
+  renderBaselineComparison();
+  refreshBaselineMap();
+  flushUrlStateSync();
+}
+window.swapBaselineWithCurrent = swapBaselineWithCurrent;
+
+function revertToPinnedBaseline() {
+  if (!pinnedBaseline) return;
+  setProcessSliderValues(pinnedBaseline.params);
+  calculatePhysics();
+  renderBaselineComparison();
+  refreshBaselineMap();
+  flushUrlStateSync();
+}
+window.revertToPinnedBaseline = revertToPinnedBaseline;
+
+function unpinBaseline() {
+  pinnedBaseline = null;
+  renderBaselineComparison();
+  refreshBaselineMap();
+  flushUrlStateSync();
+}
+window.unpinBaseline = unpinBaseline;
 
 function syncMaterialStateUiFromPost(postVal) {
   const mapPostToKey = {
@@ -3219,6 +3463,16 @@ function hydrateDashboardFromUrl() {
     if (typeof calculatePhysics === 'function') {
       calculatePhysics();
     }
+    pinnedBaseline = null;
+    if (state.base) {
+      const currentParams = getCurrentDashboardUrlState();
+      setProcessSliderValues(state.base);
+      calculatePhysics();
+      pinnedBaseline = createPinnedBaseline(state.base, getCurrentComparisonMetrics());
+      setProcessSliderValues(currentParams);
+      calculatePhysics();
+    }
+    renderBaselineComparison();
   } finally {
     _isHydratingFromUrl = false;
   }
@@ -3924,6 +4178,19 @@ window.addEventListener('click', function(e) {
         </label>
       </div>
 
+      <div class="baseline-toolbar" id="baselineToolbar" aria-label="Baseline comparison controls">
+        <button type="button" class="baseline-pin-button" id="pinBaselineButton" onclick="pinCurrentBaseline()">Pin Baseline</button>
+        <div class="baseline-status" id="baselineStatus" hidden>
+          <strong id="baselineParamsLabel">Base: —</strong>
+          <span class="baseline-actions">
+            <button type="button" onclick="swapBaselineWithCurrent()">Swap</button>
+            <button type="button" onclick="revertToPinnedBaseline()">Revert</button>
+            <button type="button" onclick="unpinBaseline()">Unpin</button>
+          </span>
+          <span class="baseline-ood-warning" id="baselineOodWarning" hidden>Extrapolated Δ</span>
+        </div>
+      </div>
+
       <!-- Process Sliders -->
       <div class="slider-item">
         <div class="slider-header">
@@ -4115,7 +4382,10 @@ window.addEventListener('click', function(e) {
           <span>VED (Volumetric Energy)</span>
           <span class="kpi-badge" id="kpi_ved_badge" style="background: rgba(16,185,129,0.2); color: var(--accent-emerald);">Optimal</span>
         </div>
-        <div class="kpi-value" id="kpi_ved">66.3 J/mm³</div>
+        <div class="kpi-value-line">
+          <div class="kpi-value" id="kpi_ved">66.3 J/mm³</div>
+          <span class="baseline-delta" id="baselineDelta_ved" hidden></span>
+        </div>
         <div class="kpi-sub" id="kpi_ved_sub">LOF: 38.5 J/mm³ | Opt: 55–85 J/mm³</div>
       </div>
     </div>
@@ -4124,6 +4394,7 @@ window.addEventListener('click', function(e) {
     <div class="regime-banner" id="regimeBanner">
       <div class="regime-left">
         <span class="regime-tag" id="regimeBadge">Conduction mode — fully dense</span>
+        <span class="baseline-regime-delta" id="baselineDelta_regime" hidden></span>
         <span class="regime-desc" id="regimeDesc">— Stable, optimal melt pool dynamics with high relative density and minimal porosity.</span>
       </div>
       <div class="regime-indices" id="regimeIndices">
@@ -4373,10 +4644,11 @@ window.addEventListener('click', function(e) {
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#50d8e9" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
               Other Predicted Outcomes
             </h3>
-            <div class="outcome-row"><span class="outcome-label">Melt pool width:</span><span class="outcome-val" id="po_width">145 µm</span></div>
-            <div class="outcome-row"><span class="outcome-label">Melt pool depth:</span><span class="outcome-val" id="po_depth">74 µm</span></div>
-            <div class="outcome-row"><span class="outcome-label">Melt pool length:</span><span class="outcome-val" id="po_length">332 µm</span></div>
-            <div class="outcome-row"><span class="outcome-label">Cooling rate at solidus:</span><span class="outcome-val" id="po_cooling">1.17e+06 K/s</span></div>
+            <div class="outcome-row"><span class="outcome-label">Melt pool width:</span><span class="outcome-val" id="po_width">145 µm</span><span class="baseline-delta" id="baselineDelta_width" hidden></span></div>
+            <div class="outcome-row"><span class="outcome-label">Melt pool depth:</span><span class="outcome-val" id="po_depth">74 µm</span><span class="baseline-delta" id="baselineDelta_depth" hidden></span></div>
+            <div class="outcome-row"><span class="outcome-label">Melt pool length:</span><span class="outcome-val" id="po_length">332 µm</span><span class="baseline-delta" id="baselineDelta_length" hidden></span></div>
+            <div class="outcome-row"><span class="outcome-label">Depth / width aspect ratio:</span><span class="outcome-val" id="po_aspect">0.51</span><span class="baseline-delta" id="baselineDelta_aspect" hidden></span></div>
+            <div class="outcome-row"><span class="outcome-label">Cooling rate at solidus:</span><span class="outcome-val" id="po_cooling">1.17e+06 K/s</span><span class="baseline-delta" id="baselineDelta_cooling" hidden></span></div>
             <div class="outcome-row"><span class="outcome-label">Thermal gradient G:</span><span class="outcome-val" id="po_g">1.71e+06 K/m</span></div>
             <div class="outcome-row"><span class="outcome-label">Solidification rate R:</span><span class="outcome-val" id="po_r">0.684 m/s</span></div>
             <div class="outcome-row"><span class="outcome-label">G/R (morphology):</span><span class="outcome-val" style="color: var(--accent-emerald);" id="po_gr">Mixed CET Zone (2.5e+6 K·s/m² | Hunt Gⁿ/R)</span></div>
@@ -5734,6 +6006,9 @@ window.addEventListener('click', function(e) {
           <div class="defect-svg-stage">
             <svg id="defectMapSvg" viewBox="0 0 600 360" style="width: 100%; height: 100%;" role="img" aria-label="Interactive 2D Defect Process Window Chart">
               <defs>
+                <marker id="baselineArrowHead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,0 L0,6 L7,3 z" fill="#94a3b8"/>
+                </marker>
                 <linearGradient id="keyholeGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#ef4444" stop-opacity="0.42"/>
                   <stop offset="100%" stop-color="#ef4444" stop-opacity="0.12"/>
@@ -5772,6 +6047,11 @@ window.addEventListener('click', function(e) {
 
               <!-- Dynamic Process Zones Group (rebuilt only on process / layer / pinned zone change) -->
               <g id="defectZonesGroup"></g>
+
+              <g id="baselineMapVector" display="none" pointer-events="none" aria-label="Pinned baseline vector to current operating point">
+                <line id="baselineMapArrow" x1="240" y1="180" x2="240" y2="180" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#baselineArrowHead)" opacity="0.9"/>
+                <circle id="baselineMapMarker" cx="240" cy="180" r="7" fill="none" stroke="#e2e8f0" stroke-width="2.2"/>
+              </g>
 
               <!-- Crosshair Guides & Live Operating Point -->
               <line id="svgCrossX" x1="240" y1="30" x2="240" y2="310" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>
@@ -8801,6 +9081,7 @@ function calculatePhysics() {
     setTxt('po_width', 'N/A (Sintered)');
     setTxt('po_depth', 'N/A (Sintered)');
     setTxt('po_length', 'N/A (Sintered)');
+    setTxt('po_aspect', 'N/A (Sintered)');
     setTxt('po_cooling', '0.08 K/s (Furnace)');
     setTxt('po_g', 'N/A (Furnace)');
     setTxt('po_r', 'N/A (Solid-State)');
@@ -8878,6 +9159,7 @@ function calculatePhysics() {
       regimeCode: bjRegime.code,
       regimeSeverity: bjRegime.severity,
       regimeLabel: bjRegime.regimeLabel,
+      isOOD: bjOod.status === 'extrapolating',
       stressField: bjStressField
     });
     _lastCalcSnapshot = { process: currentProcess, p, v, h, t, spot, preheat, primaryHv: primaryHv, isExtrap: false, isBinderJetting: true };
@@ -8899,6 +9181,7 @@ function calculatePhysics() {
     }
     if (typeof updateLiteratureComparison === 'function') updateLiteratureComparison(true);
     if (typeof scheduleUrlStateSync === 'function') scheduleUrlStateSync();
+    renderBaselineComparison();
     return;
   }
 
@@ -8915,6 +9198,7 @@ function calculatePhysics() {
     setTxt('po_width', '0 µm');
     setTxt('po_depth', '0 µm');
     setTxt('po_length', '0 µm');
+    setTxt('po_aspect', '0.00');
     setTxt('po_cooling', '0 K/s (Ambient)');
     setTxt('po_g', '0 K/m');
     setTxt('po_r', '0.0000 m/s');
@@ -8939,7 +9223,8 @@ function calculatePhysics() {
       peakTempC: Math.round(preheat), lofIndex: 2.0, keyholeRatio: 0, ballingRatio: 0,
       regimeCode: 'cold', regimeSeverity: 'warning',
       regimeLabel: 'Cold Ambient State (Laser Off / P=0)',
-      defectLabel: 'Cold Ambient State (P=0)'
+      defectLabel: 'Cold Ambient State (P=0)',
+      isOOD: evaluateOodRisk({ P: p, v: v, h: h, t: t, T0: preheat, db: spot }, currentProcess).status === 'extrapolating'
     });
     setTxt('regimeBadge', 'Cold Ambient State (Laser Off / P=0)');
     setTxt('regimeDesc', '— Laser power is zero. Substrate remains at preheat temperature with no melting or vapor cavity formation.');
@@ -8966,6 +9251,7 @@ function calculatePhysics() {
       dirtyTabs.add('defect-map');
     }
     updateMeltPoolAndThermal();
+    renderBaselineComparison();
     return;
   }
 
@@ -9424,6 +9710,7 @@ function calculatePhysics() {
   document.getElementById('po_width').innerText = meltPoolWidth + ' µm';
   document.getElementById('po_depth').innerText = meltPoolDepth + ' µm';
   document.getElementById('po_length').innerText = meltPoolLength + ' µm';
+  document.getElementById('po_aspect').innerText = (meltPoolDepth / Math.max(1, meltPoolWidth)).toFixed(2);
   document.getElementById('po_cooling').innerText = coolingRate < 1000 ? coolingRate.toFixed(1) + ' K/s' : coolingRate.toExponential(2) + ' K/s';
   document.getElementById('po_g').innerText = thermalGradientG.toExponential(2) + ' K/m';
   document.getElementById('po_r').innerText = solidVelocityR.toFixed(4) + ' m/s';
@@ -9566,6 +9853,7 @@ function calculatePhysics() {
     regimeCode: regimeInfo.code,
     regimeSeverity: regimeInfo.severity,
     regimeLabel: regimeInfo.regimeLabel,
+    isOOD: oodResult.status === 'extrapolating',
     isSafeWindow: regimeInfo.severity === 'optimal',
     defectLabel: regimeLabel,
     coolingRate,
@@ -9633,6 +9921,7 @@ function calculatePhysics() {
   window.latestPhysicsState.hv = primaryHv;
   window.latestPhysicsState.preheat = preheat;
   window.latestPhysicsState.process = currentProcess;
+  renderBaselineComparison();
   if (isTabActive('digital-twin')) {
     if (typeof updateTwinScaleAndHud === 'function') updateTwinScaleAndHud();
   } else {
@@ -10205,6 +10494,28 @@ function updateDefectMapSvg(proc, p, v) {
 
   const svgX = Math.max(70, Math.min(560, mapX(plotXVal)));
   const svgY = Math.max(30, Math.min(310, mapY(plotYVal)));
+
+  const baselineVector = $id('baselineMapVector');
+  const baselineArrow = $id('baselineMapArrow');
+  const baselineMarker = $id('baselineMapMarker');
+  if (baselineVector) {
+    const showBaselineVector = Boolean(pinnedBaseline && procKey === 'lpbf');
+    baselineVector.setAttribute('display', showBaselineVector ? 'inline' : 'none');
+    if (showBaselineVector) {
+      const baseX = Math.max(70, Math.min(560, mapX(pinnedBaseline.params.v)));
+      const baseY = Math.max(30, Math.min(310, mapY(pinnedBaseline.params.P)));
+      if (baselineArrow) {
+        baselineArrow.setAttribute('x1', baseX.toFixed(1));
+        baselineArrow.setAttribute('y1', baseY.toFixed(1));
+        baselineArrow.setAttribute('x2', svgX.toFixed(1));
+        baselineArrow.setAttribute('y2', svgY.toFixed(1));
+      }
+      if (baselineMarker) {
+        baselineMarker.setAttribute('cx', baseX.toFixed(1));
+        baselineMarker.setAttribute('cy', baseY.toFixed(1));
+      }
+    }
+  }
 
   const cursor = $id('svgCursor');
   const cursorRing = $id('svgCursorRing');

@@ -135,6 +135,10 @@ NIT Internship Project/
 4. **Cloud Synchronization**:
    - `SupabaseClient` pushes custom evaluated variants to Supabase cloud tables.
 
+### Baseline Comparison and URL State
+
+Pin Baseline freezes the current six process inputs (`P,v,h,t,db,T0`) and the current solver metrics. Slider edits recompute only the live point; the frozen metrics are reused for deltas. Shared dashboard URLs optionally include `base=P,v,h,t,db,T0`; legacy four-value baselines inherit the linked run's beam diameter and preheat. Pin, swap, and unpin update the query with `history.replaceState`, while slider edits use the existing debounce.
+
 ---
 
 ## 6. Failure Scenarios & Fault Tolerance

@@ -4,6 +4,7 @@
  */
 export { THERMOPHYSICAL_BASELINE, VED_PROCESSING_WINDOWS } from '../config/platform-constants';
 export { classifyProcessRegime } from './regime-classifier';
+export { computeComparison } from './baseline-comparison';
 export { evaluateOodRisk } from './ood-detector';
 export {
   evaluateTi64Metallurgy,
