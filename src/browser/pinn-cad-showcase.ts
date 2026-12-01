@@ -5,6 +5,7 @@ import {
   computeClippedHatchChords,
   buildStageNarration
 } from '../lib/cad/pinn-process-showcase';
+import { getChartThemeTokens } from '../lib/chart-theme';
 
 const state = {
   stageIdx: 0,
@@ -358,15 +359,16 @@ function getSlice(sim, idx) {
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
     }
+    const th = getChartThemeTokens();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    ctx.fillStyle = '#060c18';
+    ctx.fillStyle = th.bg;
     ctx.fillRect(0, 0, W, H);
 
     if (!lpbfLayer || !ldedLayer) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '11px "Inter", sans-serif';
+      ctx.fillStyle = th.secondary;
+      ctx.font = 'bold 11.5px "Inter", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Load a CAD component to compare LPBF vs. L-DED melt pools', W * 0.5, H * 0.5);
       return;
@@ -375,16 +377,16 @@ function getSlice(sim, idx) {
     const halfW = W * 0.5;
     const drawPane = (ox, paneW, label, layer, accent, isHighlighted) => {
       if (isHighlighted) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
+        ctx.fillStyle = th.isLight ? 'rgba(3, 105, 161, 0.06)' : 'rgba(56, 189, 248, 0.08)';
         ctx.fillRect(ox + 2, 2, paneW - 4, H - 4);
       }
       ctx.fillStyle = accent;
-      ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillText(label, ox + 10, 16);
 
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = th.text;
+      ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
       ctx.fillText(`W=${layer.meltPoolWidthUm}µm · D=${layer.meltPoolDepthUm}µm`, ox + 10, 30);
 
       // Shared µm scale across panes (true relative scale with visible floor for LPBF micro-pool)
@@ -396,8 +398,8 @@ function getSlice(sim, idx) {
       const topY = 54;
 
       // Substrate surface
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = th.axis;
+      ctx.lineWidth = th.gridWidth;
       ctx.beginPath();
       ctx.moveTo(ox + 12, topY);
       ctx.lineTo(ox + paneW - 12, topY);
@@ -414,19 +416,20 @@ function getSlice(sim, idx) {
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
       // Microstructure schematic bar (alpha' needles vs alpha+beta Widmanstatten laths)
       const boxY = 104;
-      ctx.fillStyle = '#0b1424';
+      ctx.fillStyle = th.cardBg;
       ctx.fillRect(ox + 10, boxY, paneW - 20, 32);
-      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.strokeStyle = th.borderSubtle;
+      ctx.lineWidth = 1.25;
       ctx.strokeRect(ox + 10, boxY, paneW - 20, 32);
 
       const lathPx = Math.max(1.2, Math.min(4.5, layer.alphaLathUm * 1.6));
       ctx.strokeStyle = accent;
-      ctx.lineWidth = Math.min(2.2, lathPx * 0.55);
+      ctx.lineWidth = Math.min(2.6, Math.max(1.6, lathPx * 0.65));
       const stepX = Math.max(5, lathPx * 3.8);
       for (let x = ox + 16; x < ox + paneW - 24; x += stepX) {
         ctx.beginPath();
@@ -434,23 +437,24 @@ function getSlice(sim, idx) {
         ctx.lineTo(x + 7, boxY + 26);
         ctx.stroke();
       }
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '9.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = th.text;
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
       ctx.fillText(`λ_α=${layer.alphaLathUm}µm · ${layer.ysMpa}MPa`, ox + 14, boxY + 28);
     };
 
-    drawPane(0, halfW, 'LPBF (Micro-Pool)', lpbfLayer, '#38bdf8', activeToolhead === 'lpbf' || mode === 'compare');
-    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    drawPane(0, halfW, 'LPBF (Micro-Pool)', lpbfLayer, th.cyan, activeToolhead === 'lpbf' || mode === 'compare');
+    ctx.strokeStyle = th.borderSubtle;
+    ctx.lineWidth = th.gridWidth;
     ctx.beginPath();
     ctx.moveTo(halfW, 8);
     ctx.lineTo(halfW, H - 8);
     ctx.stroke();
-    drawPane(halfW, halfW, 'L-DED (Milli-Pool)', ldedLayer, '#fbbf24', activeToolhead === 'ded-laser' || mode === 'compare');
+    drawPane(halfW, halfW, 'L-DED (Milli-Pool)', ldedLayer, th.amber, activeToolhead === 'ded-laser' || mode === 'compare');
 
     // Scale note & CAD wall ref
     if (geo) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '9px "JetBrains Mono", monospace';
+      ctx.fillStyle = th.secondary;
+      ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(`True Relative Pool Scale · CAD Min Wall: ${geo.minWallThicknessMm} mm`, W * 0.5, 44);
     }
@@ -651,24 +655,32 @@ function getSlice(sim, idx) {
     }
 
     // Top-right HUD Pill inside canvas
+    const thHud = getChartThemeTokens();
     const stageSpec = SHOWCASE_STAGES[state.stageIdx];
     const hudText = `${activeTool === 'ded-laser' ? 'L-DED' : 'LPBF'} · ${stageSpec.shortTitle} · Z=${slice.zMm}mm`;
-    ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+    ctx.font = 'bold 11px "JetBrains Mono", monospace';
     const textW = ctx.measureText(hudText).width + 18;
     const pillX = Math.max(8, W - textW - 10);
-    ctx.fillStyle = 'rgba(4, 9, 20, 0.85)';
-    ctx.strokeStyle = activeTool === 'ded-laser' ? 'rgba(251, 191, 36, 0.5)' : 'rgba(56, 189, 248, 0.5)';
-    ctx.lineWidth = 1;
+    ctx.fillStyle = thHud.isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(4, 9, 20, 0.90)';
+    ctx.strokeStyle = activeTool === 'ded-laser' ? thHud.amber : thHud.cyan;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') ctx.roundRect(pillX, 10, textW, 22, 6);
     else ctx.rect(pillX, 10, textW, 22);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = activeTool === 'ded-laser' ? '#fbbf24' : '#38bdf8';
+    ctx.fillStyle = activeTool === 'ded-laser' ? thHud.amber : thHud.cyan;
     ctx.textAlign = 'left';
     ctx.fillText(hudText, pillX + 9, 25);
 
     ctx.restore();
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('matsci:themechange', () => {
+      renderShowcaseNarratorUi();
+      if (typeof renderCadViewer === 'function') renderCadViewer();
+    });
   }
 
   function renderShowcaseNarratorUi() {

@@ -2567,31 +2567,34 @@ function renderTi64Phase3Curves(physInput) {
       cct.alphaFinishNose.slice().reverse().map(pt => `${toCctX(pt.logTime).toFixed(1)},${toCctY(pt.tempC).toFixed(1)}`)
     ).join(' ');
     let gridHtml = '';
+    const th = getChartThemeTokens();
     [-3, -2, -1, 0, 1, 2, 3, 4].forEach(lg => {
       const gx = toCctX(lg).toFixed(1);
-      gridHtml += `<line class="gridline" x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + pH}" stroke="var(--chart-axis)" stroke-width="1"/><text class="chart-axis-label" x="${gx}" y="${padT + pH + 14}" text-anchor="middle">10^${lg}</text>`;
+      gridHtml += `<line class="gridline" x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + pH}" stroke="${th.grid}" stroke-width="${th.gridWidth}"/><text class="chart-axis-label" x="${gx}" y="${padT + pH + 15}" text-anchor="middle">10^${lg}</text>`;
     });
     [300, 500, 700, 900, 1050].forEach(tC => {
       const gy = toCctY(tC).toFixed(1);
-      gridHtml += `<line class="gridline" x1="${padL}" y1="${gy}" x2="${padL + pW}" y2="${gy}" stroke="var(--chart-axis)" stroke-width="1"/><text class="chart-axis-label" x="${padL - 5}" y="${Number(gy) + 3}" text-anchor="end">${tC}°</text>`;
+      gridHtml += `<line class="gridline" x1="${padL}" y1="${gy}" x2="${padL + pW}" y2="${gy}" stroke="${th.grid}" stroke-width="${th.gridWidth}"/><text class="chart-axis-label" x="${padL - 6}" y="${Number(gy) + 4}" text-anchor="end">${tC}°</text>`;
     });
-    const trajCol = cct.phases.exceedsCritical410Ks ? '#f43f5e' : '#34d399';
+    const trajCol = cct.phases.exceedsCritical410Ks ? th.red : th.emerald;
     cctSvg.innerHTML = `
       ${gridHtml}
-      <polygon points="${noseFillPts}" fill="rgba(56,189,248,0.12)" stroke="none"/>
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + pH}" stroke="${th.axis}" stroke-width="${th.axisWidth}"/>
+      <line x1="${padL}" y1="${padT + pH}" x2="${padL + pW}" y2="${padT + pH}" stroke="${th.axis}" stroke-width="${th.axisWidth}"/>
+      <polygon points="${noseFillPts}" fill="${th.isLight ? 'rgba(3,105,161,0.14)' : 'rgba(56,189,248,0.14)'}" stroke="none"/>
       <polygon class="fx-hatch-area" points="${noseFillPts}" fill="url(#fxDiagonalHatch)" stroke="none"/>
-      <path d="${toPath(cct.alphaStartNose)}" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
-      <path d="${toPath(cct.alphaFinishNose)}" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 3"/>
-      <line x1="${padL}" y1="${tbY.toFixed(1)}" x2="${padL + pW}" y2="${tbY.toFixed(1)}" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="5 3"/>
-      <text x="${padL + 6}" y="${(tbY - 4).toFixed(1)}" fill="#fbbf24" font-size="9" font-family="monospace">Tβ(O₂) ${cct.betaTransusC.toFixed(0)}°C</text>
-      <line x1="${padL}" y1="${msY.toFixed(1)}" x2="${padL + pW}" y2="${msY.toFixed(1)}" stroke="#f87171" stroke-width="1.1" stroke-dasharray="3 3"/>
-      <text x="${padL + pW - 4}" y="${(msY - 4).toFixed(1)}" fill="#f87171" font-size="8.5" text-anchor="end" font-family="monospace">Ms 780°C (α')</text>
-      <line x1="${padL}" y1="${mfY.toFixed(1)}" x2="${padL + pW}" y2="${mfY.toFixed(1)}" stroke="#a78bfa" stroke-width="1" stroke-dasharray="2 3"/>
-      <text x="${padL + pW - 4}" y="${(mfY - 4).toFixed(1)}" fill="#a78bfa" font-size="8.5" text-anchor="end" font-family="monospace">Mf 575°C</text>
-      <path d="${toPath(cct.critical410Trajectory)}" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
-      <text x="${toCctX(-0.05).toFixed(1)}" y="${(padT + pH - 12).toFixed(1)}" fill="#94a3b8" font-size="8.5" font-family="monospace">410 K/s crit.</text>
-      <text x="${toCctX(1.3).toFixed(1)}" y="${toCctY(830).toFixed(1)}" fill="#38bdf8" font-size="9" font-weight="700" font-family="monospace">α + β</text>
-      <path class="fx-svg-draw" d="${toPath(cct.trajectory)}" fill="none" stroke="${trajCol}" stroke-width="2.6"/>
+      <path d="${toPath(cct.alphaStartNose)}" fill="none" stroke="${th.cyan}" stroke-width="${th.curveWidth}"/>
+      <path d="${toPath(cct.alphaFinishNose)}" fill="none" stroke="${th.isLight ? '#075985' : '#0284c7'}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 3"/>
+      <line x1="${padL}" y1="${tbY.toFixed(1)}" x2="${padL + pW}" y2="${tbY.toFixed(1)}" stroke="${th.amber}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 3"/>
+      <text x="${padL + 6}" y="${(tbY - 5).toFixed(1)}" fill="${th.amber}" font-size="11" font-weight="800" font-family="monospace">Tβ(O₂) ${cct.betaTransusC.toFixed(0)}°C</text>
+      <line x1="${padL}" y1="${msY.toFixed(1)}" x2="${padL + pW}" y2="${msY.toFixed(1)}" stroke="${th.red}" stroke-width="${th.thresholdWidth}" stroke-dasharray="4 3"/>
+      <text x="${padL + pW - 4}" y="${(msY - 5).toFixed(1)}" fill="${th.red}" font-size="11" font-weight="800" text-anchor="end" font-family="monospace">Ms 780°C (α')</text>
+      <line x1="${padL}" y1="${mfY.toFixed(1)}" x2="${padL + pW}" y2="${mfY.toFixed(1)}" stroke="${th.violet}" stroke-width="${th.thresholdWidth}" stroke-dasharray="3 3"/>
+      <text x="${padL + pW - 4}" y="${(mfY - 5).toFixed(1)}" fill="${th.violet}" font-size="11" font-weight="800" text-anchor="end" font-family="monospace">Mf 575°C</text>
+      <path d="${toPath(cct.critical410Trajectory)}" fill="none" stroke="${th.secondary}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 4"/>
+      <text x="${toCctX(-0.05).toFixed(1)}" y="${(padT + pH - 12).toFixed(1)}" fill="${th.secondary}" font-size="10.5" font-weight="700" font-family="monospace">410 K/s crit.</text>
+      <text x="${toCctX(1.3).toFixed(1)}" y="${toCctY(830).toFixed(1)}" fill="${th.cyan}" font-size="11" font-weight="800" font-family="monospace">α + β</text>
+      <path class="fx-svg-draw" d="${toPath(cct.trajectory)}" fill="none" stroke="${trajCol}" stroke-width="${Math.max(3.5, th.curveWidth)}"/>
       <text class="chart-axis-label" x="${padL + pW / 2}" y="${256}" text-anchor="middle">Log Cooling Time (s)</text>
     `;
   }
@@ -3954,9 +3957,10 @@ window.addEventListener('click', function(e) {
       <span class="counter-pill" id="supabaseStatusBadge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">⚡ Cloud Synced</span>
 
       <!-- SnowUI Theme Switcher (Dark / Light) -->
-      <button class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Theme" aria-label="Toggle Dark/Light Theme" aria-pressed="false" id="themeToggleBtn">
-        <svg class="theme-icon sun" id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-        <svg class="theme-icon moon" id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <button type="button" class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle light and dark theme" aria-label="Toggle light and dark theme" aria-pressed="false" id="themeToggleBtn">
+        <svg class="theme-icon sun" id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="theme-icon moon" id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span id="themeToggleText">Light</span>
       </button>
     </div>
   </div>
@@ -5903,64 +5907,64 @@ window.addEventListener('click', function(e) {
             <polygon points="343,300 700,232 700,300" fill="url(#gradEquiaxed)" stroke="none"/>
 
             <!-- Cooling Rate Iso-contours (Tdot = G * R) -->
-            <line x1="80" y1="196" x2="545" y2="300" stroke="#475569" stroke-dasharray="4,4" stroke-width="1.3"/>
-            <text x="492" y="294" fill="#e2e8f0" font-size="11.5" font-weight="800" font-family="monospace">Ṫ = 10³ K/s</text>
+            <line x1="80" y1="196" x2="545" y2="300" stroke="var(--chart-grid)" stroke-dasharray="4,4" stroke-width="var(--chart-grid-width)"/>
+            <text x="492" y="294" fill="var(--chart-text)" font-size="12" font-weight="800" font-family="monospace">Ṫ = 10³ K/s</text>
 
-            <line x1="80" y1="144" x2="700" y2="274" stroke="#475569" stroke-dasharray="4,4" stroke-width="1.3"/>
-            <text x="615" y="266" fill="#e2e8f0" font-size="11.5" font-weight="800" font-family="monospace">Ṫ = 10⁴ K/s</text>
+            <line x1="80" y1="144" x2="700" y2="274" stroke="var(--chart-grid)" stroke-dasharray="4,4" stroke-width="var(--chart-grid-width)"/>
+            <text x="615" y="266" fill="var(--chart-text)" font-size="12" font-weight="800" font-family="monospace">Ṫ = 10⁴ K/s</text>
 
-            <line x1="80" y1="92" x2="700" y2="222" stroke="#64748b" stroke-dasharray="4,4" stroke-width="1.3"/>
-            <text x="615" y="214" fill="#f1f5f9" font-size="11.5" font-weight="800" font-family="monospace">Ṫ = 10⁵ K/s</text>
+            <line x1="80" y1="92" x2="700" y2="222" stroke="var(--chart-grid)" stroke-dasharray="4,4" stroke-width="var(--chart-grid-width)"/>
+            <text x="615" y="214" fill="var(--chart-text)" font-size="12" font-weight="800" font-family="monospace">Ṫ = 10⁵ K/s</text>
 
-            <line x1="80" y1="40" x2="700" y2="170" stroke="#64748b" stroke-dasharray="4,4" stroke-width="1.3"/>
-            <text x="615" y="162" fill="#f1f5f9" font-size="11.5" font-weight="800" font-family="monospace">Ṫ = 10⁶ K/s</text>
+            <line x1="80" y1="40" x2="700" y2="170" stroke="var(--chart-grid)" stroke-dasharray="4,4" stroke-width="var(--chart-grid-width)"/>
+            <text x="615" y="162" fill="var(--chart-text)" font-size="12" font-weight="800" font-family="monospace">Ṫ = 10⁶ K/s</text>
 
             <!-- Regime Boundary Lines -->
-            <line x1="80" y1="248" x2="700" y2="196" stroke="#38bdf8" stroke-dasharray="6,4" stroke-width="2.0"/>
-            <text x="115" y="234" fill="#7dd3fc" font-size="12" font-weight="800" transform="rotate(-4.8, 115, 234)">G/R = 10³ (CET Boundary)</text>
+            <line x1="80" y1="248" x2="700" y2="196" stroke="var(--chart-cyan)" stroke-dasharray="7,4" stroke-width="var(--chart-threshold-width)"/>
+            <text x="115" y="234" fill="var(--chart-cyan)" font-size="12" font-weight="800" transform="rotate(-4.8, 115, 234)">G/R = 10³ (CET Boundary)</text>
 
-            <line x1="80" y1="284" x2="700" y2="232" stroke="#fbbf24" stroke-dasharray="6,4" stroke-width="1.8"/>
-            <text x="230" y="279" fill="#fde047" font-size="11.5" font-weight="800" transform="rotate(-4.8, 230, 279)">G/R = 2×10² (Equiaxed Limit)</text>
+            <line x1="80" y1="284" x2="700" y2="232" stroke="var(--chart-amber)" stroke-dasharray="7,4" stroke-width="var(--chart-threshold-width)"/>
+            <text x="230" y="279" fill="var(--chart-amber)" font-size="12" font-weight="800" transform="rotate(-4.8, 230, 279)">G/R = 2×10² (Equiaxed Limit)</text>
 
             <!-- Text annotations inside regimes -->
-            <text x="155" y="98" fill="#93c5fd" font-size="14" font-weight="800" letter-spacing="0.8">FULLY COLUMNAR GRAINS (Epitaxial prior-β)</text>
-            <text x="155" y="117" fill="#dbeafe" font-size="11.5" font-weight="700">Typical LPBF &amp; Bulky L-DED Core • Rapid directional heat extraction</text>
-            <text x="480" y="227" fill="#fde047" font-size="12" font-weight="800">MIXED (CET Zone)</text>
-            <text x="548" y="285" fill="#6ee7b7" font-size="12" font-weight="800">FULLY EQUIAXED</text>
+            <text x="155" y="98" fill="var(--chart-cyan)" font-size="14" font-weight="800" letter-spacing="0.8">FULLY COLUMNAR GRAINS (Epitaxial prior-β)</text>
+            <text x="155" y="117" fill="var(--chart-secondary)" font-size="12" font-weight="700">Typical LPBF &amp; Bulky L-DED Core • Rapid directional heat extraction</text>
+            <text x="480" y="227" fill="var(--chart-amber)" font-size="12" font-weight="800">MIXED (CET Zone)</text>
+            <text x="548" y="285" fill="var(--chart-emerald)" font-size="12" font-weight="800">FULLY EQUIAXED</text>
 
             <!-- Axes -->
-            <line x1="80" y1="40" x2="80" y2="300" stroke="#64748b" stroke-width="1.8"/>
-            <line x1="80" y1="300" x2="700" y2="300" stroke="#64748b" stroke-width="1.8"/>
+            <line x1="80" y1="40" x2="80" y2="300" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <line x1="80" y1="300" x2="700" y2="300" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
 
             <!-- Y-axis ticks & labels (10^2 to 10^7) -->
-            <line x1="75" y1="300" x2="80" y2="300" stroke="#94a3b8"/>
-            <text x="70" y="304" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="end" font-family="monospace">10²</text>
-            <line x1="75" y1="248" x2="80" y2="248" stroke="#94a3b8"/>
-            <text x="70" y="252" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="end" font-family="monospace">10³</text>
-            <line x1="75" y1="196" x2="80" y2="196" stroke="#94a3b8"/>
-            <text x="70" y="200" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="end" font-family="monospace">10⁴</text>
-            <line x1="75" y1="144" x2="80" y2="144" stroke="#94a3b8"/>
-            <text x="70" y="148" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="end" font-family="monospace">10⁵</text>
-            <line x1="75" y1="92" x2="80" y2="92" stroke="#94a3b8"/>
-            <text x="70" y="96" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="end" font-family="monospace">10⁶</text>
-            <line x1="75" y1="40" x2="80" y2="40" stroke="#94a3b8"/>
-            <text x="70" y="44" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="end" font-family="monospace">10⁷</text>
+            <line x1="74" y1="300" x2="80" y2="300" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="69" y="304" text-anchor="end" font-family="monospace">10²</text>
+            <line x1="74" y1="248" x2="80" y2="248" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="69" y="252" text-anchor="end" font-family="monospace">10³</text>
+            <line x1="74" y1="196" x2="80" y2="196" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="69" y="200" text-anchor="end" font-family="monospace">10⁴</text>
+            <line x1="74" y1="144" x2="80" y2="144" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="69" y="148" text-anchor="end" font-family="monospace">10⁵</text>
+            <line x1="74" y1="92" x2="80" y2="92" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="69" y="96" text-anchor="end" font-family="monospace">10⁶</text>
+            <line x1="74" y1="40" x2="80" y2="40" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="69" y="44" text-anchor="end" font-family="monospace">10⁷</text>
 
             <!-- X-axis ticks & labels (10^-3 to 10^1) -->
-            <line x1="80" y1="300" x2="80" y2="305" stroke="#94a3b8"/>
-            <text x="80" y="321" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="middle" font-family="monospace">10⁻³</text>
-            <line x1="235" y1="300" x2="235" y2="305" stroke="#94a3b8"/>
-            <text x="235" y="321" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="middle" font-family="monospace">10⁻²</text>
-            <line x1="390" y1="300" x2="390" y2="305" stroke="#94a3b8"/>
-            <text x="390" y="321" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="middle" font-family="monospace">10⁻¹</text>
-            <line x1="545" y1="300" x2="545" y2="305" stroke="#94a3b8"/>
-            <text x="545" y="321" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="middle" font-family="monospace">1.0</text>
-            <line x1="700" y1="300" x2="700" y2="305" stroke="#94a3b8"/>
-            <text x="700" y="321" fill="#f1f5f9" font-size="11.5" font-weight="800" text-anchor="middle" font-family="monospace">10</text>
+            <line x1="80" y1="300" x2="80" y2="306" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="80" y="322" text-anchor="middle" font-family="monospace">10⁻³</text>
+            <line x1="235" y1="300" x2="235" y2="306" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="235" y="322" text-anchor="middle" font-family="monospace">10⁻²</text>
+            <line x1="390" y1="300" x2="390" y2="306" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="390" y="322" text-anchor="middle" font-family="monospace">10⁻¹</text>
+            <line x1="545" y1="300" x2="545" y2="306" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="545" y="322" text-anchor="middle" font-family="monospace">1.0</text>
+            <line x1="700" y1="300" x2="700" y2="306" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+            <text class="chart-axis-label" x="700" y="322" text-anchor="middle" font-family="monospace">10</text>
 
             <!-- Axis Titles -->
-            <text x="390" y="347" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle">Solidification Rate R (cm/s) [Solidus Interface Velocity]</text>
-            <text x="24" y="170" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle" transform="rotate(-90, 24, 170)">Thermal Gradient G (K/cm)</text>
+            <text class="axis-label" x="390" y="347" text-anchor="middle">Solidification Rate R (cm/s) [Solidus Interface Velocity]</text>
+            <text class="axis-label" x="24" y="170" text-anchor="middle" transform="rotate(-90, 24, 170)">Thermal Gradient G (K/cm)</text>
 
             <!-- Active Real-Time Operating Point Cursor -->
             <g id="bonthaCursorGroup">
@@ -7069,7 +7073,7 @@ window.addEventListener('click', function(e) {
             </defs>
 
             <!-- Base Canvas Boundary -->
-            <rect x="80" y="45" width="780" height="330" rx="6" fill="#080e1a" stroke="#182333" stroke-width="1.8"/>
+            <rect x="80" y="45" width="780" height="330" rx="6" fill="var(--chart-bg)" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
 
             <!-- Dynamic SVG Layers Container (injected by updateMeltPoolAndThermal()) -->
             <g id="mpPlotLayers"></g>
@@ -7134,31 +7138,31 @@ window.addEventListener('click', function(e) {
 
             <!-- Vertical Field Colorbar on Right (Dynamically Adapts to Active T / G / Ṫ Toggle) -->
             <g id="mpColorbarGroup">
-              <text id="mpColorbarTitle" x="915" y="32" fill="#cbd5e1" font-size="10.5" font-family="monospace" font-weight="bold" text-anchor="middle">TEMP (°C)</text>
-              <rect id="mpColorbarRect" x="906" y="45" width="18" height="330" rx="9" fill="url(#tempColorbarGrad)" stroke="#1e293b" stroke-width="1.2"/>
+              <text id="mpColorbarTitle" x="915" y="32" fill="var(--chart-text)" font-size="11" font-family="monospace" font-weight="800" text-anchor="middle">TEMP (°C)</text>
+              <rect id="mpColorbarRect" x="906" y="45" width="18" height="330" rx="9" fill="url(#tempColorbarGrad)" stroke="var(--chart-axis)" stroke-width="1.5"/>
               
               <!-- Tick 1 (Top Peak) -->
-              <line id="mpCbLine1" x1="900" y1="52" x2="906" y2="52" stroke="#ffffff" stroke-width="1.2"/>
-              <text id="mpCbTick1" x="898" y="55" fill="#ffffff" font-size="9" font-family="monospace" text-anchor="end">3200°</text>
+              <line id="mpCbLine1" x1="900" y1="52" x2="906" y2="52" stroke="var(--chart-text)" stroke-width="1.5"/>
+              <text id="mpCbTick1" x="898" y="55" fill="var(--chart-text)" font-size="10" font-family="monospace" text-anchor="end">3200°</text>
 
               <!-- Tick 2 (Upper Mid) -->
-              <line id="mpCbLine2" x1="900" y1="188" x2="906" y2="188" stroke="#00f7ff" stroke-width="1.2"/>
-              <text id="mpCbTick2" x="898" y="191" fill="#00f7ff" font-size="9" font-family="monospace" text-anchor="end">1650°</text>
+              <line id="mpCbLine2" x1="900" y1="188" x2="906" y2="188" stroke="var(--chart-cyan)" stroke-width="1.5"/>
+              <text id="mpCbTick2" x="898" y="191" fill="var(--chart-cyan)" font-size="10" font-family="monospace" text-anchor="end">1650°</text>
 
               <!-- Tick 3 (Center) -->
-              <line id="mpCbLine3" x1="900" y1="210" x2="906" y2="210" stroke="#f59e0b" stroke-width="1.2"/>
-              <text id="mpCbTick3" x="898" y="213" fill="#f59e0b" font-size="9" font-family="monospace" text-anchor="end">1600°</text>
+              <line id="mpCbLine3" x1="900" y1="210" x2="906" y2="210" stroke="var(--chart-amber)" stroke-width="1.5"/>
+              <text id="mpCbTick3" x="898" y="213" fill="var(--chart-amber)" font-size="10" font-family="monospace" text-anchor="end">1600°</text>
 
               <!-- Tick 4 (Lower Mid) -->
-              <line id="mpCbLine4" x1="900" y1="272" x2="906" y2="272" stroke="#fbbf24" stroke-width="1.2"/>
-              <text id="mpCbTick4" x="898" y="275" fill="#fbbf24" font-size="9" font-family="monospace" text-anchor="end">995°</text>
+              <line id="mpCbLine4" x1="900" y1="272" x2="906" y2="272" stroke="var(--chart-amber)" stroke-width="1.5"/>
+              <text id="mpCbTick4" x="898" y="275" fill="var(--chart-amber)" font-size="10" font-family="monospace" text-anchor="end">995°</text>
 
               <!-- Tick 5 (Baseline) -->
-              <line id="mpCbLine5" x1="900" y1="365" x2="906" y2="365" stroke="#94a3b8" stroke-width="1.2"/>
-              <text id="mpCbTick5" x="898" y="368" fill="#94a3b8" font-size="9" font-family="monospace" text-anchor="end">35°</text>
+              <line id="mpCbLine5" x1="900" y1="365" x2="906" y2="365" stroke="var(--chart-secondary)" stroke-width="1.5"/>
+              <text id="mpCbTick5" x="898" y="368" fill="var(--chart-secondary)" font-size="10" font-family="monospace" text-anchor="end">35°</text>
 
-              <text id="mpCbFooter1" x="915" y="396" fill="#94a3b8" font-size="8.5" font-family="monospace" text-anchor="middle">Coen Hybrid</text>
-              <text id="mpCbFooter2" x="915" y="408" fill="#64748b" font-size="8.5" font-family="monospace" text-anchor="middle">Thermal Field</text>
+              <text id="mpCbFooter1" x="915" y="396" fill="var(--chart-secondary)" font-size="9" font-family="monospace" text-anchor="middle">Coen Hybrid</text>
+              <text id="mpCbFooter2" x="915" y="408" fill="var(--chart-secondary)" font-size="9" font-family="monospace" text-anchor="middle">Thermal Field</text>
               <text id="mpCbActiveLegend" x="915" y="422" fill="#38bdf8" font-size="8" font-family="monospace" text-anchor="middle"></text>
             </g>
           </svg>
@@ -7495,46 +7499,46 @@ window.addEventListener('click', function(e) {
               </div>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-              <div style="background: #05080c; border: 1px solid #16202c; border-radius: 8px; padding: 12px;">
+              <div style="background: var(--chart-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-                  <span style="font-weight: 700; color: #fbbf24;">Fig. 2(a): Dimensionless Cooling Rate ∂T̄/∂t̄</span>
+                  <span style="font-weight: 800; color: var(--chart-amber);">Fig. 2(a): Dimensionless Cooling Rate ∂T̄/∂t̄</span>
                   <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="color: #718da9; font-family: monospace;">Max at surface (z=0)</span>
+                    <span style="color: var(--chart-secondary); font-family: monospace; font-weight: 700;">Max at surface (z=0)</span>
                     <button type="button" class="chart-dl-btn" id="btnDlDimRate" onclick="downloadDashboardGraph('bonthaDimRateSvg', 'dimensionless-cooling-rate', 'Fig. 2(a): Dimensionless Cooling Rate')" aria-label="Download Dimensionless Cooling Rate graph as PNG">↓ PNG</button>
                   </div>
                 </div>
                 <svg id="bonthaDimRateSvg" viewBox="0 0 380 200" style="width: 100%; height: auto;">
-                  <line x1="45" y1="165" x2="360" y2="165" stroke="#334155" stroke-width="1"/>
-                  <line x1="45" y1="20" x2="45" y2="165" stroke="#334155" stroke-width="1"/>
-                  <text x="200" y="190" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">Normalized Temperature T̄m</text>
-                  <text x="18" y="95" fill="#94a3b8" font-size="10" text-anchor="middle" transform="rotate(-90 18 95)" font-family="monospace">∂T̄/∂t̄</text>
+                  <line x1="45" y1="165" x2="360" y2="165" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+                  <line x1="45" y1="20" x2="45" y2="165" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+                  <text class="axis-label" x="200" y="190" fill="var(--chart-text)" text-anchor="middle" font-family="monospace">Normalized Temperature T̄m</text>
+                  <text class="axis-label" x="18" y="95" fill="var(--chart-text)" text-anchor="middle" transform="rotate(-90 18 95)" font-family="monospace">∂T̄/∂t̄</text>
                   <!-- Universal curves -->
-                  <path d="M 50 40 Q 150 90 350 160" fill="none" stroke="#fbbf24" stroke-width="2"/>
-                  <path d="M 50 65 Q 160 115 350 162" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 2"/>
-                  <path d="M 50 95 Q 180 135 350 164" fill="none" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2 2"/>
-                  <circle id="bnDimPtRate" cx="110" cy="72" r="5" fill="#50d8e9" stroke="#ffffff" stroke-width="1.5"/>
-                  <text id="bnDimLblRate" x="120" y="68" fill="#50d8e9" font-size="9" font-family="monospace">Operating Point</text>
+                  <path d="M 50 40 Q 150 90 350 160" fill="none" stroke="var(--chart-amber)" stroke-width="var(--chart-curve-width)"/>
+                  <path d="M 50 65 Q 160 115 350 162" fill="none" stroke="var(--chart-amber)" stroke-width="var(--chart-threshold-width)" stroke-dasharray="5 3" opacity="0.85"/>
+                  <path d="M 50 95 Q 180 135 350 164" fill="none" stroke="var(--chart-amber)" stroke-width="2" stroke-dasharray="3 3" opacity="0.65"/>
+                  <circle id="bnDimPtRate" cx="110" cy="72" r="5.5" fill="var(--chart-cyan)" stroke="var(--chart-active)" stroke-width="var(--chart-marker-stroke)"/>
+                  <text id="bnDimLblRate" x="120" y="68" fill="var(--chart-cyan)" font-size="11" font-weight="800" font-family="monospace">Operating Point</text>
                 </svg>
               </div>
-              <div style="background: #05080c; border: 1px solid #16202c; border-radius: 8px; padding: 12px;">
+              <div style="background: var(--chart-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-                  <span style="font-weight: 700; color: #38bdf8;">Fig. 2(b): Dimensionless Thermal Gradient |∇̄T̄|</span>
+                  <span style="font-weight: 800; color: var(--chart-cyan);">Fig. 2(b): Dimensionless Thermal Gradient |∇̄T̄|</span>
                   <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="color: #718da9; font-family: monospace;">Max at root (z=zm)</span>
+                    <span style="color: var(--chart-secondary); font-family: monospace; font-weight: 700;">Max at root (z=zm)</span>
                     <button type="button" class="chart-dl-btn" id="btnDlDimGrad" onclick="downloadDashboardGraph('bonthaDimGradSvg', 'dimensionless-thermal-gradient', 'Fig. 2(b): Dimensionless Thermal Gradient')" aria-label="Download Dimensionless Thermal Gradient graph as PNG">↓ PNG</button>
                   </div>
                 </div>
                 <svg id="bonthaDimGradSvg" viewBox="0 0 380 200" style="width: 100%; height: auto;">
-                  <line x1="45" y1="165" x2="360" y2="165" stroke="#334155" stroke-width="1"/>
-                  <line x1="45" y1="20" x2="45" y2="165" stroke="#334155" stroke-width="1"/>
-                  <text x="200" y="190" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">Normalized Temperature T̄m</text>
-                  <text x="18" y="95" fill="#94a3b8" font-size="10" text-anchor="middle" transform="rotate(-90 18 95)" font-family="monospace">|∇̄T̄|</text>
+                  <line x1="45" y1="165" x2="360" y2="165" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+                  <line x1="45" y1="20" x2="45" y2="165" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/>
+                  <text class="axis-label" x="200" y="190" fill="var(--chart-text)" text-anchor="middle" font-family="monospace">Normalized Temperature T̄m</text>
+                  <text class="axis-label" x="18" y="95" fill="var(--chart-text)" text-anchor="middle" transform="rotate(-90 18 95)" font-family="monospace">|∇̄T̄|</text>
                   <!-- Universal curves -->
-                  <path d="M 50 25 Q 140 80 350 155" fill="none" stroke="#38bdf8" stroke-width="2"/>
-                  <path d="M 50 50 Q 160 100 350 158" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 2"/>
-                  <path d="M 50 80 Q 180 120 350 161" fill="none" stroke="#0369a1" stroke-width="1.2" stroke-dasharray="2 2"/>
-                  <circle id="bnDimPtGrad" cx="110" cy="62" r="5" fill="#f43f5e" stroke="#ffffff" stroke-width="1.5"/>
-                  <text id="bnDimLblGrad" x="120" y="58" fill="#f43f5e" font-size="9" font-family="monospace">Root Gradient</text>
+                  <path d="M 50 25 Q 140 80 350 155" fill="none" stroke="var(--chart-cyan)" stroke-width="var(--chart-curve-width)"/>
+                  <path d="M 50 50 Q 160 100 350 158" fill="none" stroke="var(--chart-cyan)" stroke-width="var(--chart-threshold-width)" stroke-dasharray="5 3" opacity="0.85"/>
+                  <path d="M 50 80 Q 180 120 350 161" fill="none" stroke="var(--chart-cyan)" stroke-width="2" stroke-dasharray="3 3" opacity="0.65"/>
+                  <circle id="bnDimPtGrad" cx="110" cy="62" r="5.5" fill="var(--chart-red)" stroke="var(--chart-active)" stroke-width="var(--chart-marker-stroke)"/>
+                  <text id="bnDimLblGrad" x="120" y="58" fill="var(--chart-red)" font-size="11" font-weight="800" font-family="monospace">Root Gradient</text>
                 </svg>
               </div>
             </div>
@@ -10468,11 +10472,11 @@ function updateDefectMapSvg(proc, p, v) {
     if (ticks) {
       const xTicks = spec.xTicks.map((xt) => {
         const xx = mapX(xt).toFixed(1);
-        return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="${xx}" y="328" text-anchor="middle">${xt}</text>`;
+        return `<line x1="${xx}" y1="310" x2="${xx}" y2="315" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/><text class="chart-axis-label" x="${xx}" y="328" text-anchor="middle">${xt}</text>`;
       }).join('');
       const yTicks = spec.yTicks.map((yt) => {
         const yy = mapY(yt).toFixed(1);
-        return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="var(--chart-axis)" stroke-opacity="var(--chart-grid)"/><text class="chart-axis-label" x="60" y="${parseFloat(yy) + 3}" text-anchor="end">${yt}</text>`;
+        return `<line x1="65" y1="${yy}" x2="70" y2="${yy}" stroke="var(--chart-axis)" stroke-width="var(--chart-axis-width)"/><text class="chart-axis-label" x="60" y="${parseFloat(yy) + 3}" text-anchor="end">${yt}</text>`;
       }).join('');
       ticks.innerHTML = xTicks + yTicks;
     }
@@ -12823,6 +12827,7 @@ function _getTwinCadColorCache(mesh, sf, aPrimeVal) {
 
 function drawTwinOrientationTriad(drawCtx, w, h) {
   if (!drawCtx) return;
+  const th = getChartThemeTokens();
   const cx = 42;
   const cy = h - 42;
   const armLen = 19;
@@ -12831,9 +12836,9 @@ function drawTwinOrientationTriad(drawCtx, w, h) {
 
   // World mapping matches renderTwinCadMesh: CAD X -> (1,0,0), CAD Y -> (0,0,1), +Z Build -> (0,1,0)
   const rawAxes = [
-    { label: 'X', color: '#f87171', wx: 1, wy: 0, wz: 0 },
-    { label: 'Y', color: '#34d399', wx: 0, wy: 0, wz: 1 },
-    { label: '+Z Build', color: '#38bdf8', wx: 0, wy: 1, wz: 0 }
+    { label: 'X', color: th.red, wx: 1, wy: 0, wz: 0 },
+    { label: 'Y', color: th.emerald, wx: 0, wy: 0, wz: 1 },
+    { label: '+Z Build', color: th.cyan, wx: 0, wy: 1, wz: 0 }
   ];
 
   const projected = rawAxes.map((ax) => {
@@ -12852,9 +12857,9 @@ function drawTwinOrientationTriad(drawCtx, w, h) {
   projected.sort((a, b) => b.zDepth - a.zDepth);
 
   drawCtx.save();
-  drawCtx.fillStyle = 'rgba(7, 11, 20, 0.78)';
-  drawCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-  drawCtx.lineWidth = 1;
+  drawCtx.fillStyle = th.isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(7, 11, 20, 0.84)';
+  drawCtx.strokeStyle = th.borderSubtle;
+  drawCtx.lineWidth = 1.5;
   drawCtx.beginPath();
   if (drawCtx.roundRect) {
     drawCtx.roundRect(14, h - 70, 56, 56, 10);
@@ -12864,14 +12869,14 @@ function drawTwinOrientationTriad(drawCtx, w, h) {
   drawCtx.fill();
   drawCtx.stroke();
 
-  drawCtx.font = 'bold 9.5px "JetBrains Mono", monospace';
+  drawCtx.font = 'bold 10.5px "JetBrains Mono", monospace';
   drawCtx.textBaseline = 'middle';
   for (let i = 0; i < projected.length; i++) {
     const ax = projected[i];
     const tx = cx + ax.dx;
     const ty = cy + ax.dy;
     drawCtx.strokeStyle = ax.color;
-    drawCtx.lineWidth = 2;
+    drawCtx.lineWidth = 2.4;
     drawCtx.beginPath();
     drawCtx.moveTo(cx, cy);
     drawCtx.lineTo(tx, ty);
@@ -12879,7 +12884,7 @@ function drawTwinOrientationTriad(drawCtx, w, h) {
 
     drawCtx.fillStyle = ax.color;
     drawCtx.beginPath();
-    drawCtx.arc(tx, ty, 2.5, 0, Math.PI * 2);
+    drawCtx.arc(tx, ty, 3, 0, Math.PI * 2);
     drawCtx.fill();
 
     const lblX = Math.max(10, Math.min(w - 58, cx + ax.dx * 1.38));
@@ -12888,9 +12893,9 @@ function drawTwinOrientationTriad(drawCtx, w, h) {
     drawCtx.fillText(ax.label, lblX, lblY);
   }
 
-  drawCtx.fillStyle = '#e2e8f0';
+  drawCtx.fillStyle = th.axis;
   drawCtx.beginPath();
-  drawCtx.arc(cx, cy, 2.2, 0, Math.PI * 2);
+  drawCtx.arc(cx, cy, 2.5, 0, Math.PI * 2);
   drawCtx.fill();
   drawCtx.restore();
 }
@@ -12944,29 +12949,30 @@ function drawTwinHotspotPins(drawCtx, pins, w, h, hasTopWarning) {
     }
   }
 
+  const thPins = getChartThemeTokens();
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
     const lineEndX = b.px > b.bx + b.bw * 0.5 ? b.bx + b.bw : b.bx;
     const lineEndY = b.by + b.bh * 0.5;
 
-    drawCtx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
-    drawCtx.lineWidth = 1.2;
+    drawCtx.strokeStyle = thPins.axis;
+    drawCtx.lineWidth = 1.6;
     drawCtx.beginPath();
     drawCtx.moveTo(b.px, b.py);
     drawCtx.lineTo(lineEndX, lineEndY);
     drawCtx.stroke();
 
     drawCtx.fillStyle = b.accent;
-    drawCtx.strokeStyle = '#ffffff';
-    drawCtx.lineWidth = 1.5;
+    drawCtx.strokeStyle = thPins.active;
+    drawCtx.lineWidth = 1.8;
     drawCtx.beginPath();
-    drawCtx.arc(b.px, b.py, 4, 0, Math.PI * 2);
+    drawCtx.arc(b.px, b.py, 4.5, 0, Math.PI * 2);
     drawCtx.fill();
     drawCtx.stroke();
 
-    drawCtx.fillStyle = 'rgba(7, 11, 20, 0.92)';
+    drawCtx.fillStyle = thPins.isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(7, 11, 20, 0.94)';
     drawCtx.strokeStyle = b.accent;
-    drawCtx.lineWidth = 1;
+    drawCtx.lineWidth = 1.5;
     drawCtx.beginPath();
     if (drawCtx.roundRect) {
       drawCtx.roundRect(b.bx, b.by, b.bw, b.bh, 5);
@@ -12976,7 +12982,7 @@ function drawTwinHotspotPins(drawCtx, pins, w, h, hasTopWarning) {
     drawCtx.fill();
     drawCtx.stroke();
 
-    drawCtx.fillStyle = '#f8fafc';
+    drawCtx.fillStyle = thPins.text;
     drawCtx.textAlign = 'left';
     drawCtx.textBaseline = 'middle';
     drawCtx.fillText(b.text, b.bx + 7, b.by + b.bh * 0.5 + 0.5);
@@ -12990,13 +12996,16 @@ function _formatTwinCoolingRateShort(val) {
 
 function _drawTwinSplitOverlay(drawCtx, w, h, xSplit, pairState, hasTopWarning) {
   if (!drawCtx || !twinSplitMode || !pairState) return;
+  const thSp = getChartThemeTokens();
   drawCtx.save();
 
-  // Glowing vertical split curtain divider
-  drawCtx.shadowColor = 'rgba(56, 189, 248, 0.65)';
-  drawCtx.shadowBlur = 10;
-  drawCtx.strokeStyle = '#e0f2fe';
-  drawCtx.lineWidth = 2;
+  // High-contrast vertical split curtain divider
+  if (!thSp.isLight) {
+    drawCtx.shadowColor = 'rgba(56, 189, 248, 0.65)';
+    drawCtx.shadowBlur = 10;
+  }
+  drawCtx.strokeStyle = thSp.active;
+  drawCtx.lineWidth = 2.4;
   drawCtx.beginPath();
   drawCtx.moveTo(xSplit, 0);
   drawCtx.lineTo(xSplit, h);
@@ -13005,15 +13014,15 @@ function _drawTwinSplitOverlay(drawCtx, w, h, xSplit, pairState, hasTopWarning) 
 
   // Circular drag grip handle at vertical midpoint
   const cy = Math.round(h * 0.5);
-  drawCtx.fillStyle = 'rgba(7, 11, 20, 0.94)';
-  drawCtx.strokeStyle = '#38bdf8';
-  drawCtx.lineWidth = 1.6;
+  drawCtx.fillStyle = thSp.isLight ? '#ffffff' : 'rgba(7, 11, 20, 0.95)';
+  drawCtx.strokeStyle = thSp.cyan;
+  drawCtx.lineWidth = 2;
   drawCtx.beginPath();
   drawCtx.arc(xSplit, cy, 14, 0, Math.PI * 2);
   drawCtx.fill();
   drawCtx.stroke();
 
-  drawCtx.fillStyle = '#f8fafc';
+  drawCtx.fillStyle = thSp.text;
   drawCtx.font = 'bold 10px "Inter", sans-serif';
   drawCtx.textAlign = 'center';
   drawCtx.textBaseline = 'middle';
@@ -13036,13 +13045,13 @@ function _drawTwinSplitOverlay(drawCtx, w, h, xSplit, pairState, hasTopWarning) 
 
   const leftTxt = `${pairState.leftLabel}: ${leftStat}`;
   const rightTxt = `${pairState.rightLabel}: ${rightStat}`;
-  drawCtx.font = 'bold 10.5px "JetBrains Mono", monospace';
+  drawCtx.font = 'bold 11px "JetBrains Mono", monospace';
   const topY = hasTopWarning ? 40 : 12;
 
   const lw = Math.round(drawCtx.measureText(leftTxt).width + 18);
-  drawCtx.fillStyle = 'rgba(7, 11, 20, 0.90)';
-  drawCtx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
-  drawCtx.lineWidth = 1;
+  drawCtx.fillStyle = thSp.isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(7, 11, 20, 0.92)';
+  drawCtx.strokeStyle = thSp.red;
+  drawCtx.lineWidth = 1.6;
   drawCtx.beginPath();
   if (drawCtx.roundRect) {
     drawCtx.roundRect(14, topY, lw, 22, 6);
@@ -13051,15 +13060,15 @@ function _drawTwinSplitOverlay(drawCtx, w, h, xSplit, pairState, hasTopWarning) 
   }
   drawCtx.fill();
   drawCtx.stroke();
-  drawCtx.fillStyle = '#fecaca';
+  drawCtx.fillStyle = thSp.red;
   drawCtx.textAlign = 'left';
   drawCtx.textBaseline = 'middle';
   drawCtx.fillText(leftTxt, 23, topY + 11.5);
 
   const rw = Math.round(drawCtx.measureText(rightTxt).width + 18);
   const rx = Math.max(14, w - rw - 14);
-  drawCtx.fillStyle = 'rgba(7, 11, 20, 0.90)';
-  drawCtx.strokeStyle = 'rgba(52, 211, 153, 0.78)';
+  drawCtx.fillStyle = thSp.isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(7, 11, 20, 0.92)';
+  drawCtx.strokeStyle = thSp.emerald;
   drawCtx.beginPath();
   if (drawCtx.roundRect) {
     drawCtx.roundRect(rx, topY, rw, 22, 6);
@@ -13068,13 +13077,14 @@ function _drawTwinSplitOverlay(drawCtx, w, h, xSplit, pairState, hasTopWarning) 
   }
   drawCtx.fill();
   drawCtx.stroke();
-  drawCtx.fillStyle = '#a7f3d0';
+  drawCtx.fillStyle = thSp.emerald;
   drawCtx.fillText(rightTxt, rx + 9, topY + 11.5);
   drawCtx.restore();
 }
 
 function exportTwinPngSnapshot() {
   if (!canvas || !ctx) return;
+  const thExp = getChartThemeTokens(true);
   const w = canvas.width || 760;
   const h = canvas.height || 420;
   const off = document.createElement('canvas');
@@ -13090,12 +13100,17 @@ function exportTwinPngSnapshot() {
   const modeSlug = String(twinMode || 'residual-stress').replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'field';
 
   try {
-    const grad = octx.createRadialGradient(w * 0.9, h * 0.9, 20, w, h, w * 1.4);
-    grad.addColorStop(0, '#111827');
-    grad.addColorStop(0.65, '#090e18');
-    grad.addColorStop(1, '#050811');
-    octx.fillStyle = grad;
-    octx.fillRect(0, 0, off.width, off.height);
+    if (thExp.isLight) {
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, off.width, off.height);
+    } else {
+      const grad = octx.createRadialGradient(w * 0.9, h * 0.9, 20, w, h, w * 1.4);
+      grad.addColorStop(0, '#111827');
+      grad.addColorStop(0.65, '#090e18');
+      grad.addColorStop(1, '#050811');
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, off.width, off.height);
+    }
 
     octx.save();
     octx.scale(2, 2);
@@ -13106,9 +13121,9 @@ function exportTwinPngSnapshot() {
 
     // Crisp metadata footer stamp on exported report image
     const stampText = String(sf.contextHudSummary || `Ti-6Al-4V • ${procSlug.toUpperCase()} • Non-FEA Screening`).slice(0, 110);
-    octx.fillStyle = 'rgba(7, 11, 20, 0.86)';
+    octx.fillStyle = thExp.isLight ? 'rgba(241, 245, 249, 0.95)' : 'rgba(7, 11, 20, 0.88)';
     octx.fillRect(0, off.height - 34, off.width, 34);
-    octx.fillStyle = '#cbd5e1';
+    octx.fillStyle = thExp.text;
     octx.font = 'bold 18px "JetBrains Mono", monospace';
     octx.textAlign = 'right';
     octx.textBaseline = 'middle';
@@ -13395,11 +13410,12 @@ function renderTwinCadMesh(w, h, sf, aPrimeVal, warpageAmp, nlx, nly, nlz) {
   }
 
   if (cutaway || sliceDepth < 98) {
+    const thCut = getChartThemeTokens();
     const zFocusWorld = sliceDepth < 98 ? ((zCutMax - cz) * normScale) : 0;
     const pTarget = project(0, zFocusWorld, 0, w, h);
     ctx.beginPath();
-    ctx.arc(pTarget.px, pTarget.py, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
+    ctx.arc(pTarget.px, pTarget.py, 4, 0, Math.PI * 2);
+    ctx.fillStyle = thCut.active;
     ctx.fill();
 
     const coreVal = window.currentTwinCoreStress !== undefined ? window.currentTwinCoreStress : -30;
@@ -13411,9 +13427,9 @@ function renderTwinCadMesh(w, h, sf, aPrimeVal, warpageAmp, nlx, nly, nlz) {
     const tagX = Math.min(w - tw - 18, Math.max(16, pTarget.px + 12));
     const tagY = Math.max(24, Math.min(h - 32, pTarget.py - 8));
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1;
+    ctx.fillStyle = thCut.isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 42, 0.90)';
+    ctx.strokeStyle = thCut.cyan;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(tagX - 5, tagY - 13, tw + 10, 18, 4);
@@ -13423,19 +13439,21 @@ function renderTwinCadMesh(w, h, sf, aPrimeVal, warpageAmp, nlx, nly, nlz) {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = thCut.cyan;
     ctx.textAlign = 'left';
     ctx.fillText(tagText, tagX, tagY);
   }
 
   const hasWarpage = warpageAmp > 0;
   if (hasWarpage) {
+    const thW = getChartThemeTokens();
     const warnTxt = '⚠️ Thermal Warpage / Corner Lift Active (HI > 600 J/mm)';
     ctx.save();
-    ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+    ctx.font = 'bold 11px "JetBrains Mono", monospace';
     const wTw = ctx.measureText(warnTxt).width;
-    ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
-    ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+    ctx.fillStyle = thW.isLight ? 'rgba(254, 226, 226, 0.96)' : 'rgba(127, 29, 29, 0.88)';
+    ctx.strokeStyle = thW.red;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(14, 12, wTw + 16, 22, 6);
@@ -13444,7 +13462,7 @@ function renderTwinCadMesh(w, h, sf, aPrimeVal, warpageAmp, nlx, nly, nlz) {
     }
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#fecaca';
+    ctx.fillStyle = thW.isLight ? thW.red : '#fecaca';
     ctx.fillText(warnTxt, 22, 27);
     ctx.restore();
   }
@@ -13778,12 +13796,13 @@ function renderTwin() {
 
     // 4. Centerline & Slice/Cutaway Callouts
     if (cutaway || sliceDepth < 98) {
+      const thCut2 = getChartThemeTokens();
       const pTarget = sliceDepth < 98
         ? projectWithWarp(0, 0, zMax, zMaxNorm)
         : projectWithWarp(0, 0, 0, 0);
       ctx.beginPath();
-      ctx.arc(pTarget.px, pTarget.py, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
+      ctx.arc(pTarget.px, pTarget.py, 4, 0, Math.PI * 2);
+      ctx.fillStyle = thCut2.active;
       ctx.fill();
 
       const coreVal = window.currentTwinCoreStress !== undefined ? window.currentTwinCoreStress : -30;
@@ -13793,9 +13812,9 @@ function renderTwin() {
       const tagX = Math.min(w - tw - 18, Math.max(16, pTarget.px + 12));
       const tagY = Math.max(24, Math.min(h - 32, pTarget.py - 8));
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1;
+      ctx.fillStyle = thCut2.isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 42, 0.90)';
+      ctx.strokeStyle = thCut2.cyan;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       if (ctx.roundRect) {
         ctx.roundRect(tagX - 5, tagY - 13, tw + 10, 18, 4);
@@ -13805,7 +13824,7 @@ function renderTwin() {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = thCut2.cyan;
       ctx.textAlign = 'left';
       ctx.fillText(tagText, tagX, tagY);
     }
@@ -13813,12 +13832,13 @@ function renderTwin() {
     // 5. Subtle Thermal Warpage / Distortion Highlight in WAAM Overheating (HI > 600 J/mm)
     const hasWarpage = warpageAmp > 0;
     if (hasWarpage) {
+      const thW2 = getChartThemeTokens();
       const pRefA = project(0, 0, zMin, w, h);
       const pRefB = project(0, 0, zMax, w, h);
       ctx.save();
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = thW2.red;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(pRefA.px, pRefA.py);
       ctx.lineTo(pRefB.px, pRefB.py);
@@ -13826,10 +13846,11 @@ function renderTwin() {
       ctx.setLineDash([]);
 
       const warnTxt = '⚠️ Thermal Warpage / Sag Active (HI > 600 J/mm)';
-      ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
       const wTw = ctx.measureText(warnTxt).width;
-      ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+      ctx.fillStyle = thW2.isLight ? 'rgba(254, 226, 226, 0.96)' : 'rgba(127, 29, 29, 0.88)';
+      ctx.strokeStyle = thW2.red;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       if (ctx.roundRect) {
         ctx.roundRect(14, 12, wTw + 16, 22, 6);
@@ -13838,7 +13859,7 @@ function renderTwin() {
       }
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fecaca';
+      ctx.fillStyle = thW2.isLight ? thW2.red : '#fecaca';
       ctx.fillText(warnTxt, 22, 27);
       ctx.restore();
     }
@@ -15616,10 +15637,11 @@ function updateMeltPoolAndThermal() {
     const rearMsX = xBeam - 1.55 * 1.82 * span;
 
     let svgHtml = '';
+    const thMp = getChartThemeTokens();
 
     const buildMeltPoolGridSvg = (beamLineTopY, includeYGrid) => {
       if (!mpGrid) return '';
-      let g = `<g class="grid-lines" opacity="${mpHighGrid ? '0.9' : '0.5'}">`;
+      let g = `<g class="grid-lines" opacity="${mpHighGrid ? '1' : '0.82'}">`;
       const targetPx = isDedRegime ? 75 : 65;
       const rawStep = targetPx / Math.max(1e-5, scale);
       const candidates = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
@@ -15634,7 +15656,7 @@ function updateMeltPoolAndThermal() {
       for (let x = Math.max(-200000, minXGrid); x <= Math.min(200000, maxXGrid); x += gridStep) {
         const px = xBeam + x * scale;
         if (px >= 85 && px <= 860) {
-          g += `<line x1="${px.toFixed(1)}" y1="45" x2="${px.toFixed(1)}" y2="375" stroke="#1c2d42" stroke-width="0.9" stroke-dasharray="3 3"/>`;
+          g += `<line class="gridline" x1="${px.toFixed(1)}" y1="45" x2="${px.toFixed(1)}" y2="375" stroke="${thMp.grid}" stroke-width="${thMp.gridWidth}" stroke-dasharray="3 3"/>`;
           if (px >= 105 && px <= 845) {
             const distFromBeamPx = Math.abs(px - xBeam);
             const isNearBeam = (x !== 0 && distFromBeamPx < 52);
@@ -15643,7 +15665,7 @@ function updateMeltPoolAndThermal() {
               const absX = Math.abs(x);
               const sign = x > 0 ? '+' : (x < 0 ? '' : '');
               const xLbl = (x === 0) ? '0' : (absX >= 1000 ? sign + (x / 1000).toFixed(absX % 1000 === 0 ? 0 : 1) + 'mm' : sign + x + 'µm');
-              g += `<text x="${px.toFixed(1)}" y="393" fill="${x === 0 ? '#38bdf8' : '#94a3b8'}" font-size="9" font-family="monospace" text-anchor="middle" font-weight="${x === 0 ? 'bold' : 'normal'}">${xLbl}</text>`;
+              g += `<text class="chart-axis-label" x="${px.toFixed(1)}" y="395" fill="${x === 0 ? thMp.cyan : thMp.axis}" font-size="11.5" font-family="monospace" text-anchor="middle" font-weight="700">${xLbl}</text>`;
             }
           }
         }
@@ -15653,13 +15675,13 @@ function updateMeltPoolAndThermal() {
         for (let y = -yReach; y <= yReach; y += gridStep) {
           const py = 210 + y * scale;
           if (py >= 45 && py <= 375) {
-            g += `<line x1="80" y1="${py.toFixed(1)}" x2="860" y2="${py.toFixed(1)}" stroke="#1c2d42" stroke-width="0.9" stroke-dasharray="3 3"/>`;
+            g += `<line class="gridline" x1="80" y1="${py.toFixed(1)}" x2="860" y2="${py.toFixed(1)}" stroke="${thMp.grid}" stroke-width="${thMp.gridWidth}" stroke-dasharray="3 3"/>`;
           }
         }
-        g += `<line x1="80" y1="210" x2="860" y2="210" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="6 3" opacity="0.8"/>`;
-        g += `<text x="24" y="210" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="middle" transform="rotate(-90 24 210)" font-family="monospace">Transverse Width y</text>`;
+        g += `<line x1="80" y1="210" x2="860" y2="210" stroke="${thMp.cyan}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="6 3" opacity="0.88"/>`;
+        g += `<text class="axis-label" x="24" y="210" fill="${thMp.text}" font-size="13.5" font-weight="800" text-anchor="middle" transform="rotate(-90 24 210)" font-family="monospace">Transverse Width y</text>`;
       }
-      g += `<line x1="${xBeam}" y1="${beamLineTopY}" x2="${xBeam}" y2="375" stroke="#38bdf8" stroke-width="1.8" opacity="0.9"/>`;
+      g += `<line x1="${xBeam}" y1="${beamLineTopY}" x2="${xBeam}" y2="375" stroke="${thMp.cyan}" stroke-width="${thMp.thresholdWidth}" opacity="0.95"/>`;
       return g + `</g>`;
     };
 
@@ -15690,7 +15712,7 @@ function updateMeltPoolAndThermal() {
       const pathHaz = createTeardropPath(poolLength * 1.45, poolWidth * 1.48, 0.26, 1.25, scale, xBeam, 210.0);
 
       if (mpGrid) svgHtml += buildMeltPoolGridSvg(45, true);
-      svgHtml += `<text id="mpXAxisLabel" x="470" y="413" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="middle" font-family="monospace">${xAxisTitle}</text>`;
+      svgHtml += `<text id="mpXAxisLabel" class="axis-label" x="470" y="415" fill="${thMp.text}" font-size="13.5" font-weight="800" text-anchor="middle" font-family="monospace">${xAxisTitle}</text>`;
 
       // Hard-clipped Thermal Envelope strictly inside [80, 45, 780, 330] frame
       svgHtml += `<g class="thermal-shapes" clip-path="url(#mpFrameClip)">`;
@@ -15700,34 +15722,34 @@ function updateMeltPoolAndThermal() {
         const pathCoolOuter = createTeardropPath(poolLength * 1.48, poolWidth * 1.50, 0.25, 1.28, scale, xBeam, 210.0);
         const pathCoolInner = createTeardropPath(poolLength * 1.24, poolWidth * 1.24, 0.18, 1.06, scale, xBeam, 210.0);
         svgHtml += `<g class="mp-cooling-layer">`;
-        svgHtml += `<path d="${pathCoolOuter}" fill="url(#coolWakeGrad)" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="6 3" opacity="0.85"/>`;
-        svgHtml += `<path d="${pathCoolInner}" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>`;
+        svgHtml += `<path d="${pathCoolOuter}" fill="url(#coolWakeGrad)" stroke="${thMp.cyan}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="6 3" opacity="0.9"/>`;
+        svgHtml += `<path d="${pathCoolInner}" fill="none" stroke="${thMp.emerald}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="4 3" opacity="0.95"/>`;
         const p1X = Math.max(95, rearX);
         const p2X = Math.max(95, xBeam - 1.04 * span);
         const p3X = Math.max(95, xBeam - 1.32 * span);
-        svgHtml += `<line x1="${p1X.toFixed(1)}" y1="210" x2="${p3X.toFixed(1)}" y2="210" stroke="#34d399" stroke-width="2.2" stroke-dasharray="5 3" opacity="0.88"/>`;
-        svgHtml += `<circle cx="${p1X.toFixed(1)}" cy="210" r="4.2" fill="#67e8f9" stroke="#06191a" stroke-width="1.2"/>`;
-        svgHtml += `<circle cx="${p2X.toFixed(1)}" cy="210" r="3.8" fill="#34d399" stroke="#06191a" stroke-width="1.2"/>`;
+        svgHtml += `<line x1="${p1X.toFixed(1)}" y1="210" x2="${p3X.toFixed(1)}" y2="210" stroke="${thMp.emerald}" stroke-width="${thMp.curveWidth}" stroke-dasharray="5 3" opacity="0.95"/>`;
+        svgHtml += `<circle cx="${p1X.toFixed(1)}" cy="210" r="4.6" fill="${thMp.cyan}" stroke="${thMp.active}" stroke-width="${thMp.markerStroke * 0.7}"/>`;
+        svgHtml += `<circle cx="${p2X.toFixed(1)}" cy="210" r="4.2" fill="${thMp.emerald}" stroke="${thMp.active}" stroke-width="${thMp.markerStroke * 0.7}"/>`;
         if (p3X >= 98) {
-          svgHtml += `<circle cx="${p3X.toFixed(1)}" cy="210" r="3.4" fill="#38bdf8" stroke="#06191a" stroke-width="1.2"/>`;
+          svgHtml += `<circle cx="${p3X.toFixed(1)}" cy="210" r="3.8" fill="${thMp.cyan}" stroke="${thMp.active}" stroke-width="${thMp.markerStroke * 0.7}"/>`;
         }
         const coolBadgeX = Math.max(134, Math.min(rearX - 12, p2X));
         const coolBadgeY = 178;
-        svgHtml += `<rect x="${(coolBadgeX - 44).toFixed(1)}" y="${coolBadgeY}" width="88" height="15" rx="4" fill="#06191a" stroke="#34d399" stroke-width="0.9"/>`;
-        svgHtml += `<text x="${coolBadgeX.toFixed(1)}" y="${coolBadgeY + 10.5}" fill="#a7f3d0" font-size="8.2" font-family="monospace" text-anchor="middle">Ṫ=${fmtMpSci(coolSolidusKs)} K/s</text>`;
+        svgHtml += `<rect x="${(coolBadgeX - 46).toFixed(1)}" y="${coolBadgeY}" width="92" height="16" rx="4" fill="${thMp.bg}" stroke="${thMp.emerald}" stroke-width="1.3"/>`;
+        svgHtml += `<text x="${coolBadgeX.toFixed(1)}" y="${coolBadgeY + 11}" fill="${thMp.emerald}" font-size="9" font-weight="800" font-family="monospace" text-anchor="middle">Ṫ=${fmtMpSci(coolSolidusKs)} K/s</text>`;
         svgHtml += `</g>`;
       }
 
       // Pyrometry Ms (575°C) Isotherm & t8/5 cooling line (when Temperature or Cooling is visible)
       if (mpPyrometry && !isOpticalAborted && (mpShowTemp || mpShowCooling)) {
         const pathMs = createTeardropPath(poolLength * 1.52, poolWidth * 1.62, 0.30, 1.32, scale, xBeam, 210.0);
-        svgHtml += `<path d="${pathMs}" fill="none" stroke="#a855f7" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.75"/>`;
+        svgHtml += `<path d="${pathMs}" fill="none" stroke="${thMp.violet}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="4 3" opacity="0.88"/>`;
         const msLblX = Math.max(95, Math.min(xBeam - 160, rearX - 0.35 * span));
         const msLblY = Math.max(102, Math.min(136, Math.round(210 - halfW * 1.62 - 8)));
         svgHtml += `
           <g class="ms-label">
-            <rect x="${(msLblX - 4).toFixed(1)}" y="${(msLblY - 10).toFixed(1)}" width="158" height="14" rx="3" fill="#070c14" fill-opacity="0.85" stroke="#a855f7" stroke-width="0.7"/>
-            <text x="${msLblX.toFixed(1)}" y="${msLblY.toFixed(1)}" fill="#c084fc" font-size="9" font-family="monospace">Ms (575°C) Martensite Start</text>
+            <rect x="${(msLblX - 4).toFixed(1)}" y="${(msLblY - 10).toFixed(1)}" width="166" height="15" rx="3" fill="${thMp.bg}" fill-opacity="0.92" stroke="${thMp.violet}" stroke-width="1.1"/>
+            <text x="${msLblX.toFixed(1)}" y="${msLblY.toFixed(1)}" fill="${thMp.violet}" font-size="9.5" font-weight="800" font-family="monospace">Ms (575°C) Martensite Start</text>
           </g>
         `;
 
@@ -15736,22 +15758,22 @@ function updateMeltPoolAndThermal() {
         const t85_X2 = xBeam - 1.24 * poolLength * scale;
         if (t85_X2 >= 85 && t85_X1 <= 855) {
           const tBetaCenterX = Math.max(136, Math.min(795, (t85_X1 + t85_X2) / 2));
-          svgHtml += `<line x1="${t85_X1.toFixed(1)}" y1="210" x2="${t85_X2.toFixed(1)}" y2="210" stroke="#c084fc" stroke-width="3" stroke-linecap="round" opacity="0.85"/>`;
-          svgHtml += `<rect x="${(tBetaCenterX - 50).toFixed(1)}" y="216" width="100" height="14" rx="4" fill="#070c14" stroke="#a855f7" stroke-width="0.8"/>`;
-          svgHtml += `<text x="${tBetaCenterX.toFixed(1)}" y="226" fill="#e9d5ff" font-size="8.5" font-family="monospace" text-anchor="middle">t_β/Ms = ${tBetaMs} ms</text>`;
+          svgHtml += `<line x1="${t85_X1.toFixed(1)}" y1="210" x2="${t85_X2.toFixed(1)}" y2="210" stroke="${thMp.violet}" stroke-width="${thMp.curveWidth}" stroke-linecap="round" opacity="0.92"/>`;
+          svgHtml += `<rect x="${(tBetaCenterX - 52).toFixed(1)}" y="216" width="104" height="15" rx="4" fill="${thMp.bg}" stroke="${thMp.violet}" stroke-width="1.2"/>`;
+          svgHtml += `<text x="${tBetaCenterX.toFixed(1)}" y="227" fill="${thMp.text}" font-size="9" font-weight="800" font-family="monospace" text-anchor="middle">t_β/Ms = ${tBetaMs} ms</text>`;
         }
       }
 
       if (mpShowTemp) {
-        svgHtml += `<path d="${pathHaz}" fill="url(#hazThermalHalo)" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/>`;
-        svgHtml += `<path d="${pathMushy}" fill="rgba(239, 68, 68, 0.22)" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+        svgHtml += `<path d="${pathHaz}" fill="url(#hazThermalHalo)" stroke="${thMp.amber}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="5 4" opacity="0.82"/>`;
+        svgHtml += `<path d="${pathMushy}" fill="rgba(239, 68, 68, 0.22)" stroke="${thMp.active}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="5 3"/>`;
         svgHtml += `<path d="${pathMushy}" fill="url(#mushyHatch)" opacity="0.8"/>`;
         svgHtml += isOpticalAborted
-          ? `<path d="${pathLiquid}" fill="#1e293b" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/>`
-          : `<path d="${pathLiquid}" fill="none" stroke="rgba(0, 247, 255, 0.24)" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquid}" fill="url(#moltenCoreGradient)" stroke="#00f7ff" stroke-width="2.4"/>`;
+          ? `<path d="${pathLiquid}" fill="${thMp.cardBg}" stroke="${thMp.red}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="4 2"/>`
+          : `<path d="${pathLiquid}" fill="none" stroke="${thMp.isLight ? 'rgba(3, 105, 161, 0.25)' : 'rgba(0, 247, 255, 0.28)'}" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquid}" fill="url(#moltenCoreGradient)" stroke="${thMp.cyan}" stroke-width="${thMp.curveWidth}"/>`;
       } else if (mpShowGradient || mpShowCooling) {
         // Minimal solidus reference contour when Temperature fill is toggled OFF so G & Ṫ remain anchored
-        svgHtml += `<path d="${pathLiquid}" fill="rgba(15, 23, 42, 0.42)" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="5 3" opacity="0.88"/>`;
+        svgHtml += `<path d="${pathLiquid}" fill="${thMp.isLight ? 'rgba(3, 105, 161, 0.14)' : 'rgba(15, 23, 42, 0.42)'}" stroke="${thMp.cyan}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="5 3" opacity="0.92"/>`;
       }
 
       // Thermal Gradient (G = |∇T|) Intensity Rim & Vector Arrows
@@ -15893,27 +15915,27 @@ function updateMeltPoolAndThermal() {
         const beamSubText = isOpticalAborted ? 'P = 0 W (Quenched) | Beam Off' : `Spot ∅ = ${effSpot} µm | P = ${effPDisplay}`;
 
         svgHtml += `
-          <rect x="${beamCalloutX}" y="52" width="${beamCalloutW}" height="32" rx="6" fill="#080e18" stroke="#38bdf8" stroke-width="1.2"/>
-          <text x="${beamCalloutX + 10}" y="65" fill="#ffffff" font-size="10.5" font-weight="bold">🎯 ${effSourceLabel} Center</text>
-          <text x="${beamCalloutX + 10}" y="77" fill="#38bdf8" font-size="8.5" font-family="monospace">${beamSubText}</text>
-          <line x1="${beamLineX1}" y1="84" x2="${beamLineX2.toFixed(1)}" y2="${beamLineY2.toFixed(1)}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 3"/>
+          <rect x="${beamCalloutX}" y="52" width="${beamCalloutW}" height="32" rx="6" fill="${thMp.bg}" stroke="${thMp.cyan}" stroke-width="1.5"/>
+          <text x="${beamCalloutX + 10}" y="65" fill="${thMp.text}" font-size="10.5" font-weight="bold">🎯 ${effSourceLabel} Center</text>
+          <text x="${beamCalloutX + 10}" y="77" fill="${thMp.cyan}" font-size="9" font-weight="700" font-family="monospace">${beamSubText}</text>
+          <line x1="${beamLineX1}" y1="84" x2="${beamLineX2.toFixed(1)}" y2="${beamLineY2.toFixed(1)}" stroke="${thMp.cyan}" stroke-width="1.4" stroke-dasharray="3 3"/>
 
           <!-- 2. Molten Pool (Liquid) Callout (Strictly pinned top-left at x = [90, 265], y in [52, 84]) -->
-          <rect x="90" y="52" width="175" height="32" rx="6" fill="#080e18" stroke="#00f7ff" stroke-width="1.2"/>
-          <text x="100" y="65" fill="#ffffff" font-size="10.5" font-weight="bold">💧 Molten Pool (Liquid)</text>
-          <text x="100" y="77" fill="#00f7ff" font-size="8.5" font-family="monospace">${isOpticalAborted ? `T = ${preheat}°C | ${preheat > 25 ? 'Preheated' : 'Ambient'}` : `T ≥ ${Math.round(alloy.liquidusC || 1650)}°C | Fully Molten Metal`}</text>
+          <rect x="90" y="52" width="175" height="32" rx="6" fill="${thMp.bg}" stroke="${thMp.cyan}" stroke-width="1.5"/>
+          <text x="100" y="65" fill="${thMp.text}" font-size="10.5" font-weight="bold">💧 Molten Pool (Liquid)</text>
+          <text x="100" y="77" fill="${thMp.cyan}" font-size="9" font-weight="700" font-family="monospace">${isOpticalAborted ? `T = ${preheat}°C | ${preheat > 25 ? 'Preheated' : 'Ambient'}` : `T ≥ ${Math.round(alloy.liquidusC || 1650)}°C | Fully Molten Metal`}</text>
         `;
 
         // Molten pool pointer line connects cleanly to rear-upper shoulder (well to the left of Width badge)
         const poolTargetX = Math.max(95, Math.min(rearX + 0.3 * span, midX - 45));
         const poolTargetY = 210 - halfW * 0.75;
         svgHtml += `
-          <line x1="175" y1="84" x2="${poolTargetX.toFixed(1)}" y2="${poolTargetY.toFixed(1)}" stroke="#00f7ff" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="175" y1="84" x2="${poolTargetX.toFixed(1)}" y2="${poolTargetY.toFixed(1)}" stroke="${thMp.cyan}" stroke-width="1.4" stroke-dasharray="3 3"/>
 
           <!-- 3. Mushy Solidification Zone Callout (Strictly bottom-left at x = [90, 275], y in [330, 362]) -->
-          <rect x="90" y="330" width="185" height="32" rx="6" fill="#080e18" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="4 2"/>
-          <text x="100" y="343" fill="#ffffff" font-size="10.5" font-weight="bold">❄️ Mushy Solidification Zone</text>
-          <text x="100" y="355" fill="#cbd5e1" font-size="8.5" font-family="monospace">1600°C ≤ T < 1650°C | Dendrites</text>
+          <rect x="90" y="330" width="185" height="32" rx="6" fill="${thMp.bg}" stroke="${thMp.axis}" stroke-width="1.5" stroke-dasharray="4 2"/>
+          <text x="100" y="343" fill="${thMp.text}" font-size="10.5" font-weight="bold">❄️ Mushy Solidification Zone</text>
+          <text x="100" y="355" fill="${thMp.secondary}" font-size="9" font-weight="700" font-family="monospace">1600°C ≤ T < 1650°C | Dendrites</text>
         `;
 
         // Mushy zone pointer connects to the rear tail
@@ -15922,12 +15944,12 @@ function updateMeltPoolAndThermal() {
         const surfBadgeW = Math.max(210, Math.round(aspectCallout.fullText.length * 6.5 + 24));
         const surfBadgeX = Math.max(295, 852 - surfBadgeW);
         svgHtml += `
-          <line x1="175" y1="330" x2="${mushyTargetX.toFixed(1)}" y2="${mushyTargetY.toFixed(1)}" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="175" y1="330" x2="${mushyTargetX.toFixed(1)}" y2="${mushyTargetY.toFixed(1)}" stroke="${thMp.axis}" stroke-width="1.4" stroke-dasharray="3 3"/>
           <!-- 4. Melt Pool Aspect Ratio (d/W) Synchronized Callout Badge -->
           <g id="mpAspectRatioBadge" class="mp-aspect-callout" aria-label="${aspectCallout.tooltip}" data-tooltip="${aspectCallout.tooltip}">
-            <rect x="${surfBadgeX}" y="326" width="${surfBadgeW}" height="38" rx="6" fill="${aspectCallout.bgColor}" stroke="${aspectCallout.borderColor}" stroke-width="1.3"/>
-            <text x="${surfBadgeX + 10}" y="340" fill="#94a3b8" font-size="10.5" font-weight="600">Melt Pool Aspect Ratio (d/W)</text>
-            <text x="${surfBadgeX + 10}" y="356" fill="${aspectCallout.color}" font-size="10.5" font-weight="bold" font-family="monospace">${aspectCallout.fullText}</text>
+            <rect x="${surfBadgeX}" y="326" width="${surfBadgeW}" height="38" rx="6" fill="${thMp.isLight ? '#ffffff' : aspectCallout.bgColor}" stroke="${aspectCallout.borderColor}" stroke-width="1.6"/>
+            <text x="${surfBadgeX + 10}" y="340" fill="${thMp.secondary}" font-size="10.5" font-weight="700">Melt Pool Aspect Ratio (d/W)</text>
+            <text x="${surfBadgeX + 10}" y="356" fill="${thMp.isLight ? thMp.text : aspectCallout.color}" font-size="10.5" font-weight="800" font-family="monospace">${aspectCallout.fullText}</text>
           </g>
         `;
       }
@@ -15936,22 +15958,22 @@ function updateMeltPoolAndThermal() {
       const zSurface = 145;
       const powderH = Math.max(8, t * scale);
 
-      svgHtml += `<rect x="80" y="${zSurface}" width="780" height="230" fill="#0a1222" fill-opacity="0.6"/>`;
+      svgHtml += `<rect x="80" y="${zSurface}" width="780" height="230" fill="${thMp.isLight ? '#e2e8f0' : '#0a1222'}" fill-opacity="${thMp.isLight ? '0.45' : '0.65'}"/>`;
 
       if (mpGrid) svgHtml += buildMeltPoolGridSvg(zSurface, false);
-      svgHtml += `<text id="mpXAxisLabel" x="470" y="413" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="middle" font-family="monospace">${xAxisTitle}</text>`;
+      svgHtml += `<text id="mpXAxisLabel" class="axis-label" x="470" y="415" fill="${thMp.text}" font-size="13.5" font-weight="800" text-anchor="middle" font-family="monospace">${xAxisTitle}</text>`;
 
       svgHtml += `
-        <rect x="80" y="${zSurface}" width="780" height="${powderH}" fill="#f59e0b" fill-opacity="0.12"/>
-        <line x1="80" y1="${zSurface + powderH}" x2="860" y2="${zSurface + powderH}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 2" opacity="0.6"/>
-        <text x="850" y="${zSurface + powderH - 4}" fill="#f59e0b" font-size="9.5" font-family="monospace" text-anchor="end">${isDedRegime ? 'Substrate Surface' : 'Powder Layer (t = ' + t + ' µm)'}</text>
+        <rect x="80" y="${zSurface}" width="780" height="${powderH}" fill="${thMp.amber}" fill-opacity="0.16"/>
+        <line x1="80" y1="${zSurface + powderH}" x2="860" y2="${zSurface + powderH}" stroke="${thMp.amber}" stroke-width="1.5" stroke-dasharray="4 2" opacity="0.8"/>
+        <text x="850" y="${zSurface + powderH - 4}" fill="${thMp.amber}" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="end">${isDedRegime ? 'Substrate Surface' : 'Powder Layer (t = ' + t + ' µm)'}</text>
       `;
 
       svgHtml += `
-        <line x1="80" y1="${zSurface}" x2="860" y2="${zSurface}" stroke="#38bdf8" stroke-width="2"/>
-        <text x="850" y="${zSurface - 6}" fill="#cbd5e1" font-size="11" font-weight="bold" font-family="monospace" text-anchor="end">Top Surface (z = 0)</text>
-        <text x="72" y="${zSurface + 4}" fill="#60a5fa" font-size="11" font-family="monospace" text-anchor="end">z = 0</text>
-        <text x="24" y="260" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="middle" transform="rotate(-90 24 260)" font-family="monospace">Penetration Depth z (µm)</text>
+        <line x1="80" y1="${zSurface}" x2="860" y2="${zSurface}" stroke="${thMp.cyan}" stroke-width="${thMp.axisWidth}"/>
+        <text x="850" y="${zSurface - 6}" fill="${thMp.text}" font-size="11.5" font-weight="800" font-family="monospace" text-anchor="end">Top Surface (z = 0)</text>
+        <text x="72" y="${zSurface + 4}" fill="${thMp.cyan}" font-size="11.5" font-weight="800" font-family="monospace" text-anchor="end">z = 0</text>
+        <text class="axis-label" x="24" y="260" fill="${thMp.text}" font-size="13.5" font-weight="800" text-anchor="middle" transform="rotate(-90 24 260)" font-family="monospace">Penetration Depth z (µm)</text>
       `;
 
       const pathLiquidZ = `M ${frontX.toFixed(1)} ${zSurface} C ${frontX.toFixed(1)} ${(zSurface + depthPx * 0.7).toFixed(1)}, ${(midX + 0.15 * span).toFixed(1)} ${(zSurface + depthPx).toFixed(1)}, ${midX.toFixed(1)} ${(zSurface + depthPx).toFixed(1)} C ${(midX - 0.3 * span).toFixed(1)} ${(zSurface + depthPx).toFixed(1)}, ${(rearX + 0.15 * span).toFixed(1)} ${(zSurface + depthPx * 0.4).toFixed(1)}, ${rearX.toFixed(1)} ${zSurface} Z`;
@@ -15961,20 +15983,20 @@ function updateMeltPoolAndThermal() {
       if (mpShowCooling && !isOpticalAborted) {
         const pathCoolZ = `M ${(frontX + 0.05 * span).toFixed(1)} ${zSurface} C ${(frontX + 0.05 * span).toFixed(1)} ${(zSurface + depthPx * 0.9).toFixed(1)}, ${(midX + 0.18 * span).toFixed(1)} ${(zSurface + depthPx * 1.42).toFixed(1)}, ${midX.toFixed(1)} ${(zSurface + depthPx * 1.42).toFixed(1)} C ${(midX - 0.34 * span).toFixed(1)} ${(zSurface + depthPx * 1.42).toFixed(1)}, ${(rearX - 0.26 * span).toFixed(1)} ${(zSurface + depthPx * 0.55).toFixed(1)}, ${(rearX - 0.26 * span).toFixed(1)} ${zSurface} Z`;
         svgHtml += `<g class="mp-cooling-layer mp-cooling-layer-xz">`;
-        svgHtml += `<path d="${pathCoolZ}" fill="url(#coolWakeGrad)" stroke="#34d399" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.88"/>`;
-        svgHtml += `<circle cx="${rearX.toFixed(1)}" cy="${zSurface}" r="3.8" fill="#67e8f9" stroke="#06191a" stroke-width="1.2"/>`;
-        svgHtml += `<circle cx="${(rearX - 0.22 * span).toFixed(1)}" cy="${(zSurface + depthPx * 0.32).toFixed(1)}" r="3.4" fill="#34d399" stroke="#06191a" stroke-width="1.2"/>`;
+        svgHtml += `<path d="${pathCoolZ}" fill="url(#coolWakeGrad)" stroke="${thMp.emerald}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="5 3" opacity="0.92"/>`;
+        svgHtml += `<circle cx="${rearX.toFixed(1)}" cy="${zSurface}" r="4.2" fill="${thMp.cyan}" stroke="${thMp.active}" stroke-width="1.4"/>`;
+        svgHtml += `<circle cx="${(rearX - 0.22 * span).toFixed(1)}" cy="${(zSurface + depthPx * 0.32).toFixed(1)}" r="3.8" fill="${thMp.emerald}" stroke="${thMp.active}" stroke-width="1.4"/>`;
         svgHtml += `</g>`;
       }
 
       if (mpShowTemp) {
-        svgHtml += `<path d="${pathHazZ}" fill="none" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.6"/>`;
-        svgHtml += `<path d="${pathMushyZ}" fill="rgba(239, 68, 68, 0.22)" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+        svgHtml += `<path d="${pathHazZ}" fill="none" stroke="${thMp.amber}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="4 4" opacity="0.8"/>`;
+        svgHtml += `<path d="${pathMushyZ}" fill="rgba(239, 68, 68, 0.22)" stroke="${thMp.active}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="5 3"/>`;
         svgHtml += isOpticalAborted
-          ? `<path d="${pathLiquidZ}" fill="#1e293b" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 2"/>`
-          : `<path d="${pathLiquidZ}" fill="none" stroke="rgba(0, 247, 255, 0.24)" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquidZ}" fill="url(#moltenCoreGradient)" stroke="#00f7ff" stroke-width="2.4"/>`;
+          ? `<path d="${pathLiquidZ}" fill="${thMp.cardBg}" stroke="${thMp.red}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="4 2"/>`
+          : `<path d="${pathLiquidZ}" fill="none" stroke="${thMp.isLight ? 'rgba(3, 105, 161, 0.25)' : 'rgba(0, 247, 255, 0.28)'}" stroke-width="7" stroke-linejoin="round"/><path d="${pathLiquidZ}" fill="url(#moltenCoreGradient)" stroke="${thMp.cyan}" stroke-width="${thMp.curveWidth}"/>`;
       } else if (mpShowGradient || mpShowCooling) {
-        svgHtml += `<path d="${pathLiquidZ}" fill="rgba(15, 23, 42, 0.42)" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="5 3" opacity="0.88"/>`;
+        svgHtml += `<path d="${pathLiquidZ}" fill="${thMp.isLight ? 'rgba(3, 105, 161, 0.14)' : 'rgba(15, 23, 42, 0.42)'}" stroke="${thMp.cyan}" stroke-width="${thMp.thresholdWidth}" stroke-dasharray="5 3" opacity="0.92"/>`;
       }
 
       if (mpShowGradient && !isOpticalAborted) {
@@ -16541,6 +16563,7 @@ function renderBonthaSolidificationPhysics(pLive, vLiveMs, spot, t, preheatLive)
   const polyEquiaxed = `${pathLower} L ${right} ${bottom} L ${left} ${bottom} Z`;
 
   let bSvg = '';
+  const thB = getChartThemeTokens();
   bSvg += `<path d="${polyColumnar}" fill="url(#columnarGradLarge)"/>`;
   bSvg += `<path d="${polyEquiaxed}" fill="url(#equiaxedGradLarge)"/>`;
 
@@ -16549,30 +16572,30 @@ function renderBonthaSolidificationPhysics(pLive, vLiveMs, spot, t, preheatLive)
   const maxGExp = isHighSpeedMode ? 7 : 6;
   for (let gExp = 0; gExp <= maxGExp; gExp++) {
     const y = mapY(gExp);
-    bSvg += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#172230" stroke-width="1" stroke-dasharray="3 3"/>`;
-    bSvg += `<text x="${left - 10}" y="${y + 4.5}" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="end" font-family="monospace">${pSupers[gExp]}</text>`;
+    bSvg += `<line class="gridline" x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${thB.grid}" stroke-width="${thB.gridWidth}" stroke-dasharray="3 3"/>`;
+    bSvg += `<text class="chart-axis-label" x="${left - 10}" y="${y + 4.5}" fill="${thB.axis}" font-size="12" font-weight="bold" text-anchor="end" font-family="monospace">${pSupers[gExp]}</text>`;
   }
   // X-axis grid lines (0.001 to 10 or 100)
   const xLabels = { '-3': '0.001', '-2': '0.01', '-1': '0.1', '0': '1', '1': '10', '2': '100' };
   const maxRExp = isHighSpeedMode ? 2 : 1;
   for (let rExp = -3; rExp <= maxRExp; rExp++) {
     const x = mapX(rExp);
-    bSvg += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="#172230" stroke-width="1" stroke-dasharray="3 3"/>`;
-    bSvg += `<text x="${x}" y="${bottom + 22}" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="middle" font-family="monospace">${xLabels[rExp]}</text>`;
+    bSvg += `<line class="gridline" x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="${thB.grid}" stroke-width="${thB.gridWidth}" stroke-dasharray="3 3"/>`;
+    bSvg += `<text class="chart-axis-label" x="${x}" y="${bottom + 22}" fill="${thB.axis}" font-size="12" font-weight="bold" text-anchor="middle" font-family="monospace">${xLabels[rExp]}</text>`;
   }
 
   // Boundary axes & titles
-  bSvg += `<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="#2e4057" stroke-width="1.5"/>`;
-  bSvg += `<line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="#2e4057" stroke-width="1.5"/>`;
-  bSvg += `<text x="${left + width / 2}" y="${bottom + 44}" fill="#f1f5f9" font-size="14" text-anchor="middle" font-weight="bold">Solidification Growth Rate R (cm/s)</text>`;
-  bSvg += `<text x="22" y="${top + height / 2}" fill="#f1f5f9" font-size="14" text-anchor="middle" font-weight="bold" transform="rotate(-90 22 ${top + height / 2})">Thermal Gradient G (K/cm)</text>`;
+  bSvg += `<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="${thB.axis}" stroke-width="${thB.axisWidth}"/>`;
+  bSvg += `<line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="${thB.axis}" stroke-width="${thB.axisWidth}"/>`;
+  bSvg += `<text class="axis-label" x="${left + width / 2}" y="${bottom + 44}" fill="${thB.text}" font-size="14" text-anchor="middle" font-weight="800">Solidification Growth Rate R (cm/s)</text>`;
+  bSvg += `<text class="axis-label" x="22" y="${top + height / 2}" fill="${thB.text}" font-size="14" text-anchor="middle" font-weight="800" transform="rotate(-90 22 ${top + height / 2})">Thermal Gradient G (K/cm)</text>`;
 
   // Boundary curves & labels
-  bSvg += `<path d="${pathUpper}" fill="none" stroke="#60a5fa" stroke-width="2.5"/>`;
-  bSvg += `<path d="${pathLower}" fill="none" stroke="#34d399" stroke-width="2.5" stroke-dasharray="6 3"/>`;
-  bSvg += `<text x="${mapX(-2.0)}" y="${mapY(4.8)}" fill="#93c5fd" font-size="15" font-weight="bold" letter-spacing="1.2">Fully Columnar</text>`;
-  bSvg += `<text x="${mapX(-0.5)}" y="${mapY(2.85)}" fill="#fcd34d" font-size="14" font-weight="bold">Mixed (Columnar + Equiaxed)</text>`;
-  bSvg += `<text x="${mapX(0.0)}" y="${mapY(1.1)}" fill="#6ee7b7" font-size="15" font-weight="bold" letter-spacing="1.2">Fully Equiaxed</text>`;
+  bSvg += `<path d="${pathUpper}" fill="none" stroke="${thB.cyan}" stroke-width="${thB.curveWidth}"/>`;
+  bSvg += `<path d="${pathLower}" fill="none" stroke="${thB.emerald}" stroke-width="${thB.curveWidth}" stroke-dasharray="7 4"/>`;
+  bSvg += `<text x="${mapX(-2.0)}" y="${mapY(4.8)}" fill="${thB.cyan}" font-size="15" font-weight="800" letter-spacing="1.0">Fully Columnar</text>`;
+  bSvg += `<text x="${mapX(-0.5)}" y="${mapY(2.85)}" fill="${thB.amber}" font-size="14" font-weight="800">Mixed (Columnar + Equiaxed)</text>`;
+  bSvg += `<text x="${mapX(0.0)}" y="${mapY(1.1)}" fill="${thB.emerald}" font-size="15" font-weight="800" letter-spacing="1.0">Fully Equiaxed</text>`;
 
   // Active Trajectory Points
   const trajPts = res.depthProfile.map(pt => {
@@ -16582,7 +16605,7 @@ function renderBonthaSolidificationPhysics(pLive, vLiveMs, spot, t, preheatLive)
   });
   const trajD = trajPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
 
-  // 3D FEM Overlay (dashed purple)
+  // 3D FEM Overlay (dashed violet)
   if (bonthaFemOverlay && res.femComparisonProfile && res.femComparisonProfile.length) {
     const femPts = res.femComparisonProfile.map(pt => {
       const lr = Math.log10(Math.max(1e-4, pt.R_cms));
@@ -16590,15 +16613,15 @@ function renderBonthaSolidificationPhysics(pLive, vLiveMs, spot, t, preheatLive)
       return { x: Math.max(left, Math.min(right, mapX(lr))), y: Math.max(top, Math.min(bottom, mapY(lg))) };
     });
     const femD = femPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-    bSvg += `<path d="${femD}" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-dasharray="5 3" opacity="0.9"/>`;
+    bSvg += `<path d="${femD}" fill="none" stroke="${thB.violet}" stroke-width="${thB.thresholdWidth}" stroke-dasharray="5 3" opacity="0.95"/>`;
   }
 
   // Draw Primary Trajectory Curve
-  bSvg += `<path d="${trajD}" fill="none" stroke="#50d8e9" stroke-width="3.5" stroke-linecap="round" opacity="0.95"/>`;
+  bSvg += `<path d="${trajD}" fill="none" stroke="${thB.cyan}" stroke-width="${Math.max(3.5, thB.curveWidth)}" stroke-linecap="round" opacity="0.98"/>`;
 
   // Intermediate stations
-  trajPts.slice(1, trajPts.length - 1).forEach((tp, idx) => {
-    bSvg += `<circle cx="${tp.x.toFixed(1)}" cy="${tp.y.toFixed(1)}" r="3" fill="#38bdf8" stroke="#0b1118" stroke-width="1.2"/>`;
+  trajPts.slice(1, trajPts.length - 1).forEach((tp) => {
+    bSvg += `<circle cx="${tp.x.toFixed(1)}" cy="${tp.y.toFixed(1)}" r="3.6" fill="${thB.cyan}" stroke="${thB.active}" stroke-width="${thB.markerStroke * 0.8}"/>`;
   });
 
   const rootPt = trajPts[trajPts.length - 1];
@@ -16606,8 +16629,8 @@ function renderBonthaSolidificationPhysics(pLive, vLiveMs, spot, t, preheatLive)
 
   const bndSurf = getKobrynBoundaries(surfPt.pt.R_cms);
   const yBoundSurf = mapY(bndSurf.logG_upper);
-  bSvg += `<line x1="${surfPt.x.toFixed(1)}" y1="${surfPt.y.toFixed(1)}" x2="${surfPt.x.toFixed(1)}" y2="${yBoundSurf.toFixed(1)}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 3"/>`;
-  bSvg += `<circle cx="${surfPt.x.toFixed(1)}" cy="${yBoundSurf.toFixed(1)}" r="3.5" fill="#38bdf8"/>`;
+  bSvg += `<line x1="${surfPt.x.toFixed(1)}" y1="${surfPt.y.toFixed(1)}" x2="${surfPt.x.toFixed(1)}" y2="${yBoundSurf.toFixed(1)}" stroke="${thB.cyan}" stroke-width="${thB.thresholdWidth}" stroke-dasharray="4 3"/>`;
+  bSvg += `<circle cx="${surfPt.x.toFixed(1)}" cy="${yBoundSurf.toFixed(1)}" r="4" fill="${thB.cyan}" stroke="${thB.active}" stroke-width="1.5"/>`;
 
   // Root Marker & Callout Box
   let rx = rootPt.x, ry = rootPt.y;
@@ -16615,10 +16638,10 @@ function renderBonthaSolidificationPhysics(pLive, vLiveMs, spot, t, preheatLive)
   let rBoxY = Math.max(top + 8, Math.min(bottom - 36, ry - 14));
   bSvg += `
     <g class="root-marker">
-      <polygon points="${rx},${ry - 8} ${rx + 7},${ry + 5} ${rx - 7},${ry + 5}" fill="#f43f5e" stroke="#ffffff" stroke-width="1.5"/>
-      <rect x="${rBoxX}" y="${rBoxY}" width="200" height="28" rx="6" fill="#080c14" stroke="#f43f5e" stroke-width="1.4"/>
-      <polygon points="${rBoxX + 12},${rBoxY + 8} ${rBoxX + 16},${rBoxY + 16} ${rBoxX + 8},${rBoxY + 16}" fill="#f43f5e"/>
-      <text x="${rBoxX + 22}" y="${rBoxY + 18}" fill="#ffffff" font-size="12" font-weight="bold" font-family="monospace">Root (zm): <tspan fill="#f43f5e">${res.bottomG_Kcm.toLocaleString()}</tspan> K/cm</text>
+      <polygon points="${rx},${ry - 9} ${rx + 8},${ry + 6} ${rx - 8},${ry + 6}" fill="${thB.red}" stroke="${thB.active}" stroke-width="${thB.markerStroke}"/>
+      <rect x="${rBoxX}" y="${rBoxY}" width="204" height="28" rx="6" fill="${thB.isLight ? '#ffffff' : '#080c14'}" stroke="${thB.red}" stroke-width="1.8"/>
+      <polygon points="${rBoxX + 12},${rBoxY + 8} ${rBoxX + 16},${rBoxY + 16} ${rBoxX + 8},${rBoxY + 16}" fill="${thB.red}"/>
+      <text x="${rBoxX + 22}" y="${rBoxY + 18}" fill="${thB.text}" font-size="12" font-weight="bold" font-family="monospace">Root (zm): <tspan fill="${thB.red}">${res.bottomG_Kcm.toLocaleString()}</tspan> K/cm</text>
     </g>
   `;
 
@@ -16628,12 +16651,12 @@ function renderBonthaSolidificationPhysics(pLive, vLiveMs, spot, t, preheatLive)
   let sBoxY = Math.max(top + 8, Math.min(bottom - 36, sy + 8));
   bSvg += `
     <g class="surf-marker">
-      <circle cx="${sx}" cy="${sy}" r="8" fill="#50d8e9" fill-opacity="0.3"/>
-      <circle cx="${sx}" cy="${sy}" r="5" fill="#50d8e9" stroke="#ffffff" stroke-width="1.8"/>
-      <line x1="${sx}" y1="${sy}" x2="${sBoxX + 200}" y2="${sBoxY + 14}" stroke="#50d8e9" stroke-width="1.2" stroke-dasharray="2 2"/>
-      <rect x="${sBoxX}" y="${sBoxY}" width="200" height="28" rx="6" fill="#080c14" stroke="#50d8e9" stroke-width="1.4"/>
-      <circle cx="${sBoxX + 14}" cy="${sBoxY + 14}" r="3.5" fill="#50d8e9"/>
-      <text x="${sBoxX + 24}" y="${sBoxY + 18}" fill="#ffffff" font-size="12" font-weight="bold" font-family="monospace">Surface (z=0): <tspan fill="#50d8e9">${surfRText}</tspan> cm/s</text>
+      <circle cx="${sx}" cy="${sy}" r="8.5" fill="${thB.cyan}" fill-opacity="0.28"/>
+      <circle cx="${sx}" cy="${sy}" r="5.2" fill="${thB.cyan}" stroke="${thB.active}" stroke-width="${thB.markerStroke}"/>
+      <line x1="${sx}" y1="${sy}" x2="${sBoxX + 204}" y2="${sBoxY + 14}" stroke="${thB.cyan}" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <rect x="${sBoxX}" y="${sBoxY}" width="204" height="28" rx="6" fill="${thB.isLight ? '#ffffff' : '#080c14'}" stroke="${thB.cyan}" stroke-width="1.8"/>
+      <circle cx="${sBoxX + 14}" cy="${sBoxY + 14}" r="3.8" fill="${thB.cyan}"/>
+      <text x="${sBoxX + 24}" y="${sBoxY + 18}" fill="${thB.text}" font-size="12" font-weight="bold" font-family="monospace">Surface (z=0): <tspan fill="${thB.cyan}">${surfRText}</tspan> cm/s</text>
     </g>
   `;
 
@@ -16954,43 +16977,55 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
   const pad = { l: 64, r: 22, t: 22, b: 42 };
   const pw = W - pad.l - pad.r;
   const ph = H - pad.t - pad.b;
+  const th = getChartThemeTokens();
+  const mapCol = (c) => {
+    const low = String(c || '').toLowerCase();
+    if (low === '#38bdf8' || low === '#22d3ee' || low === '#0284c7') return th.cyan;
+    if (low === '#34d399' || low === '#10b981') return th.emerald;
+    if (low === '#fbbf24' || low === '#f59e0b') return th.amber;
+    if (low === '#fb7185' || low === '#f43f5e' || low === '#ef4444') return th.red;
+    if (low === '#a78bfa' || low === '#c084fc') return th.violet;
+    return c || th.cyan;
+  };
 
   const drawAxes = (xMin, xMax, yMin, yMax, xLbl, yLbl, xTicks, yTicks, xFmt, yFmt) => {
     const sx = x => pad.l + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * pw;
     const sy = y => pad.t + ph - ((y - yMin) / Math.max(1e-9, yMax - yMin)) * ph;
     ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, W, H);
 
     ctx.save();
-    ctx.setLineDash([3, 4]);
-    ctx.lineWidth = 1;
-    ctx.font = '10.5px "JetBrains Mono", monospace';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = th.gridWidth;
+    ctx.font = 'bold 12px "JetBrains Mono", monospace';
     for (const xt of xTicks) {
       const x = sx(xt);
-      ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+      ctx.strokeStyle = th.grid;
       ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
-      ctx.fillStyle = '#64748b'; ctx.textAlign = 'center';
+      ctx.fillStyle = th.axis; ctx.textAlign = 'center';
       ctx.fillText(xFmt ? xFmt(xt) : String(xt), x, pad.t + ph + 16);
     }
     for (const yt of yTicks) {
       const y = sy(yt);
-      ctx.strokeStyle = 'rgba(148,163,184,0.11)';
+      ctx.strokeStyle = th.grid;
       ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
-      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right';
-      ctx.fillText(yFmt ? yFmt(yt) : String(yt), pad.l - 9, y + 3.5);
+      ctx.fillStyle = th.axis; ctx.textAlign = 'right';
+      ctx.fillText(yFmt ? yFmt(yt) : String(yt), pad.l - 9, y + 4);
     }
     ctx.restore();
 
-    // Crisp L-shaped axes (clean modern scientific plot, no heavy box)
-    ctx.strokeStyle = 'rgba(148,163,184,0.38)';
-    ctx.lineWidth = 1.25;
+    // Bold L-shaped axes
+    ctx.strokeStyle = th.axis;
+    ctx.lineWidth = th.axisWidth;
     ctx.beginPath();
     ctx.moveTo(pad.l, pad.t);
     ctx.lineTo(pad.l, pad.t + ph);
     ctx.lineTo(pad.l + pw, pad.t + ph);
     ctx.stroke();
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    ctx.fillStyle = th.text;
+    ctx.font = '800 13px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(xLbl, pad.l + pw / 2, H - 7);
     ctx.save();
@@ -17001,12 +17036,13 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
     return { sx, sy };
   };
 
-  const plot = (ax, pts, col, dash = false, fillArea = false) => {
+  const plot = (ax, pts, rawCol, dash = false, fillArea = false) => {
     if (!pts || !pts.length) return;
+    const col = mapCol(rawCol);
     if (fillArea && !dash) {
       ctx.save();
       const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
-      grad.addColorStop(0, col + '33');
+      grad.addColorStop(0, col + (th.isLight ? '26' : '38'));
       grad.addColorStop(1, col + '00');
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -17016,7 +17052,7 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
       ctx.closePath();
       ctx.fill();
       if (typeof window !== 'undefined' && window.UiMotion && typeof window.UiMotion.createCanvasDiagonalHatch === 'function') {
-        const hatchPat = window.UiMotion.createCanvasDiagonalHatch(ctx, col + '38');
+        const hatchPat = window.UiMotion.createCanvasDiagonalHatch(ctx, col + (th.isLight ? '24' : '38'));
         if (hatchPat) {
           ctx.fillStyle = hatchPat;
           ctx.fill();
@@ -17026,45 +17062,49 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
     }
     ctx.save();
     ctx.strokeStyle = col;
-    ctx.lineWidth = dash ? 1.8 : 2.6;
-    if (dash) ctx.setLineDash([6, 4]);
-    else { ctx.shadowColor = col + '66'; ctx.shadowBlur = 7; }
+    ctx.lineWidth = dash ? th.thresholdWidth : th.curveWidth;
+    if (dash) ctx.setLineDash([7, 4]);
+    else if (!th.isLight) { ctx.shadowColor = col + '66'; ctx.shadowBlur = 7; }
     ctx.beginPath();
     pts.forEach(([x, y], i) => i ? ctx.lineTo(ax.sx(x), ax.sy(y)) : ctx.moveTo(ax.sx(x), ax.sy(y)));
     ctx.stroke();
     ctx.restore();
   };
 
-  const dot = (ax, x, y, col, r = 5, lbl = '') => {
+  const dot = (ax, x, y, rawCol, r = 5.5, lbl = '') => {
+    const col = mapCol(rawCol);
     const px = ax.sx(x), py = ax.sy(y);
     ctx.save();
     ctx.fillStyle = col;
-    ctx.shadowColor = col; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+    if (!th.isLight) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+    ctx.beginPath(); ctx.arc(px, py, Math.max(4.5, r), 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#040810'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = th.bg; ctx.lineWidth = th.markerStroke + 1; ctx.stroke();
+    ctx.strokeStyle = th.active; ctx.lineWidth = th.markerStroke * 0.65; ctx.stroke();
     if (lbl) {
-      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
       const tw = ctx.measureText(lbl).width;
-      const bw = tw + 12, bh = 20;
+      const bw = tw + 14, bh = 21;
       const bx = Math.max(pad.l + 4, Math.min(W - pad.r - bw - 4, px + 8));
-      const by = Math.max(pad.t + 4, Math.min(pad.t + ph - bh - 4, py - 24));
-      ctx.fillStyle = 'rgba(11, 18, 32, 0.92)';
-      ctx.strokeStyle = col + '88';
-      ctx.lineWidth = 1;
+      const by = Math.max(pad.t + 4, Math.min(pad.t + ph - bh - 4, py - 25));
+      ctx.fillStyle = th.isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(11, 18, 32, 0.94)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5); else ctx.rect(bx, by, bw, bh);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'left';
-      ctx.fillText(lbl, bx + 6, by + 13.5);
+      ctx.fillStyle = th.text; ctx.textAlign = 'left';
+      ctx.fillText(lbl, bx + 7, by + 14);
     }
     ctx.restore();
   };
 
   const setLegend = (legEl, items) => {
     if (!legEl) return;
-    legEl.innerHTML = items.map(([c, t, d]) => `<span style="display:inline-flex;align-items:center;gap:6px;"><span style="display:inline-block;width:16px;height:3px;border-radius:2px;background:${d ? 'transparent' : c};${d ? 'border-top:2px dashed ' + c + ';' : ''}"></span><span>${t}</span></span>`).join('');
+    legEl.innerHTML = items.map(([c, t, d]) => {
+      const col = mapCol(c);
+      return `<span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;"><span style="display:inline-block;width:18px;height:3.5px;border-radius:2px;background:${d ? 'transparent' : col};${d ? 'border-top:2.5px dashed ' + col + ';' : ''}"></span><span>${t}</span></span>`;
+    }).join('');
   };
 
   return { ctx, W, H, pad, pw, ph, drawAxes, plot, dot, setLegend };
@@ -17393,31 +17433,100 @@ window.addEventListener('resize', () => {
 // ==========================================
 // SNOW UI THEME CONTROLLER & GLOBAL SEARCH
 // ==========================================
+function getChartThemeTokens(forceRefresh) {
+  if (typeof window !== 'undefined' && window.Ti64Solvers && typeof window.Ti64Solvers.getChartThemeTokens === 'function') {
+    return window.Ti64Solvers.getChartThemeTokens(Boolean(forceRefresh));
+  }
+  const isLight = typeof document !== 'undefined' && document.documentElement &&
+    (document.documentElement.getAttribute('data-theme') === 'light' || document.documentElement.classList.contains('light'));
+  return isLight
+    ? {
+        theme: 'light', isLight: true, bg: '#ffffff', axis: '#0f172a', text: '#020617',
+        secondary: '#334155', grid: 'rgba(15, 23, 42, 0.18)', halo: '#ffffff',
+        cyan: '#0369a1', emerald: '#047857', amber: '#b45309', red: '#be123c', violet: '#6d28d9', active: '#020617',
+        axisWidth: 2.25, gridWidth: 1.25, curveWidth: 3.25, thresholdWidth: 2.5, markerStroke: 2.25,
+        cardBg: '#f8fafc', borderSubtle: 'rgba(15, 23, 42, 0.20)'
+      }
+    : {
+        theme: 'dark', isLight: false, bg: '#070b14', axis: '#e2e8f0', text: '#f8fafc',
+        secondary: '#cbd5e1', grid: 'rgba(148, 163, 184, 0.28)', halo: '#070b14',
+        cyan: '#22d3ee', emerald: '#34d399', amber: '#fbbf24', red: '#fb7185', violet: '#a78bfa', active: '#ffffff',
+        axisWidth: 2.25, gridWidth: 1.25, curveWidth: 3.25, thresholdWidth: 2.5, markerStroke: 2.25,
+        cardBg: '#0b1424', borderSubtle: 'rgba(148, 163, 184, 0.28)'
+      };
+}
+if (typeof window !== 'undefined') window.getChartThemeTokens = getChartThemeTokens;
+
+function refreshAllChartsForTheme() {
+  if (typeof window !== 'undefined' && window.Ti64Solvers && typeof window.Ti64Solvers.invalidateChartThemeCache === 'function') {
+    window.Ti64Solvers.invalidateChartThemeCache();
+  }
+  getChartThemeTokens(true);
+  const phys = window.latestPhysicsState || {};
+  const proc = phys.process || (typeof currentProcess !== 'undefined' ? currentProcess : 'lpbf');
+  const p = Number.isFinite(Number(phys.p)) ? Number(phys.p) : 280;
+  const v = Number.isFinite(Number(phys.v)) ? Number(phys.v) : 960;
+  const h = Number.isFinite(Number(phys.h)) ? Number(phys.h) : 110;
+  const t = Number.isFinite(Number(phys.t)) ? Number(phys.t) : 40;
+  const spot = Number.isFinite(Number(phys.spot)) ? Number(phys.spot) : 80;
+  const preheat = Number.isFinite(Number(phys.preheat)) ? Number(phys.preheat) : 200;
+
+  if (typeof renderTi64Phase3Curves === 'function') renderTi64Phase3Curves(phys);
+  if (typeof renderPredMechCurves === 'function') renderPredMechCurves(phys);
+  if (typeof renderParityAndResidualPlots === 'function') {
+    const hv = Number.isFinite(Number(phys.hvModels && phys.hvModels.ensemble)) ? Number(phys.hvModels.ensemble) : 345;
+    renderParityAndResidualPlots(hv, Boolean(_lastCalcSnapshot && _lastCalcSnapshot.isExtrap), window.currentSelectedComparisonBenchmark || null);
+  }
+  if (typeof updateSensitivityCurves === 'function') updateSensitivityCurves(p, v, h, t);
+  if (typeof renderMicrostructureSvg === 'function') renderMicrostructureSvg(typeof activeMicroPhase !== 'undefined' ? activeMicroPhase : 'hip');
+  if (typeof updateDefectMapSvg === 'function') {
+    _lastRenderedDefectMapProc = '';
+    updateDefectMapSvg(proc, p, v);
+  }
+  if (typeof renderBonthaSolidificationPhysics === 'function' && proc !== 'binder-jetting') {
+    renderBonthaSolidificationPhysics(p, v / 1000.0, spot, t, preheat);
+  }
+  if (typeof updateMeltPoolAndThermal === 'function') updateMeltPoolAndThermal();
+  if (typeof drawLitTopicGraph === 'function') drawLitTopicGraph();
+  if (typeof renderTwin === 'function') renderTwin();
+  if (typeof cadLayerAreaData !== 'undefined' && cadLayerAreaData && typeof renderCadLayerAreaChart === 'function') {
+    renderCadLayerAreaChart(cadLayerAreaData);
+  }
+}
+
 function toggleTheme() {
   const html = document.documentElement;
-  const isDark = html.classList.contains('dark');
+  const isDark = html.classList.contains('dark') && html.getAttribute('data-theme') !== 'light';
   const next = isDark ? 'light' : 'dark';
   html.classList.remove('dark', 'light');
   html.classList.add(next);
   html.setAttribute('data-theme', next);
   try {
+    localStorage.setItem('matsci-theme', next);
     localStorage.setItem('snow_theme', next);
   } catch (e) {
     // Ignore storage quota / private mode errors
   }
   updateThemeIcon();
+  refreshAllChartsForTheme();
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('matsci:themechange', { detail: { theme: next } }));
+  }
 }
 
 function updateThemeIcon() {
-  const isDark = document.documentElement.classList.contains('dark');
+  const isDark = !document.documentElement.classList.contains('light') &&
+    document.documentElement.getAttribute('data-theme') !== 'light';
   const themeToggle = document.getElementById('themeToggleBtn');
   const iconSun = document.getElementById('themeIconSun');
   const iconMoon = document.getElementById('themeIconMoon');
+  const txt = document.getElementById('themeToggleText');
   if (themeToggle) themeToggle.setAttribute('aria-pressed', String(!isDark));
   if (iconSun && iconMoon) {
     iconSun.style.display = isDark ? 'block' : 'none';
     iconMoon.style.display = isDark ? 'none' : 'block';
   }
+  if (txt) txt.textContent = isDark ? 'Light' : 'Dark';
 }
 
 document.addEventListener('click', (event) => {
@@ -17528,15 +17637,19 @@ function runHeroLiveDemo() {
 window.runHeroLiveDemo = runHeroLiveDemo;
 
 window.addEventListener('DOMContentLoaded', () => {
-  let rawTheme = 'dark';
+  let rawTheme = '';
   try {
-    rawTheme = localStorage.getItem('snow_theme') || 'dark';
+    rawTheme = localStorage.getItem('matsci-theme') || localStorage.getItem('snow_theme') || '';
   } catch (e) {
-    rawTheme = 'dark';
+    rawTheme = '';
+  }
+  if (!rawTheme && typeof window.matchMedia === 'function') {
+    rawTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   }
   const savedTheme = rawTheme === 'light' ? 'light' : 'dark';
   document.documentElement.className = savedTheme;
   document.documentElement.setAttribute('data-theme', savedTheme);
+  getChartThemeTokens(true);
   updateThemeIcon();
   updateNetworkTelemetry();
 
@@ -18292,10 +18405,11 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
   const paritySvg = document.getElementById('paritySvg');
   const residualSvg = document.getElementById('residualSvg');
   if (!paritySvg || !residualSvg) return;
+  const th = getChartThemeTokens();
 
   const minV = 300, maxV = 450;
   const w = 460, h = 300;
-  const padL = 45, padR = 25, padT = 25, padB = 40;
+  const padL = 48, padR = 24, padT = 24, padB = 42;
   const graphW = w - padL - padR;
   const graphH = h - padT - padB;
 
@@ -18308,27 +18422,29 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
   for (let v = 300; v <= 450; v += 30) {
     const x = toX(v);
     const y = toY(v);
-    pSvg += '<line x1="' + x.toFixed(1) + '" y1="' + padT + '" x2="' + x.toFixed(1) + '" y2="' + (padT + graphH) + '" stroke="#182333" stroke-width="0.8"/>';
-    pSvg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + graphW) + '" y2="' + y.toFixed(1) + '" stroke="#182333" stroke-width="0.8"/>';
-    pSvg += '<text x="' + x.toFixed(1) + '" y="' + (h - 14) + '" fill="#64748b" font-size="9.5" font-family="monospace" text-anchor="middle">' + v + '</text>';
-    pSvg += '<text x="' + (padL - 8) + '" y="' + (y + 3).toFixed(1) + '" fill="#64748b" font-size="9.5" font-family="monospace" text-anchor="end">' + v + '</text>';
+    pSvg += '<line class="gridline" x1="' + x.toFixed(1) + '" y1="' + padT + '" x2="' + x.toFixed(1) + '" y2="' + (padT + graphH) + '" stroke="' + th.grid + '" stroke-width="' + th.gridWidth + '"/>';
+    pSvg += '<line class="gridline" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + graphW) + '" y2="' + y.toFixed(1) + '" stroke="' + th.grid + '" stroke-width="' + th.gridWidth + '"/>';
+    pSvg += '<text class="chart-axis-label" x="' + x.toFixed(1) + '" y="' + (h - 16) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="middle">' + v + '</text>';
+    pSvg += '<text class="chart-axis-label" x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="end">' + v + '</text>';
   }
+  pSvg += '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + graphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
+  pSvg += '<line x1="' + padL + '" y1="' + (padT + graphH) + '" x2="' + (padL + graphW) + '" y2="' + (padT + graphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
 
   // Tolerance Shaded Bands
   const p10_top_x2 = maxV / 1.10, p10_top_y2 = maxV;
   const p10_bot_x1 = minV / 0.90, p10_bot_y1 = minV;
 
-  pSvg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(p10_top_x2) + ',' + toY(p10_top_y2) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.90) + ' ' + toX(p10_bot_x1) + ',' + toY(p10_bot_y1) + '" fill="rgba(245, 158, 11, 0.06)"/>';
-  pSvg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(maxV / 1.05) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.95) + ' ' + toX(minV / 0.95) + ',' + toY(minV) + '" fill="rgba(16, 185, 129, 0.12)"/>';
+  pSvg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(p10_top_x2) + ',' + toY(p10_top_y2) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.90) + ' ' + toX(p10_bot_x1) + ',' + toY(p10_bot_y1) + '" fill="' + (th.isLight ? 'rgba(180, 83, 9, 0.10)' : 'rgba(245, 158, 11, 0.09)') + '"/>';
+  pSvg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(maxV / 1.05) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.95) + ' ' + toX(minV / 0.95) + ',' + toY(minV) + '" fill="' + (th.isLight ? 'rgba(4, 120, 87, 0.12)' : 'rgba(16, 185, 129, 0.14)') + '"/>';
   pSvg += '<polygon class="fx-hatch-area" points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(maxV / 1.05) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.95) + ' ' + toX(minV / 0.95) + ',' + toY(minV) + '" fill="url(#fxDiagonalHatch)"/>';
-  pSvg += '<line class="fx-svg-draw" x1="' + toX(minV) + '" y1="' + toY(minV) + '" x2="' + toX(maxV) + '" y2="' + toY(maxV) + '" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4 3"/>';
+  pSvg += '<line class="fx-svg-draw" x1="' + toX(minV) + '" y1="' + toY(minV) + '" x2="' + toX(maxV) + '" y2="' + toY(maxV) + '" stroke="' + th.cyan + '" stroke-width="' + th.curveWidth + '" stroke-dasharray="6 4"/>';
 
   // Plot Benchmark Points
   ML_BENCHMARK_POINTS.forEach(pt => {
     const cx = toX(pt.actualHv);
     const cy = toY(pt.predHv);
     if (cx >= padL && cx <= padL + graphW && cy >= padT && cy <= padT + graphH) {
-      pSvg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="3.5" fill="#0284c7" stroke="#38bdf8" stroke-width="1" opacity="0.85" aria-label="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')" data-tooltip="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')"/>';
+      pSvg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="' + th.cyan + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '" opacity="0.92" aria-label="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')" data-tooltip="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')"/>';
     }
   });
 
@@ -18339,20 +18455,21 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
     const by = toY(Math.min(446, Math.max(304, selBench.predHv)));
     const shortAuth = (typeof escapeHtml === 'function') ? escapeHtml(String(selBench.author || selBench.id || 'Study').split(' ')[0] + ' (' + selBench.id + ')') : String(selBench.id || 'Study');
     const alignRight = bx > (w - 145);
-    pSvg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="10.5" fill="rgba(16, 185, 129, 0.14)" stroke="#34d399" stroke-width="2.2" stroke-dasharray="3 2"/>';
-    pSvg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="4.5" fill="#10b981" stroke="#ecfdf5" stroke-width="1.3" aria-label="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV" data-tooltip="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV"/>';
-    pSvg += '<text x="' + (alignRight ? (bx - 13) : (bx + 13)).toFixed(1) + '" y="' + (by + 4).toFixed(1) + '" fill="#34d399" font-size="9.5" font-family="monospace" font-weight="bold" text-anchor="' + (alignRight ? 'end' : 'start') + '">Selected Benchmark: ' + shortAuth + '</text>';
+    pSvg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="11" fill="' + (th.isLight ? 'rgba(4, 120, 87, 0.16)' : 'rgba(16, 185, 129, 0.18)') + '" stroke="' + th.emerald + '" stroke-width="' + th.thresholdWidth + '" stroke-dasharray="4 2"/>';
+    pSvg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="5" fill="' + th.emerald + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '" aria-label="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV" data-tooltip="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV"/>';
+    pSvg += '<text x="' + (alignRight ? (bx - 13) : (bx + 13)).toFixed(1) + '" y="' + (by + 4).toFixed(1) + '" fill="' + th.emerald + '" font-size="11" font-family="monospace" font-weight="bold" text-anchor="' + (alignRight ? 'end' : 'start') + '">Selected: ' + shortAuth + '</text>';
   }
 
   // Plot Live Current Operating Prediction Marker
   const liveActualEst = currentHv; // On identity expectation
   const liveX = toX(Math.min(445, Math.max(305, liveActualEst)));
   const liveY = toY(Math.min(445, Math.max(305, currentHv)));
-  pSvg += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="10" fill="none" stroke="' + (isExtrapolating ? '#f59e0b' : '#f43f5e') + '" stroke-width="2" opacity="0.6"><animate attributeName="r" values="6;12;6" dur="2s" repeatCount="indefinite"/></circle>';
-  pSvg += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="4.5" fill="' + (isExtrapolating ? '#fbbf24' : '#f43f5e') + '" stroke="#ffffff" stroke-width="1.2"/>';
-  pSvg += '<text x="' + (liveX + 12).toFixed(1) + '" y="' + (liveY - 4).toFixed(1) + '" fill="' + (isExtrapolating ? '#fbbf24' : '#f43f5e') + '" font-size="10" font-family="monospace" font-weight="bold">' + currentHv + ' HV ' + (isExtrapolating ? '(Extrapolating)' : '') + '</text>';
-  pSvg += '<text x="' + (w/2) + '" y="' + (h - 2) + '" fill="#cbd5e1" font-size="10.5" font-family="monospace" text-anchor="middle" font-weight="bold">Experimental Vickers Hardness [EXP] (HV₀.₃)</text>';
-  pSvg += '<text x="14" y="' + (h/2) + '" fill="#cbd5e1" font-size="10.5" font-family="monospace" text-anchor="middle" transform="rotate(-90 14 ' + (h/2) + ')" font-weight="bold">Predicted Hardness [ML] (HV)</text>';
+  const liveCol = isExtrapolating ? th.amber : th.red;
+  pSvg += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="10.5" fill="none" stroke="' + liveCol + '" stroke-width="' + th.markerStroke + '" opacity="0.85"><animate attributeName="r" values="7;12;7" dur="2s" repeatCount="indefinite"/></circle>';
+  pSvg += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="5" fill="' + liveCol + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '"/>';
+  pSvg += '<text x="' + (liveX + 12).toFixed(1) + '" y="' + (liveY - 4).toFixed(1) + '" fill="' + liveCol + '" font-size="11" font-family="monospace" font-weight="bold">' + currentHv + ' HV ' + (isExtrapolating ? '(Extrap.)' : '') + '</text>';
+  pSvg += '<text class="axis-label" x="' + (w/2) + '" y="' + (h - 2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" font-weight="800">Experimental Vickers Hardness [EXP] (HV₀.₃)</text>';
+  pSvg += '<text class="axis-label" x="14" y="' + (h/2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" transform="rotate(-90 14 ' + (h/2) + ')" font-weight="800">Predicted Hardness [ML] (HV)</text>';
   paritySvg.innerHTML = pSvg;
 
   // Render Residual Histogram dynamically from live ML_BENCHMARK_POINTS residuals e = actualHv - predHv
@@ -18395,9 +18512,11 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
   // Y-axis ticks
   for (let c = 0; c <= maxCount; c += tickStep) {
     const y = rpadT + rGraphH - (c / maxCount) * rGraphH;
-    rSvg += '<line x1="' + rpadL + '" y1="' + y.toFixed(1) + '" x2="' + (rpadL + rGraphW) + '" y2="' + y.toFixed(1) + '" stroke="#182333" stroke-width="0.8"/>';
-    rSvg += '<text x="' + (rpadL - 6) + '" y="' + (y + 3).toFixed(1) + '" fill="#64748b" font-size="9" font-family="monospace" text-anchor="end">' + c + '</text>';
+    rSvg += '<line class="gridline" x1="' + rpadL + '" y1="' + y.toFixed(1) + '" x2="' + (rpadL + rGraphW) + '" y2="' + y.toFixed(1) + '" stroke="' + th.grid + '" stroke-width="' + th.gridWidth + '"/>';
+    rSvg += '<text class="chart-axis-label" x="' + (rpadL - 7) + '" y="' + (y + 4).toFixed(1) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="end">' + c + '</text>';
   }
+  rSvg += '<line x1="' + rpadL + '" y1="' + rpadT + '" x2="' + rpadL + '" y2="' + (rpadT + rGraphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
+  rSvg += '<line x1="' + rpadL + '" y1="' + (rpadT + rGraphH) + '" x2="' + (rpadL + rGraphW) + '" y2="' + (rpadT + rGraphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
 
   // Draw Histogram Bars
   bins.forEach((b, idx) => {
@@ -18405,8 +18524,8 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
     const barH = (b.count / maxCount) * rGraphH;
     const y = rpadT + rGraphH - barH;
     const isCenter = idx === 3;
-    rSvg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" rx="3" fill="' + (isCenter ? '#0ea5e9' : 'rgba(14, 165, 233, 0.4)') + '" stroke="#38bdf8" stroke-width="1" aria-label="Residual bin ' + b.range + ': ' + b.count + ' benchmark observations" data-tooltip="Residual bin ' + b.range + ': ' + b.count + ' benchmark observations"/>';
-    rSvg += '<text x="' + (x + barW/2).toFixed(1) + '" y="' + (rh - 16) + '" fill="#64748b" font-size="9" font-family="monospace" text-anchor="middle">' + b.label + '</text>';
+    rSvg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" rx="3" fill="' + (isCenter ? th.cyan : (th.isLight ? 'rgba(3, 105, 161, 0.35)' : 'rgba(14, 165, 233, 0.45)')) + '" stroke="' + th.cyan + '" stroke-width="' + th.markerStroke + '" aria-label="Residual bin ' + b.range + ': ' + b.count + ' benchmark observations" data-tooltip="Residual bin ' + b.range + ': ' + b.count + ' benchmark observations"/>';
+    rSvg += '<text class="chart-axis-label" x="' + (x + barW/2).toFixed(1) + '" y="' + (rh - 16) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="middle">' + b.label + '</text>';
   });
 
   // Gaussian Bell Curve Fit scaled to live residuals mean/std
@@ -18421,10 +18540,10 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
   }
   const bellAreaPts = bellPts.concat([(rpadL + rGraphW).toFixed(1) + ',' + (rpadT + rGraphH).toFixed(1), rpadL.toFixed(1) + ',' + (rpadT + rGraphH).toFixed(1)]);
   rSvg += '<polygon class="fx-hatch-area" points="' + bellAreaPts.join(' ') + '" fill="url(#fxDiagonalHatch)"/>';
-  rSvg += '<polyline class="fx-svg-draw" points="' + bellPts.join(' ') + '" fill="none" stroke="#34d399" stroke-width="1.8"/>';
-  rSvg += '<line x1="' + (rpadL + 3 * barGap + barGap/2) + '" y1="' + rpadT + '" x2="' + (rpadL + 3 * barGap + barGap/2) + '" y2="' + (rpadT + rGraphH) + '" stroke="#34d399" stroke-width="1.2" stroke-dasharray="3 3"/>';
-  rSvg += '<text x="' + (rw/2) + '" y="' + (rh - 2) + '" fill="#cbd5e1" font-size="10.5" font-family="monospace" text-anchor="middle" font-weight="bold">Residual Error e = (y - ŷ) [HV]</text>';
-  rSvg += '<text x="14" y="' + (rh/2) + '" fill="#cbd5e1" font-size="10.5" font-family="monospace" text-anchor="middle" transform="rotate(-90 14 ' + (rh/2) + ')" font-weight="bold">Specimen Frequency Count</text>';
+  rSvg += '<polyline class="fx-svg-draw" points="' + bellPts.join(' ') + '" fill="none" stroke="' + th.emerald + '" stroke-width="' + th.curveWidth + '"/>';
+  rSvg += '<line x1="' + (rpadL + 3 * barGap + barGap/2) + '" y1="' + rpadT + '" x2="' + (rpadL + 3 * barGap + barGap/2) + '" y2="' + (rpadT + rGraphH) + '" stroke="' + th.emerald + '" stroke-width="' + th.thresholdWidth + '" stroke-dasharray="4 3"/>';
+  rSvg += '<text class="axis-label" x="' + (rw/2) + '" y="' + (rh - 2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" font-weight="800">Residual Error e = (y - ŷ) [HV]</text>';
+  rSvg += '<text class="axis-label" x="14" y="' + (rh/2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" transform="rotate(-90 14 ' + (rh/2) + ')" font-weight="800">Specimen Frequency Count</text>';
   residualSvg.innerHTML = rSvg;
 }
 
@@ -18631,14 +18750,15 @@ function selectMicrostructurePhase(phaseKey, btn) {
 function renderMicrostructureSvg(phaseKey) {
   const svg = document.getElementById('micrographSvg');
   if (!svg) return;
+  const th = getChartThemeTokens();
 
   let s = '<defs>' +
     '<pattern id="grainBg" width="80" height="80" patternUnits="userSpaceOnUse">' +
-      '<path d="M0,0 L80,40 M80,40 L30,80 M30,80 L0,20" fill="none" stroke="#1e293b" stroke-width="1.2"/>' +
+      '<path d="M0,0 L80,40 M80,40 L30,80 M30,80 L0,20" fill="none" stroke="' + th.grid + '" stroke-width="1.5"/>' +
     '</pattern>' +
   '</defs>' +
-  '<rect width="320" height="240" fill="#050a14"/>' +
-  '<rect width="320" height="240" fill="url(#grainBg)" opacity="0.6"/>';
+  '<rect width="320" height="240" fill="' + th.bg + '"/>' +
+  '<rect width="320" height="240" fill="url(#grainBg)" opacity="0.8"/>';
 
   if (phaseKey === 'as_built') {
     for (let i = 0; i < 48; i++) {
@@ -18648,7 +18768,7 @@ function renderMicrostructureSvg(phaseKey) {
       const angle = (i % 2 === 0) ? 0.65 : -0.75;
       const x2 = x1 + Math.cos(angle) * len;
       const y2 = y1 + Math.sin(angle) * len;
-      s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#ef4444" stroke-width="1.3" opacity="0.85"/>';
+      s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + th.red + '" stroke-width="1.8" opacity="0.9"/>';
     }
   } else if (phaseKey === 'stress_relieved') {
     for (let i = 0; i < 36; i++) {
@@ -18658,15 +18778,15 @@ function renderMicrostructureSvg(phaseKey) {
       const angle = (i % 2 === 0) ? 0.70 : -0.70;
       const x2 = x1 + Math.cos(angle) * len;
       const y2 = y1 + Math.sin(angle) * len;
-      s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#f59e0b" stroke-width="1.8" opacity="0.8"/>';
+      s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + th.amber + '" stroke-width="2.2" opacity="0.9"/>';
     }
   } else if (phaseKey === 'annealed') {
     for (let c = 0; c < 6; c++) {
       const cx = 50 + (c % 3) * 110;
       const cy = 60 + Math.floor(c / 3) * 120;
       for (let l = -4; l <= 4; l++) {
-        s += '<line x1="' + (cx - 30) + '" y1="' + (cy + l * 8) + '" x2="' + (cx + 30) + '" y2="' + (cy + l * 8 + 12) + '" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>';
-        s += '<line x1="' + (cx - 30) + '" y1="' + (cy + l * 8 + 4) + '" x2="' + (cx + 30) + '" y2="' + (cy + l * 8 + 16) + '" stroke="#fbbf24" stroke-width="1.1" opacity="0.7"/>';
+        s += '<line x1="' + (cx - 30) + '" y1="' + (cy + l * 8) + '" x2="' + (cx + 30) + '" y2="' + (cy + l * 8 + 12) + '" stroke="' + th.cyan + '" stroke-width="2.8" stroke-linecap="round" opacity="0.92"/>';
+        s += '<line x1="' + (cx - 30) + '" y1="' + (cy + l * 8 + 4) + '" x2="' + (cx + 30) + '" y2="' + (cy + l * 8 + 16) + '" stroke="' + th.amber + '" stroke-width="1.5" opacity="0.82"/>';
       }
     }
   } else if (phaseKey === 'hip') {
@@ -18674,20 +18794,20 @@ function renderMicrostructureSvg(phaseKey) {
       const cx = 60 + (c % 3) * 105;
       const cy = 70 + Math.floor(c / 3) * 110;
       for (let l = -3; l <= 3; l++) {
-        s += '<line x1="' + (cx - 40) + '" y1="' + (cy + l * 12) + '" x2="' + (cx + 40) + '" y2="' + (cy + l * 12 + 18) + '" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>';
-        s += '<line x1="' + (cx - 38) + '" y1="' + (cy + l * 12 + 6) + '" x2="' + (cx + 38) + '" y2="' + (cy + l * 12 + 24) + '" stroke="#fbbf24" stroke-width="1.6" opacity="0.8"/>';
+        s += '<line x1="' + (cx - 40) + '" y1="' + (cy + l * 12) + '" x2="' + (cx + 40) + '" y2="' + (cy + l * 12 + 18) + '" stroke="' + th.cyan + '" stroke-width="3.5" stroke-linecap="round" opacity="0.95"/>';
+        s += '<line x1="' + (cx - 38) + '" y1="' + (cy + l * 12 + 6) + '" x2="' + (cx + 38) + '" y2="' + (cy + l * 12 + 24) + '" stroke="' + th.amber + '" stroke-width="2.0" opacity="0.88"/>';
       }
     }
   } else if (phaseKey === 'bimodal' || phaseKey === 'sta') {
     for (let g = 0; g < 8; g++) {
       const gx = 45 + (g * 73) % 240;
       const gy = 40 + (g * 89) % 170;
-      s += '<ellipse cx="' + gx + '" cy="' + gy + '" rx="14" ry="11" fill="rgba(56, 189, 248, 0.4)" stroke="#38bdf8" stroke-width="2"/>';
+      s += '<ellipse cx="' + gx + '" cy="' + gy + '" rx="14" ry="11" fill="' + (th.isLight ? 'rgba(3, 105, 161, 0.25)' : 'rgba(56, 189, 248, 0.4)') + '" stroke="' + th.cyan + '" stroke-width="2.4"/>';
     }
     for (let i = 0; i < 24; i++) {
       const lx = (i * 27) % 300;
       const ly = (i * 31) % 220;
-      s += '<line x1="' + lx + '" y1="' + ly + '" x2="' + (lx + 22) + '" y2="' + (ly + 10) + '" stroke="#fbbf24" stroke-width="1.5" opacity="0.75"/>';
+      s += '<line x1="' + lx + '" y1="' + ly + '" x2="' + (lx + 22) + '" y2="' + (ly + 10) + '" stroke="' + th.amber + '" stroke-width="2.0" opacity="0.85"/>';
     }
   }
 
@@ -18846,17 +18966,20 @@ function updateSensitivityCurves(p, v, h, t) {
   const yStep = ySpan > 120 ? 40 : 30;
 
   let sHtml = '';
+  const thSens = getChartThemeTokens();
   for (let pct = -30; pct <= 30; pct += 10) {
     const x = spadL + ((pct + 30) / 60) * sGraphW;
-    sHtml += '<line class="gridline" x1="' + x.toFixed(1) + '" y1="' + spadT + '" x2="' + x.toFixed(1) + '" y2="' + (spadT + sGraphH) + '" stroke="var(--chart-axis)" stroke-width="0.8"/>';
+    sHtml += '<line class="gridline" x1="' + x.toFixed(1) + '" y1="' + spadT + '" x2="' + x.toFixed(1) + '" y2="' + (spadT + sGraphH) + '" stroke="' + thSens.grid + '" stroke-width="' + thSens.gridWidth + '"/>';
     sHtml += '<text class="chart-axis-label" x="' + x.toFixed(1) + '" y="' + (sh - 12) + '" text-anchor="middle">' + (pct > 0 ? '+' : '') + pct + '%</text>';
   }
   for (let hv = yMin; hv <= yMax; hv += yStep) {
     const y = spadT + sGraphH - ((hv - yMin) / ySpan) * sGraphH;
-    sHtml += '<line class="gridline" x1="' + spadL + '" y1="' + y.toFixed(1) + '" x2="' + (spadL + sGraphW) + '" y2="' + y.toFixed(1) + '" stroke="var(--chart-axis)" stroke-width="0.8"/>';
+    sHtml += '<line class="gridline" x1="' + spadL + '" y1="' + y.toFixed(1) + '" x2="' + (spadL + sGraphW) + '" y2="' + y.toFixed(1) + '" stroke="' + thSens.grid + '" stroke-width="' + thSens.gridWidth + '"/>';
     sHtml += '<text class="chart-axis-label" x="' + (spadL - 8) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + hv + '</text>';
   }
-  sHtml += '<line x1="' + zeroX + '" y1="' + spadT + '" x2="' + zeroX + '" y2="' + (spadT + sGraphH) + '" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3 3"/>';
+  sHtml += '<line x1="' + spadL + '" y1="' + spadT + '" x2="' + spadL + '" y2="' + (spadT + sGraphH) + '" stroke="' + thSens.axis + '" stroke-width="' + thSens.axisWidth + '"/>';
+  sHtml += '<line x1="' + spadL + '" y1="' + (spadT + sGraphH) + '" x2="' + (spadL + sGraphW) + '" y2="' + (spadT + sGraphH) + '" stroke="' + thSens.axis + '" stroke-width="' + thSens.axisWidth + '"/>';
+  sHtml += '<line x1="' + zeroX + '" y1="' + spadT + '" x2="' + zeroX + '" y2="' + (spadT + sGraphH) + '" stroke="' + thSens.cyan + '" stroke-width="' + thSens.thresholdWidth + '" stroke-dasharray="4 3"/>';
 
   const pPts = [];
   const vPts = [];
@@ -18875,12 +18998,12 @@ function updateSensitivityCurves(p, v, h, t) {
 
   const pAreaPts = pPts.concat([(spadL + sGraphW).toFixed(1) + ',' + (spadT + sGraphH).toFixed(1), spadL.toFixed(1) + ',' + (spadT + sGraphH).toFixed(1)]);
   sHtml += '<polygon class="fx-hatch-area" points="' + pAreaPts.join(' ') + '" fill="url(#fxDiagonalHatch)"/>';
-  sHtml += '<polyline class="fx-svg-draw" points="' + pPts.join(' ') + '" fill="none" stroke="#f59e0b" stroke-width="2.2"/>';
-  sHtml += '<polyline class="fx-svg-draw" points="' + vPts.join(' ') + '" fill="none" stroke="#38bdf8" stroke-width="2.2"/>';
-  sHtml += '<polyline class="fx-svg-draw" points="' + hPts.join(' ') + '" fill="none" stroke="#34d399" stroke-width="1.8" stroke-dasharray="4 2"/>';
-  sHtml += '<polyline class="fx-svg-draw" points="' + tPts.join(' ') + '" fill="none" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="4 2"/>';
-  sHtml += '<text class="chart-axis-label" x="' + (sw/2) + '" y="' + (sh - 2) + '" text-anchor="middle" font-weight="bold">Relative Parameter Perturbation ΔX (%)</text>';
-  sHtml += '<text class="chart-axis-label" x="14" y="' + (sh/2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (sh/2) + ')" font-weight="bold">Predicted HV</text>';
+  sHtml += '<polyline class="fx-svg-draw" points="' + pPts.join(' ') + '" fill="none" stroke="' + thSens.amber + '" stroke-width="' + thSens.curveWidth + '"/>';
+  sHtml += '<polyline class="fx-svg-draw" points="' + vPts.join(' ') + '" fill="none" stroke="' + thSens.cyan + '" stroke-width="' + thSens.curveWidth + '"/>';
+  sHtml += '<polyline class="fx-svg-draw" points="' + hPts.join(' ') + '" fill="none" stroke="' + thSens.emerald + '" stroke-width="' + thSens.thresholdWidth + '" stroke-dasharray="5 3"/>';
+  sHtml += '<polyline class="fx-svg-draw" points="' + tPts.join(' ') + '" fill="none" stroke="' + thSens.violet + '" stroke-width="' + thSens.thresholdWidth + '" stroke-dasharray="5 3"/>';
+  sHtml += '<text class="axis-label" x="' + (sw/2) + '" y="' + (sh - 2) + '" text-anchor="middle" font-weight="800">Relative Parameter Perturbation ΔX (%)</text>';
+  sHtml += '<text class="axis-label" x="14" y="' + (sh/2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (sh/2) + ')" font-weight="800">Predicted HV</text>';
   svg.innerHTML = sHtml;
   if (typeof window !== 'undefined' && window.UiMotion && !window.UiMotion.isSliderDragging()) {
     window.UiMotion.triggerSvgStrokeDraw(svg.parentElement || svg);
@@ -21421,6 +21544,7 @@ function _renderCadGeometryUi() {
 
   const canvas = document.getElementById('cadLayerAreaCanvas');
   if (!canvas || !g.layerSlices.length) return;
+  const thCad = getChartThemeTokens();
   const rect = canvas.getBoundingClientRect();
   const W = Math.max(460, Math.round((rect && rect.width) ? rect.width : 880)), H = 170;
   const dpr = Math.min(2.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
@@ -21429,24 +21553,26 @@ function _renderCadGeometryUi() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.clearRect(0, 0, W, H);
-  const pad = { l: 58, r: 18, t: 14, b: 26 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  ctx.fillStyle = thCad.bg;
+  ctx.fillRect(0, 0, W, H);
+  const pad = { l: 64, r: 18, t: 14, b: 28 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   const maxA = Math.max(10, Math.max(...g.layerSlices.map(s => s.areaMm2)));
   ctx.save();
-  ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(148,163,184,0.10)'; ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = thCad.grid; ctx.lineWidth = thCad.gridWidth;
   [0.25, 0.5, 0.75, 1.0].forEach(f => {
     const gy = pad.t + ph * (1 - f);
     ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
   });
   ctx.restore();
-  ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 1.2;
+  ctx.strokeStyle = thCad.axis; ctx.lineWidth = thCad.axisWidth;
   ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
-  ctx.fillStyle = '#94a3b8'; ctx.font = '10px "JetBrains Mono", monospace';
+  ctx.fillStyle = thCad.axis; ctx.font = 'bold 11.5px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
-  ctx.fillText(Math.round(maxA) + ' mm²', pad.l - 6, pad.t + 10);
-  ctx.fillText(Math.round(maxA * 0.5) + ' mm²', pad.l - 6, pad.t + ph * 0.5 + 3);
-  ctx.fillText('0', pad.l - 6, pad.t + ph);
+  ctx.fillText(Math.round(maxA) + ' mm²', pad.l - 7, pad.t + 10);
+  ctx.fillText(Math.round(maxA * 0.5) + ' mm²', pad.l - 7, pad.t + ph * 0.5 + 3);
+  ctx.fillText('0', pad.l - 7, pad.t + ph);
   ctx.textAlign = 'left';
-  ctx.fillText(`Z = 0 → ${g.layerSlices[g.layerSlices.length-1].zMm} mm`, pad.l, H - 6);
+  ctx.fillText(`Z = 0 → ${g.layerSlices[g.layerSlices.length-1].zMm} mm`, pad.l, H - 7);
 
   const pts = g.layerSlices.map((s, idx) => [
     pad.l + (idx / Math.max(1, g.layerSlices.length - 1)) * pw,
@@ -21454,8 +21580,8 @@ function _renderCadGeometryUi() {
   ]);
   if (pts.length) {
     const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ph);
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
-    grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+    grad.addColorStop(0, thCad.cyan + (thCad.isLight ? '28' : '3d'));
+    grad.addColorStop(1, thCad.cyan + '00');
     ctx.fillStyle = grad;
     ctx.beginPath();
     pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
@@ -21464,7 +21590,7 @@ function _renderCadGeometryUi() {
     ctx.closePath();
     ctx.fill();
     if (typeof window !== 'undefined' && window.UiMotion && typeof window.UiMotion.createCanvasDiagonalHatch === 'function') {
-      const hatchPat = window.UiMotion.createCanvasDiagonalHatch(ctx, 'rgba(56, 189, 248, 0.25)');
+      const hatchPat = window.UiMotion.createCanvasDiagonalHatch(ctx, thCad.cyan + (thCad.isLight ? '24' : '38'));
       if (hatchPat) {
         ctx.fillStyle = hatchPat;
         ctx.fill();
@@ -21473,30 +21599,31 @@ function _renderCadGeometryUi() {
   }
   ctx.beginPath();
   pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.strokeStyle = thCad.cyan; ctx.lineWidth = thCad.curveWidth; ctx.stroke();
   g.layerSlices.forEach((s, idx) => {
     if (idx > 0 && (s.heatSinkRatio >= 2.0 || s.heatSinkRatio <= 0.5)) {
       const [x, y] = pts[idx];
-      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = thCad.red; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = thCad.active; ctx.lineWidth = 1.6; ctx.stroke();
     }
   });
   // Phase 5 active Z-layer scrubber marker
   const sIdx = Math.max(0, Math.min(g.layerSlices.length - 1, Number(window.cadActiveScrubIdx) || 0));
   const [sx, sy] = pts[sIdx];
   ctx.save();
-  ctx.strokeStyle = '#34d399';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = thCad.emerald;
+  ctx.lineWidth = thCad.thresholdWidth;
   ctx.setLineDash([4, 3]);
   ctx.beginPath();
   ctx.moveTo(sx, pad.t);
   ctx.lineTo(sx, pad.t + ph);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = '#34d399';
+  ctx.fillStyle = thCad.emerald;
   ctx.beginPath();
-  ctx.arc(sx, sy, 4.8, 0, Math.PI * 2);
+  ctx.arc(sx, sy, 5.2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = thCad.active; ctx.lineWidth = thCad.markerStroke; ctx.stroke();
   ctx.restore();
 }
 

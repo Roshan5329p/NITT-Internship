@@ -68,6 +68,7 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
 
   test('desktop 1280x800: slider KPI update, lazy tabs, Demo STL, 25-row pagination & CSV export', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
     const guards = await attachErrorGuards(page);
 
     const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -159,6 +160,48 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     expect(rowCount).toBeLessThanOrEqual(25);
     await expect(page.locator('#litPageIndicator')).toContainText(/Page 1 of/);
 
+    // Switch back to Defect Process Window -> verify live Light <-> Dark toggle redraws charts cleanly
+    await page.locator('#navBtnDefectMap').click();
+    await expect(page.locator('#view_defect-map')).toHaveClass(/active/);
+    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'false');
+
+    const themeEvents = await page.evaluate(() => {
+      (window as any).__themeEvents = [];
+      window.addEventListener('matsci:themechange', (ev: any) => {
+        (window as any).__themeEvents.push(ev?.detail?.theme || '');
+      });
+      return true;
+    });
+    expect(themeEvents).toBe(true);
+
+    await page.locator('#themeToggleBtn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'true');
+    const lightStats = await page.evaluate(() => {
+      const rootCs = getComputedStyle(document.documentElement);
+      const axisLbl = document.querySelector('#defectXAxisLabel');
+      const axisCs = axisLbl ? getComputedStyle(axisLbl) : null;
+      return {
+        saved: localStorage.getItem('matsci-theme'),
+        chartBg: rootCs.getPropertyValue('--chart-bg').trim(),
+        axisWeight: axisCs ? parseInt(axisCs.fontWeight, 10) : 0,
+        events: (window as any).__themeEvents || []
+      };
+    });
+    expect(lightStats.saved).toBe('light');
+    expect(lightStats.chartBg.toLowerCase()).toBe('#ffffff');
+    expect(lightStats.axisWeight).toBeGreaterThanOrEqual(700);
+    expect(lightStats.events).toContain('light');
+
+    // Toggle back to Dark mode
+    await page.locator('#themeToggleBtn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'false');
+    const darkBg = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--chart-bg').trim().toLowerCase()
+    );
+    expect(darkBg).toBe('#070b14');
+
     const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
     expect(cspViolations).toEqual([]);
     expect(guards.consoleErrors).toEqual([]);
@@ -167,6 +210,7 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
 
   test('mobile 375x812: zero horizontal overflow and zero runtime errors', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ colorScheme: 'dark' });
     const guards = await attachErrorGuards(page);
 
     const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -178,6 +222,14 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(mobileOverflow).toBe(false);
+
+    // Toggle Light mode on mobile as well and confirm 0 horizontal overflow
+    await page.locator('#themeToggleBtn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const mobileLightOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(mobileLightOverflow).toBe(false);
 
     const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
     expect(cspViolations).toEqual([]);

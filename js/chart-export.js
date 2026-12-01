@@ -74,7 +74,9 @@
   }
 
   function _isLightTheme() {
-    return typeof document !== 'undefined' && document.documentElement.classList.contains('light');
+    if (typeof document === 'undefined' || !document.documentElement) return false;
+    return document.documentElement.classList.contains('light') ||
+      document.documentElement.getAttribute('data-theme') === 'light';
   }
 
   function _triggerPngDownload(dataUrl, filename) {
@@ -133,11 +135,11 @@
   }
 
   function _drawItemOntoCanvas(ctx, item, x, y, drawW, drawH, lightTheme) {
-    var innerBg = lightTheme ? '#f8fafc' : '#060a11';
+    var innerBg = lightTheme ? '#ffffff' : '#070b14';
     ctx.save();
     ctx.fillStyle = innerBg;
-    ctx.strokeStyle = lightTheme ? '#cbd5e1' : '#1e293b';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = lightTheme ? '#0f172a' : '#334155';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(x, y, drawW, drawH, 8);

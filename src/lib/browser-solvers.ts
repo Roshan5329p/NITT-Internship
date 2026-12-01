@@ -25,3 +25,10 @@ export {
   sanitizeDefectProofUrl,
   filterDefectProofPapers
 } from './defect-window-defects';
+export {
+  getChartThemeTokens,
+  invalidateChartThemeCache,
+  detectActiveTheme,
+  type ChartThemeTokens,
+  type ThemeMode
+} from './chart-theme';

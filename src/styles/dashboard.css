@@ -1,4 +1,4 @@
-  :root, html.dark {
+  :root, html.dark, [data-theme="dark"] {
     color-scheme: dark;
     --bg-base: #141416;
     --bg-card: #1c1c1e;
@@ -49,11 +49,29 @@
     --radius-pill: 999px;
     --pad-card: 18px;
     --gap-section: 16px;
-    --chart-axis: #cbd5e1;
-    --chart-grid: 0.72;
+    --chart-bg: #070b14;
+    --chart-axis: #e2e8f0;
+    --chart-text: #f8fafc;
+    --chart-secondary: #cbd5e1;
+    --chart-grid: rgba(148, 163, 184, 0.28);
+    --chart-text-halo: #070b14;
+    --chart-cyan: #22d3ee;
+    --chart-emerald: #34d399;
+    --chart-amber: #fbbf24;
+    --chart-red: #fb7185;
+    --chart-violet: #a78bfa;
+    --chart-active: #ffffff;
+    --chart-axis-width: 2.25px;
+    --chart-grid-width: 1.25px;
+    --chart-curve-width: 3.25px;
+    --chart-threshold-width: 2.5px;
+    --chart-marker-stroke: 2.25px;
+    --chart-font-weight-axis: 700;
+    --chart-font-weight-title: 800;
     --chart-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --chart-label-size: 11px;
-    --chart-legend-size: 11px;
+    --chart-label-size: 12px;
+    --chart-axis-title-size: 13.5px;
+    --chart-legend-size: 12px;
     --focus-ring: #95a4fc;
     --status-optimal: #34d399;
     --status-warning: #fbbf24;
@@ -109,9 +127,29 @@
     --surface-elevated: var(--bg-subcard);
     --border-subtle: #64748b;
     --border-strong: #334155;
-    --chart-axis: #334155;
-    --chart-grid: 0.72;
+    --chart-bg: #ffffff;
+    --chart-axis: #0f172a;
+    --chart-text: #020617;
+    --chart-secondary: #334155;
+    --chart-grid: rgba(15, 23, 42, 0.18);
+    --chart-text-halo: #ffffff;
+    --chart-cyan: #0369a1;
+    --chart-emerald: #047857;
+    --chart-amber: #b45309;
+    --chart-red: #be123c;
+    --chart-violet: #6d28d9;
+    --chart-active: #020617;
+    --chart-axis-width: 2.25px;
+    --chart-grid-width: 1.25px;
+    --chart-curve-width: 3.25px;
+    --chart-threshold-width: 2.5px;
+    --chart-marker-stroke: 2.25px;
+    --chart-font-weight-axis: 700;
+    --chart-font-weight-title: 800;
     --chart-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --chart-label-size: 12px;
+    --chart-axis-title-size: 13.5px;
+    --chart-legend-size: 12px;
     --focus-ring: #005fcc;
     --status-optimal: #047857;
     --status-warning: #854d0e;
@@ -277,19 +315,22 @@
     background: var(--bg-subcard);
     border: 1px solid var(--border-color);
     border-radius: 10px;
-    width: 36px;
     height: 36px;
-    display: flex;
+    padding: 0 11px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     cursor: pointer;
     color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 700;
     transition: all 0.2s;
   }
   .snow-theme-toggle:hover {
     background: var(--bg-card-hover);
     border-color: var(--border-focus);
-    transform: scale(1.05);
+    transform: translateY(-1px);
   }
 
   /* Navigation Tabs Bar (SnowUI Segmented Tabs) */
@@ -2038,6 +2079,12 @@
   }
   svg text {
     font-family: var(--chart-font);
+    font-weight: 700 !important;
+    font-size: max(12px, var(--chart-label-size)) !important;
+    paint-order: stroke;
+    stroke: var(--chart-text-halo);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
   }
   svg .axis text,
   svg .tick text,
@@ -2046,40 +2093,135 @@
   #defectXAxisLabel,
   #defectYAxisLabel {
     fill: var(--chart-axis);
-    font-size: var(--chart-label-size);
+    font-size: max(12px, var(--chart-label-size)) !important;
+    font-weight: var(--chart-font-weight-axis) !important;
   }
   svg .axis line,
   svg .axis path {
     stroke: var(--chart-axis);
+    stroke-width: var(--chart-axis-width);
   }
   svg .grid line,
   svg .gridline {
-    stroke: var(--chart-axis);
-    stroke-opacity: var(--chart-grid);
+    stroke: var(--chart-grid);
+    stroke-opacity: 1;
+    stroke-width: var(--chart-grid-width);
   }
   svg .legend text {
     fill: var(--chart-axis);
-    font-size: var(--chart-legend-size);
+    font-size: max(12px, var(--chart-legend-size)) !important;
+    font-weight: 700 !important;
   }
   #alAcquisitionSvg > line:not(.fx-svg-draw) {
-    stroke: var(--chart-axis);
-    stroke-opacity: var(--chart-grid);
+    stroke: var(--chart-grid);
+    stroke-opacity: 1;
+    stroke-width: var(--chart-grid-width);
   }
   #alAcquisitionSvg > line.fx-svg-draw {
     stroke: var(--chart-axis);
+    stroke-width: var(--chart-axis-width);
   }
   #alAcquisitionSvg > text,
   #mpXAxisLabel {
     fill: var(--chart-axis);
-    font-size: var(--chart-label-size);
+    font-size: max(12px, var(--chart-label-size)) !important;
+    font-weight: var(--chart-font-weight-axis) !important;
   }
   #defectAxisTicks text {
     fill: var(--chart-axis);
-    font-size: var(--chart-label-size);
+    font-size: max(12px, var(--chart-label-size)) !important;
+    font-weight: var(--chart-font-weight-axis) !important;
   }
   #defectAxisTicks line {
     stroke: var(--chart-axis);
-    stroke-opacity: var(--chart-grid);
+    stroke-opacity: 1;
+    stroke-width: var(--chart-axis-width);
+  }
+  svg .axis-label,
+  svg .defect-axis-label,
+  #defectXAxisLabel,
+  #defectYAxisLabel,
+  #mpXAxisLabel {
+    font-size: max(13.5px, var(--chart-axis-title-size)) !important;
+    font-weight: var(--chart-font-weight-title) !important;
+    fill: var(--chart-text);
+  }
+  :is(#cctSvg, #paritySvg, #residualSvg, #micrographSvg, #sensitivitySvg, #bonthaSvg, #bonthaLargeSvg, #bonthaDimRateSvg, #bonthaDimGradSvg, #defectMapSvg) {
+    background-color: var(--chart-bg) !important;
+  }
+  :is(#paritySvg, #residualSvg, #sensitivitySvg, #defectMapSvg, #alAcquisitionSvg) circle[stroke] {
+    stroke-width: var(--chart-marker-stroke) !important;
+  }
+  #paritySvg path,
+  #sensitivitySvg polyline,
+  #sensitivitySvg path,
+  #bonthaSvg polyline,
+  #bonthaLargeSvg polyline {
+    stroke-width: var(--chart-curve-width) !important;
+  }
+  #paritySvg .gridline,
+  #residualSvg .gridline,
+  #sensitivitySvg .gridline,
+  #bonthaSvg .gridline,
+  #bonthaLargeSvg .gridline {
+    stroke-width: var(--chart-grid-width) !important;
+  }
+  #defectZonesGroup .defect-zone-poly {
+    stroke-width: 2px !important;
+  }
+  #defectZonesGroup .defect-zone-title {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    stroke-width: 1.5px;
+  }
+  #defectZonesGroup .defect-zone-sub,
+  #defectZonesGroup .defect-isoline-label {
+    font-size: 9.2px !important;
+    font-weight: 700 !important;
+    stroke-width: 2px;
+  }
+  #defectCalloutGroup .defect-svg-callout-title {
+    font-size: 10.2px !important;
+    font-weight: 800 !important;
+    stroke-width: 0;
+  }
+  #defectCalloutGroup .defect-svg-callout-defects,
+  #defectCalloutGroup .defect-svg-callout-hip {
+    font-size: 9.2px !important;
+    font-weight: 700 !important;
+    stroke-width: 0;
+  }
+  #defectMapSvg .defect-axis-line {
+    stroke: var(--chart-axis);
+    stroke-width: var(--chart-axis-width);
+  }
+  #defectMapSvg .defect-isoline-path {
+    stroke: var(--chart-axis);
+    stroke-width: var(--chart-threshold-width) !important;
+    opacity: 0.82;
+  }
+  #svgCrossX,
+  #svgCrossY,
+  #svgCursorRing {
+    stroke: var(--chart-active) !important;
+    stroke-width: var(--chart-marker-stroke) !important;
+    opacity: 1 !important;
+  }
+  #svgCursor {
+    fill: var(--chart-active) !important;
+    stroke: var(--chart-text-halo) !important;
+    stroke-width: var(--chart-marker-stroke) !important;
+  }
+  .twin-canvas-box {
+    background: var(--chart-bg) !important;
+  }
+  canvas#twinCanvas,
+  canvas#predMechCanvas,
+  canvas#litTopicCanvas,
+  canvas#cadViewerCanvas,
+  canvas#cadPinnInsetCanvas,
+  canvas#cadLayerAreaCanvas {
+    background-color: var(--chart-bg);
   }
   input[type="checkbox"],
   input[type="radio"] {
@@ -4595,7 +4737,7 @@
     color: #0c4a6e;
   }
   #mpCanvasFrame {
-    background: #06080d;
+    background: var(--chart-bg);
     border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 6px;

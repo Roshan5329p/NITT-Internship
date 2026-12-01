@@ -14,6 +14,7 @@ import {
   exportActiveLearningCsv
 } from '../lib/active-learning';
 import { sanitizeExternalHttpUrl, formatSafeCsvCell } from '../components/LabCalibrationPanel';
+import { getChartThemeTokens } from '../lib/chart-theme';
 
 function clampFinite(val, min, max, fallback) {
   return Number.isFinite(val) ? Math.max(min, Math.min(max, val)) : fallback;
@@ -262,36 +263,37 @@ function sanitizeHttpUrl(rawUrl) {
     const sx = (val) => pad.l + ((val - minX) / spanX) * iw;
     const sy = (val) => pad.t + ih - ((val - minY) / spanY) * ih;
 
+    const th = getChartThemeTokens();
     const nodes = [];
     // Background grid
     for (let i = 0; i <= 4; i++) {
       const gx = pad.l + (iw * i) / 4;
       const gy = pad.t + (ih * i) / 4;
-      nodes.push(createSvgEl('line', { x1: gx, y1: pad.t, x2: gx, y2: pad.t + ih, stroke: 'rgba(148,163,184,0.14)', 'stroke-width': 1 }));
-      nodes.push(createSvgEl('line', { x1: pad.l, y1: gy, x2: pad.l + iw, y2: gy, stroke: 'rgba(148,163,184,0.14)', 'stroke-width': 1 }));
+      nodes.push(createSvgEl('line', { x1: gx, y1: pad.t, x2: gx, y2: pad.t + ih, stroke: th.grid, 'stroke-width': th.gridWidth }));
+      nodes.push(createSvgEl('line', { x1: pad.l, y1: gy, x2: pad.l + iw, y2: gy, stroke: th.grid, 'stroke-width': th.gridWidth }));
 
       const xv = minX + (spanX * i) / 4;
-      const xLbl = createSvgEl('text', { x: gx, y: H - 22, fill: '#cbd5e1', 'font-size': 10, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace' });
+      const xLbl = createSvgEl('text', { x: gx, y: H - 22, fill: th.axis, 'font-size': 12, 'font-weight': 700, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace' });
       xLbl.textContent = effectiveAxis === 'pareto' ? xv.toFixed(1) : Math.round(xv).toString();
       nodes.push(xLbl);
 
       const yv = maxY - (spanY * i) / 4;
-      const yLbl = createSvgEl('text', { x: pad.l - 8, y: gy + 3, fill: '#cbd5e1', 'font-size': 10, 'text-anchor': 'end', 'font-family': 'JetBrains Mono, monospace' });
+      const yLbl = createSvgEl('text', { x: pad.l - 8, y: gy + 4, fill: th.axis, 'font-size': 12, 'font-weight': 700, 'text-anchor': 'end', 'font-family': 'JetBrains Mono, monospace' });
       yLbl.textContent = Math.round(yv).toString();
       nodes.push(yLbl);
     }
 
     // Axes lines
-    nodes.push(createSvgEl('line', { x1: pad.l, y1: pad.t + ih, x2: pad.l + iw, y2: pad.t + ih, stroke: '#64748b', 'stroke-width': 1.5, class: 'fx-svg-draw' }));
-    nodes.push(createSvgEl('line', { x1: pad.l, y1: pad.t, x2: pad.l, y2: pad.t + ih, stroke: '#64748b', 'stroke-width': 1.5, class: 'fx-svg-draw' }));
+    nodes.push(createSvgEl('line', { x1: pad.l, y1: pad.t + ih, x2: pad.l + iw, y2: pad.t + ih, stroke: th.axis, 'stroke-width': th.axisWidth, class: 'fx-svg-draw' }));
+    nodes.push(createSvgEl('line', { x1: pad.l, y1: pad.t, x2: pad.l, y2: pad.t + ih, stroke: th.axis, 'stroke-width': th.axisWidth, class: 'fx-svg-draw' }));
 
-    const xTitle = createSvgEl('text', { x: pad.l + iw / 2, y: H - 5, fill: '#94a3b8', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle' });
+    const xTitle = createSvgEl('text', { x: pad.l + iw / 2, y: H - 5, fill: th.text, 'font-size': 13.5, 'font-weight': 800, 'text-anchor': 'middle' });
     xTitle.textContent = effectiveAxis === 'pareto'
       ? 'Predicted Elongation (%)'
       : (result.processId === 'binder-jetting' ? 'Sintering Temperature (°C)' : 'Scan / Travel Speed v (mm/s)');
     nodes.push(xTitle);
 
-    const yTitle = createSvgEl('text', { x: 14, y: pad.t + ih / 2, fill: '#94a3b8', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle', transform: `rotate(-90 14 ${pad.t + ih / 2})` });
+    const yTitle = createSvgEl('text', { x: 16, y: pad.t + ih / 2, fill: th.text, 'font-size': 13.5, 'font-weight': 800, 'text-anchor': 'middle', transform: `rotate(-90 16 ${pad.t + ih / 2})` });
     yTitle.textContent = effectiveAxis === 'pareto'
       ? 'Predicted UTS (MPa)'
       : (result.processId === 'binder-jetting' ? 'Hold Time (min)' : 'Laser / Arc Power P (W)');
@@ -306,10 +308,10 @@ function sanitizeHttpUrl(rawUrl) {
         nodes.push(createSvgEl('circle', {
           cx: cx.toFixed(1),
           cy: cy.toFixed(1),
-          r: 3.1,
-          fill: 'rgba(148, 163, 184, 0.35)',
-          stroke: 'rgba(226, 232, 240, 0.5)',
-          'stroke-width': 0.8
+          r: 3.8,
+          fill: th.isLight ? 'rgba(51, 65, 85, 0.35)' : 'rgba(148, 163, 184, 0.45)',
+          stroke: th.axis,
+          'stroke-width': th.markerStroke
         }));
       });
     }
@@ -322,9 +324,11 @@ function sanitizeHttpUrl(rawUrl) {
       nodes.push(createSvgEl('circle', {
         cx: cx.toFixed(1),
         cy: cy.toFixed(1),
-        r: (2.6 + c.acquisitionScore * 2.2).toFixed(1),
+        r: (3.0 + c.acquisitionScore * 2.4).toFixed(1),
         fill: color,
-        'fill-opacity': (0.28 + c.acquisitionScore * 0.5).toFixed(2)
+        'fill-opacity': (0.40 + c.acquisitionScore * 0.55).toFixed(2),
+        stroke: th.halo,
+        'stroke-width': 1.1
       }));
     });
 
@@ -346,16 +350,16 @@ function sanitizeHttpUrl(rawUrl) {
       const halo = createSvgEl('circle', {
         cx: cx.toFixed(1),
         cy: cy.toFixed(1),
-        r: isSelected ? 13 : 10,
-        fill: 'rgba(250, 204, 21, 0.22)',
-        stroke: isSelected ? '#ffffff' : '#fde047',
-        'stroke-width': isSelected ? 2 : 1.4
+        r: isSelected ? 14 : 11,
+        fill: th.isLight ? 'rgba(180, 83, 9, 0.16)' : 'rgba(250, 204, 21, 0.24)',
+        stroke: isSelected ? th.active : th.amber,
+        'stroke-width': isSelected ? 2.8 : th.markerStroke
       });
       g.appendChild(halo);
 
       // 4-point star diamond around point
-      const rOuter = isSelected ? 9 : 7.5;
-      const rInner = 3.2;
+      const rOuter = isSelected ? 9.5 : 8;
+      const rInner = 3.4;
       const pts = [];
       for (let k = 0; k < 8; k++) {
         const ang = (Math.PI / 4) * k - Math.PI / 2;
@@ -364,16 +368,16 @@ function sanitizeHttpUrl(rawUrl) {
       }
       g.appendChild(createSvgEl('polygon', {
         points: pts.join(' '),
-        fill: '#facc15',
-        stroke: '#0f172a',
-        'stroke-width': 1
+        fill: th.amber,
+        stroke: th.active,
+        'stroke-width': 1.8
       }));
 
       const label = createSvgEl('text', {
         x: (cx + 12).toFixed(1),
         y: (cy - 7).toFixed(1),
-        fill: '#fef08a',
-        'font-size': 11,
+        fill: th.isLight ? th.amber : '#fef08a',
+        'font-size': 12,
         'font-weight': 800,
         'font-family': 'JetBrains Mono, monospace'
       });
@@ -627,7 +631,13 @@ function sanitizeHttpUrl(rawUrl) {
 
   function setStrategy(strat, btnEl) {
     plannerState.strategy = strat === 'ei' || strat === 'pareto' ? strat : 'uncertainty';
-    if (typeof document !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('matsci:themechange', () => {
+      if (plannerState.lastResult) renderAcquisitionSvg(plannerState.lastResult);
+    });
+  }
+
+  if (typeof document !== 'undefined') {
       const track = document.getElementById('alStrategyTrack');
       if (track) {
         track.querySelectorAll('.al-strategy-btn').forEach((b) => {
@@ -754,6 +764,12 @@ function sanitizeHttpUrl(rawUrl) {
     if (alView && alView.classList.contains('active')) {
       initPlanner(true);
     }
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('matsci:themechange', () => {
+      if (plannerState.lastResult) renderAcquisitionSvg(plannerState.lastResult);
+    });
   }
 
   if (typeof document !== 'undefined') {
