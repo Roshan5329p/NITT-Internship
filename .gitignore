@@ -42,6 +42,8 @@ dvros_dump.html
 scratch/
 .vercel
 public/
+test-results/
+playwright-report/
 
 
 #Ignore vscode AI rules

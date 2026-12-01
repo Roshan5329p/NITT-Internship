@@ -5,6 +5,7 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -36,7 +37,7 @@ public class DashboardVerifier {
         Path dashPath = Paths.get("process_windows_dashboard.html");
         if (Files.exists(dashPath)) {
             try {
-                String html = Files.readString(dashPath);
+                String html = Files.readString(dashPath, StandardCharsets.UTF_8);
                 System.out.printf("[CHECK 1] Main Website Dashboard HTML exists (%d bytes).%n", html.length());
 
                 String[] requiredTokens = {
@@ -141,10 +142,11 @@ public class DashboardVerifier {
         try {
             Path dashboardDir = Paths.get("dashboard");
             boolean dirRemoved = !Files.exists(dashboardDir);
-            boolean dashUnlinked = !Files.readString(dashPath).contains("/app")
-                    && !Files.readString(dashPath).contains("vite");
+            String dashHtml = Files.readString(dashPath, StandardCharsets.UTF_8);
+            boolean dashUnlinked = !dashHtml.contains("/app")
+                    && !dashHtml.contains("vite");
             Path appJava = Paths.get("src", "com", "nit", "am", "AmPlatformApplication.java");
-            boolean serverClean = !Files.readString(appJava).contains("dashboard/dist");
+            boolean serverClean = !Files.readString(appJava, StandardCharsets.UTF_8).contains("dashboard/dist");
 
             if (dirRemoved && dashUnlinked && serverClean) {
                 System.out.println("[CHECK 4] PASSED: Separate Vite React dashboard completely excised. Main website is 100% standalone.");
@@ -186,20 +188,21 @@ public class DashboardVerifier {
                 continue;
             }
             totalChecks++;
+            HttpURLConnection conn = null;
             try {
                 URL url = URI.create(urlStr).toURL();
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(3000);
                 conn.setReadTimeout(3000);
                 int code = conn.getResponseCode();
 
                 if (code == 200) {
-                    BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                     StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                    br.close();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                    }
 
                     System.out.printf("[HTTP CHECK] %s -> 200 OK (payload %d bytes)%n", urlStr, sb.length());
                     passCount++;
@@ -210,18 +213,21 @@ public class DashboardVerifier {
             } catch (Exception e) {
                 System.err.printf("[HTTP CHECK] %s -> Connection error: %s (Server may be restarting)%n", urlStr, e.getMessage());
                 allPassed = false;
+            } finally {
+                if (conn != null) conn.disconnect();
             }
         }
 
         // Verify decommissioned route returns 404
         totalChecks++;
+        HttpURLConnection conn404 = null;
         try {
             URL url = URI.create("http://localhost:8080/app").toURL();
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(3000);
-            conn.setReadTimeout(3000);
-            int code = conn.getResponseCode();
+            conn404 = (HttpURLConnection) url.openConnection();
+            conn404.setRequestMethod("GET");
+            conn404.setConnectTimeout(3000);
+            conn404.setReadTimeout(3000);
+            int code = conn404.getResponseCode();
 
             if (code == 404) {
                 System.out.println("[HTTP CHECK] http://localhost:8080/app -> 404 Not Found (PASSED: Vite dashboard route correctly deactivated)");
@@ -233,6 +239,8 @@ public class DashboardVerifier {
         } catch (Exception e) {
             System.err.printf("[HTTP CHECK] http://localhost:8080/app -> Error: %s%n", e.getMessage());
             allPassed = false;
+        } finally {
+            if (conn404 != null) conn404.disconnect();
         }
 
         double passPct = totalChecks > 0 ? (passCount * 100.0) / totalChecks : 0.0;

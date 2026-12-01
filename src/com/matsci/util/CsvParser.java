@@ -14,6 +14,9 @@ public class CsvParser {
         if (line == null) {
             return tokens;
         }
+        if (!line.isEmpty() && line.charAt(0) == '\uFEFF') {
+            line = line.substring(1);
+        }
 
         StringBuilder sb = new StringBuilder();
         boolean inQuotes = false;

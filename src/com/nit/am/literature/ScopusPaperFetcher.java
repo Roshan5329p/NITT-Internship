@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -69,16 +70,24 @@ public class ScopusPaperFetcher {
                 while ((line = br.readLine()) != null) {
                     line = line.trim();
                     if (line.startsWith("SCOPUS_API_KEY=")) {
-                        return line.substring("SCOPUS_API_KEY=".length()).trim();
+                        return stripQuotes(line.substring("SCOPUS_API_KEY=".length()).trim());
                     }
                     if (line.startsWith("ELSEVIER_API_KEY=")) {
-                        return line.substring("ELSEVIER_API_KEY=".length()).trim();
+                        return stripQuotes(line.substring("ELSEVIER_API_KEY=".length()).trim());
                     }
                 }
             } catch (IOException ignored) {}
         }
 
         return null;
+    }
+
+    private static String stripQuotes(String s) {
+        if (s != null && s.length() >= 2
+                && ((s.startsWith("\"") && s.endsWith("\"")) || (s.startsWith("'") && s.endsWith("'")))) {
+            return s.substring(1, s.length() - 1).trim();
+        }
+        return s;
     }
 
     /**
@@ -116,6 +125,9 @@ public class ScopusPaperFetcher {
      */
     public static List<ScopusPaper> parseEntries(String json) {
         List<ScopusPaper> papers = new ArrayList<>();
+        if (json == null || json.isBlank()) {
+            return papers;
+        }
         
         // Find entry array with optional whitespace around colon
         Pattern entryArrayPattern = Pattern.compile("\"entry\"\\s*:\\s*\\[");
@@ -195,7 +207,7 @@ public class ScopusPaperFetcher {
         if (paper.coverDate != null && paper.coverDate.length() >= 4) {
             paper.year = paper.coverDate.substring(0, 4);
         } else {
-            paper.year = "2024";
+            paper.year = "";
         }
 
         return paper;
@@ -226,11 +238,12 @@ public class ScopusPaperFetcher {
         try (FileWriter fw = new FileWriter(f, StandardCharsets.UTF_8)) {
             fw.write("scopus_id,title,authors,year,journal,doi,cited_by_count,open_access\n");
             for (ScopusPaper p : papers) {
-                fw.write(String.format("\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",%d,%b\n",
+                if (p == null) continue;
+                fw.write(String.format(Locale.ROOT, "\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",%d,%b\n",
                         escapeCsv(p.scopusId),
                         escapeCsv(p.title),
                         escapeCsv(p.creator),
-                        p.year,
+                        escapeCsv(p.year),
                         escapeCsv(p.publicationName),
                         escapeCsv(p.doi),
                         p.citedByCount,
@@ -245,15 +258,16 @@ public class ScopusPaperFetcher {
     }
 
     public static String toJson(List<ScopusPaper> papers, String query) {
+        List<ScopusPaper> safePapers = papers != null ? papers : List.of();
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
         sb.append("  \"status\": \"success\",\n");
         sb.append("  \"source\": \"Elsevier Scopus Search API\",\n");
         sb.append("  \"query\": \"").append(escapeJson(query)).append("\",\n");
-        sb.append("  \"count\": ").append(papers.size()).append(",\n");
+        sb.append("  \"count\": ").append(safePapers.size()).append(",\n");
         sb.append("  \"papers\": [\n");
-        for (int i = 0; i < papers.size(); i++) {
-            ScopusPaper p = papers.get(i);
+        for (int i = 0; i < safePapers.size(); i++) {
+            ScopusPaper p = safePapers.get(i);
             sb.append("    {\n");
             sb.append("      \"scopusId\": \"").append(escapeJson(p.scopusId)).append("\",\n");
             sb.append("      \"title\": \"").append(escapeJson(p.title)).append("\",\n");
@@ -263,7 +277,7 @@ public class ScopusPaperFetcher {
             sb.append("      \"doi\": \"").append(escapeJson(p.doi)).append("\",\n");
             sb.append("      \"citedByCount\": ").append(p.citedByCount).append(",\n");
             sb.append("      \"openAccess\": ").append(p.openAccess).append("\n");
-            sb.append("    }").append(i < papers.size() - 1 ? "," : "").append("\n");
+            sb.append("    }").append(i < safePapers.size() - 1 ? "," : "").append("\n");
         }
         sb.append("  ]\n");
         sb.append("}");
@@ -329,10 +343,12 @@ public class ScopusPaperFetcher {
 
             for (int i = 0; i < papers.size(); i++) {
                 ScopusPaper p = papers.get(i);
-                String shortTitle = p.title.length() > 55 ? p.title.substring(0, 52) + "..." : p.title;
-                String shortAuthor = p.creator.length() > 16 ? p.creator.substring(0, 13) + "..." : p.creator;
-                System.out.println(String.format("%-4d | %-55s | %-16s | %-4s | %-7d | %s",
-                        i + 1, shortTitle, shortAuthor, p.year, p.citedByCount, p.doi));
+                String safeTitle = p.title != null ? p.title : "";
+                String safeCreator = p.creator != null ? p.creator : "Unknown";
+                String shortTitle = safeTitle.length() > 55 ? safeTitle.substring(0, 52) + "..." : safeTitle;
+                String shortAuthor = safeCreator.length() > 16 ? safeCreator.substring(0, 13) + "..." : safeCreator;
+                System.out.println(String.format(Locale.ROOT, "%-4d | %-55s | %-16s | %-4s | %-7d | %s",
+                        i + 1, shortTitle, shortAuthor, p.year != null ? p.year : "", p.citedByCount, p.doi != null ? p.doi : ""));
             }
 
             // Save to data directory

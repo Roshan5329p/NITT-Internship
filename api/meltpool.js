@@ -24,6 +24,35 @@ const LATENT_FUSION = 286000.0; // Latent heat of fusion Lf (J/kg)
  * Classical closed-form conduction solution in a semi-infinite solid.
  */
 function calculateRosenthal(p, v, spot, preheat, proc) {
+  if (proc === 'binder-jetting') {
+    return {
+      model_name: "Solid-State Vacuum Sintering Baseline (Binder Jetting)",
+      citation: "ASTM B962 / Bai & Williams (2015) — Binder jetting solid-state sintering exhibits zero laser melt pool.",
+      governing_equation: "Solid-state neck growth & surface diffusion (no liquid melt pool)",
+      assumptions: [
+        "Ambient powder bed printing followed by furnace debind and vacuum sintering",
+        "Zero laser/arc melt pool formation (width = 0, depth = 0)"
+      ],
+      thermophysical_constants: {
+        density_kg_m3: RHO,
+        specific_heat_j_kg_k: CP,
+        thermal_conductivity_w_m_k: K,
+        thermal_diffusivity_m2_s: DIFFUSIVITY,
+        liquidus_temperature_c: T_LIQUIDUS,
+        solidus_temperature_c: T_SOLIDUS
+      },
+      absorptivity_eta: 0.0,
+      melt_pool: {
+        width_um: 0,
+        depth_um: 0,
+        length_um: 0,
+        aspect_ratio: 0.0,
+        mode: "Solid-State Sintering (No Melt Pool)"
+      },
+      peak_temperature_c: preheat >= 800 ? Math.round(preheat) : 1250,
+      limitations: "Solid-state sintering process does not form a molten pool; melt pool geometry is identically zero."
+    };
+  }
   const isWaam = proc === 'waam';
   const isDed = proc === 'ded-laser';
   // Effective laser absorptivity in conduction mode (default 0.42 for LPBF powder bed, 0.35-0.48 range)
@@ -84,6 +113,41 @@ function calculateRosenthal(p, v, spot, preheat, proc) {
  * Normalized enthalpy + Péclet number scaling with Fabbro recoil pressure depression.
  */
 function calculateCoenHybrid(p, v, spot, preheat, proc) {
+  if (proc === 'binder-jetting') {
+    return {
+      model_name: "Solid-State Vacuum Sintering Baseline (Binder Jetting)",
+      citation: "ASTM B962 / Bai & Williams (2015) — Binder jetting solid-state sintering exhibits zero laser melt pool.",
+      governing_equation: "Solid-state neck growth & surface diffusion (no liquid melt pool)",
+      assumptions: [
+        "Ambient powder bed printing followed by furnace debind and vacuum sintering",
+        "Zero laser/arc melt pool formation (width = 0, depth = 0)"
+      ],
+      thermophysical_constants: {
+        density_kg_m3: RHO,
+        specific_heat_j_kg_k: CP,
+        thermal_conductivity_w_m_k: K,
+        thermal_diffusivity_m2_s: DIFFUSIVITY,
+        latent_heat_of_fusion_j_kg: LATENT_FUSION,
+        liquidus_temperature_c: T_LIQUIDUS,
+        solidus_temperature_c: T_SOLIDUS
+      },
+      dimensionless_numbers: {
+        peclet_number_pe: 0.0,
+        normalized_enthalpy: 0.0,
+        enthalpy_of_melting_hs_j_m3: 0.0
+      },
+      absorptivity_eta: 0.0,
+      melt_pool: {
+        width_um: 0,
+        depth_um: 0,
+        length_um: 0,
+        aspect_ratio: 0.0,
+        mode: "Solid-State Sintering (No Melt Pool)"
+      },
+      peak_temperature_c: preheat >= 800 ? Math.round(preheat) : 1250,
+      advantages: "Accurately distinguishes solid-state binder jetting sintering from fusion-based PBF/DED melt pool physics."
+    };
+  }
   const isWaam = proc === 'waam';
   const isDed = proc === 'ded-laser';
   const eta = isWaam ? 0.78 : (isDed ? 0.38 : 0.42);

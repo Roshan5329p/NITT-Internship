@@ -13,16 +13,17 @@ import java.util.Locale;
  */
 public class MeltPoolPhysicsEngine {
 
-    // Thermophysical properties of Ti-6Al-4V (Table 3, Coen et al. 2022)
-    public static final double DENSITY = 4189.0;               // kg/m^3 (liquidus state)
-    public static final double SPECIFIC_HEAT = 759.0;          // J/(kg*K)
-    public static final double THERMAL_CONDUCTIVITY = 28.4;     // W/(m*K)
-    public static final double LIQUIDUS_TEMP_C = 1650.0;       // °C
-    public static final double SOLIDUS_TEMP_C = 1600.0;        // °C
-    public static final double BETA_TRANSUS_C = 995.0;         // °C
-    public static final double BOILING_TEMP_C = 3287.0;        // °C
-    public static final double AMBIENT_TEMP_C = 25.0;          // °C
-    public static final double DEFAULT_ABSORPTIVITY = 0.40;    // Calibrated optical absorptivity
+    // Thermophysical properties of Ti-6Al-4V synced with config/ti64_constants.json via ThermalPhysicsEngine
+    public static final double DENSITY = ThermalPhysicsEngine.DENSITY;                     // 4430.0 kg/m^3
+    public static final double SPECIFIC_HEAT = ThermalPhysicsEngine.SPECIFIC_HEAT;         // 670.0 J/(kg*K)
+    public static final double THERMAL_CONDUCTIVITY = ThermalPhysicsEngine.THERMAL_CONDUCTIVITY; // 21.9 W/(m*K)
+    public static final double LIQUIDUS_TEMP_C = ThermalPhysicsEngine.MELTING_TEMP_K - 273.15;   // 1660.0 °C
+    public static final double SOLIDUS_TEMP_C = ThermalPhysicsEngine.SOLIDUS_TEMP_K - 273.15;    // 1604.0 °C
+    public static final double BETA_TRANSUS_C = 995.0;                                           // °C
+    public static final double BOILING_TEMP_C = ThermalPhysicsEngine.BOILING_TEMP_K - 273.15;    // 3287.0 °C
+    public static final double AMBIENT_TEMP_C = ThermalPhysicsEngine.ROOM_TEMP_K - 273.15;       // 25.0 °C
+    public static final double DEFAULT_ABSORPTIVITY = ThermalPhysicsEngine.DEFAULT_ABSORPTIVITY; // 0.42
+    public static final double LATENT_HEAT_FUSION = ThermalPhysicsEngine.LATENT_HEAT_FUSION;     // 286000.0 J/kg
 
     public static class MeltPoolResult {
         public String model;                   // "coen" or "rosenthal"
@@ -62,29 +63,50 @@ public class MeltPoolPhysicsEngine {
         String proc = ThermalPhysicsEngine.normalizeProcess(process);
         boolean isWaam = proc.equals("waam");
         boolean isDed = proc.equals("ded-laser");
+        boolean isBj = proc.equals("binder-jetting");
 
         res.model = (modelType != null && modelType.equalsIgnoreCase("rosenthal")) ? "rosenthal" : "coen";
-        res.powerW = (Double.isFinite(powerW) && powerW > 0) ? Math.min(50000.0, Math.max(10.0, powerW)) : (isWaam ? 2400.0 : (isDed ? 1600.0 : 200.0));
-        res.speedMms = (Double.isFinite(speedMms) && speedMms > 0) ? Math.min(20000.0, Math.max(1.0, speedMms)) : (isWaam ? 8.0 : (isDed ? 15.0 : 950.0));
+        res.powerW = (Double.isFinite(powerW) && powerW > 0) ? Math.min(50000.0, Math.max(10.0, powerW)) : (isWaam ? 2400.0 : (isDed ? 1600.0 : (isBj ? 120.0 : 200.0)));
+        res.speedMms = (Double.isFinite(speedMms) && speedMms > 0) ? Math.min(20000.0, Math.max(0.1, speedMms)) : (isWaam ? 8.0 : (isDed ? 15.0 : (isBj ? 50.0 : 950.0)));
         res.spotDiameterUm = (Double.isFinite(spotUm) && spotUm > 0) ? Math.min(20000.0, Math.max(10.0, spotUm)) : (isWaam ? 3000.0 : (isDed ? 1500.0 : 80.0));
-        res.layerThicknessUm = (Double.isFinite(layerUm) && layerUm > 0) ? Math.min(10000.0, Math.max(5.0, layerUm)) : (isWaam ? 1500.0 : (isDed ? 450.0 : 40.0));
-        res.hatchSpacingUm = (Double.isFinite(hatchUm) && hatchUm > 0) ? Math.min(20000.0, Math.max(10.0, hatchUm)) : (isWaam ? 3500.0 : (isDed ? 1200.0 : 80.0));
+        res.layerThicknessUm = (Double.isFinite(layerUm) && layerUm > 0) ? Math.min(10000.0, Math.max(5.0, layerUm)) : (isWaam ? 1500.0 : (isDed ? 450.0 : (isBj ? 50.0 : 40.0)));
+        res.hatchSpacingUm = (Double.isFinite(hatchUm) && hatchUm > 0) ? Math.min(20000.0, Math.max(10.0, hatchUm)) : (isWaam ? 3500.0 : (isDed ? 1200.0 : (isBj ? 50.0 : 80.0)));
+
+        if (isBj) {
+            res.widthUm = 0.0;
+            res.depthUm = 0.0;
+            res.lengthUm = 0.0;
+            res.aspectRatio = 0.0;
+            res.processMode = "Solid-State Sintering (No Melt Pool)";
+            res.peakTempC = 1250.0;
+            res.growthRateCms = 0.0;
+            res.depthToLayerRatio = 0.0;
+            res.json = String.format(Locale.ROOT,
+                    "{\"model\":\"%s\",\"process\":\"%s\",\"power_w\":%.1f,\"speed_mms\":%.1f,\"spot_um\":%.1f,\"layer_um\":%.1f,\"hatch_um\":%.1f," +
+                    "\"length_um\":0,\"width_um\":0,\"depth_um\":0,\"aspect_ratio\":0.00,\"mode\":\"%s\"," +
+                    "\"peak_temp_c\":%.0f,\"growth_rate_cms\":0.00,\"depth_layer_ratio\":0.0}",
+                    res.model, proc, res.powerW, res.speedMms, res.spotDiameterUm, res.layerThicknessUm, res.hatchSpacingUm,
+                    res.processMode, res.peakTempC);
+            return res;
+        }
 
         double vMs = res.speedMms / 1000.0;
         double eta = isWaam ? 0.78 : (isDed ? 0.38 : DEFAULT_ABSORPTIVITY);
         double effectivePower = res.powerW * eta;
         double hiJmm = res.powerW / res.speedMms;
+        double deltaTm = Math.max(50.0, LIQUIDUS_TEMP_C - AMBIENT_TEMP_C);
+        double deltaTv = Math.max(50.0, BOILING_TEMP_C - AMBIENT_TEMP_C);
 
         if (isWaam || isDed) {
             double spotRadiusM = (res.spotDiameterUm / 2.0) * 1e-6;
             double areaM2 = Math.PI * spotRadiusM * spotRadiusM;
             double intensityWm2 = effectivePower / Math.max(1e-10, areaM2);
-            double wEst = Math.sqrt((8.0 * effectivePower) / (Math.PI * Math.E * DENSITY * SPECIFIC_HEAT * 1625.0 * Math.max(0.002, vMs)));
+            double wEst = Math.sqrt((8.0 * effectivePower) / (Math.PI * Math.E * DENSITY * SPECIFIC_HEAT * deltaTm * Math.max(0.002, vMs)));
             res.widthUm = Math.round(Math.max(res.spotDiameterUm * 0.85, wEst * 1e6 * 0.75 + res.spotDiameterUm * 0.40));
 
             double dDiff = THERMAL_CONDUCTIVITY / (DENSITY * SPECIFIC_HEAT);
             double pe = Math.max(0.05, (vMs * spotRadiusM) / dDiff);
-            double yRecoil = effectivePower / (2.0 * spotRadiusM * THERMAL_CONDUCTIVITY * Math.max(50.0, 3573.0 - 298.15));
+            double yRecoil = effectivePower / (2.0 * spotRadiusM * THERMAL_CONDUCTIVITY * deltaTv);
             double bFabbro = 0.1488 * Math.pow(pe, -0.79);
             double rKeyhole = Math.min(3.5, Math.max(0.2, yRecoil * bFabbro));
 
@@ -100,32 +122,29 @@ public class MeltPoolPhysicsEngine {
             }
             res.depthUm = Math.round(res.widthUm * r_aspect);
             res.lengthUm = Math.round(res.widthUm * (1.35 + 0.015 * Math.min(40.0, res.speedMms)));
-            res.aspectRatio = Double.parseDouble(String.format(Locale.US, "%.2f", r_aspect));
+            res.aspectRatio = Double.parseDouble(String.format(Locale.ROOT, "%.2f", r_aspect));
         } else if (res.model.equals("coen")) {
             // 1. KU Leuven Semi-Analytical Hybrid Model (Coen et al. 2022 JMPT 304: 117547)
-            double rho_l = 4189.0;
-            double k_l = 28.4;
-            double cp_l = 759.0;
-            double d_diff = k_l / (rho_l * cp_l);
+            double d_diff = THERMAL_CONDUCTIVITY / (DENSITY * SPECIFIC_HEAT);
             double o_rad = (res.spotDiameterUm / 2.0) * 1e-6;
             double pe = (vMs * o_rad) / d_diff;
-            double hs = rho_l * cp_l * 1625.0 + rho_l * 365000.0;
+            double hs = DENSITY * SPECIFIC_HEAT * deltaTm + DENSITY * LATENT_HEAT_FUSION;
             double normH = (Math.pow(2.0, 0.75) * eta * res.powerW) / (hs * Math.sqrt(Math.PI * d_diff * vMs * Math.pow(o_rad, 3)));
             double dimW = 0.6536 * Math.pow(Math.max(0.1, normH), 0.42) * Math.pow(Math.max(0.01, pe), -0.18);
             res.widthUm = Math.round(Math.max(res.spotDiameterUm * 0.4, 2.0 * o_rad * dimW * 1e6));
-            double y_recoil = (eta * res.powerW) / (2.0 * o_rad * k_l * Math.max(50.0, 3573.0 - 298.15));
+            double y_recoil = (eta * res.powerW) / (2.0 * o_rad * THERMAL_CONDUCTIVITY * deltaTv);
             double b_fabbro = 0.1488 * Math.pow(Math.max(0.05, pe), -0.79);
             double r_aspect = Math.max(0.2, Math.min(3.5, y_recoil * b_fabbro));
             res.depthUm = Math.round(res.widthUm * r_aspect);
             res.lengthUm = Math.round(res.widthUm * (1.2 + 0.0012 * res.speedMms));
-            res.aspectRatio = Double.parseDouble(String.format(Locale.US, "%.2f", r_aspect));
+            res.aspectRatio = Double.parseDouble(String.format(Locale.ROOT, "%.2f", r_aspect));
         } else {
-            // 2. Rosenthal (1946) Classical Analytical 3D Moving Point Source
-            double wEst = Math.sqrt((8.0 * effectivePower) / (Math.PI * Math.E * 4189.0 * 526.0 * 1625.0 * Math.max(0.01, vMs)));
-            res.widthUm = Math.round(Math.max(res.spotDiameterUm * 0.8, wEst * 1e6 * 0.765 + res.spotDiameterUm * 0.39));
-            res.aspectRatio = 0.51;
+            // 2. Rosenthal (1946) Classical Analytical 3D Moving Point Source (aligned with api/meltpool.js)
+            double wEst = Math.sqrt((8.0 * effectivePower) / Math.max(1e-8, Math.PI * Math.E * DENSITY * SPECIFIC_HEAT * deltaTm * vMs));
+            res.widthUm = Math.round(wEst * 1e6);
+            res.aspectRatio = 0.50;
             res.depthUm = Math.round(res.widthUm * res.aspectRatio);
-            res.lengthUm = Math.round(res.widthUm * (1.2 + 0.0012 * res.speedMms) * (338.0 / 339.3));
+            res.lengthUm = Math.round(res.widthUm * (1.2 + 0.0010 * res.speedMms));
         }
 
         res.processMode = (res.aspectRatio > 0.8) ? "Keyhole Mode" : "Conduction Mode";
@@ -136,15 +155,15 @@ public class MeltPoolPhysicsEngine {
             double peakRaw = AMBIENT_TEMP_C + (effectivePower * 1e6) / (Math.PI * THERMAL_CONDUCTIVITY * spotRadiusUm * 2.5);
             res.peakTempC = Math.min(isWaam ? 2950.0 : 3200.0, Math.max(1750.0, Math.round(peakRaw)));
         } else {
-            res.peakTempC = Math.min(3200.0, Math.round(25.0 + (res.powerW * 0.35 * 1e6) / (Math.PI * 6.7 * res.spotDiameterUm)));
+            res.peakTempC = Math.min(3200.0, Math.round(AMBIENT_TEMP_C + (effectivePower * 1e6) / Math.max(1.0, Math.PI * THERMAL_CONDUCTIVITY * (res.spotDiameterUm * 0.5))));
         }
 
         // Growth rate at trailing edge
-        res.growthRateCms = Double.parseDouble(String.format(Locale.US, "%.2f", vMs * 100.0));
-        res.depthToLayerRatio = Double.parseDouble(String.format(Locale.US, "%.1f", res.depthUm / Math.max(1.0, res.layerThicknessUm)));
+        res.growthRateCms = Double.parseDouble(String.format(Locale.ROOT, "%.2f", vMs * 100.0));
+        res.depthToLayerRatio = Double.parseDouble(String.format(Locale.ROOT, "%.1f", res.depthUm / Math.max(1.0, res.layerThicknessUm)));
 
         // Generate JSON response
-        res.json = String.format(Locale.US,
+        res.json = String.format(Locale.ROOT,
                 "{\"model\":\"%s\",\"process\":\"%s\",\"power_w\":%.1f,\"speed_mms\":%.1f,\"spot_um\":%.1f,\"layer_um\":%.1f,\"hatch_um\":%.1f," +
                 "\"length_um\":%.0f,\"width_um\":%.0f,\"depth_um\":%.0f,\"aspect_ratio\":%.2f,\"mode\":\"%s\"," +
                 "\"peak_temp_c\":%.0f,\"growth_rate_cms\":%.2f,\"depth_layer_ratio\":%.1f}",

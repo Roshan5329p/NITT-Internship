@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,6 +24,36 @@ public class PropertyPredictor {
 
     // Synced fallback condition residual offsets (from scripts/train_ti64_models.mjs)
     private static volatile Map<String, Double> cachedConditionOffsets = null;
+
+    /**
+     * Extracts the balanced `{ ... }` JSON object substring immediately following `"key": {`,
+     * preventing cross-process regex backtracking into neighboring JSON objects.
+     */
+    private static String extractJsonObject(String json, String key) {
+        if (json == null || key == null) return null;
+        Matcher km = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*\\{").matcher(json);
+        if (!km.find()) return null;
+        int start = km.end(); // index right after opening '{'
+        int depth = 1;
+        boolean inStr = false;
+        for (int i = start; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c == '"') {
+                int bs = 0;
+                for (int k = i - 1; k >= start && json.charAt(k) == '\\'; k--) bs++;
+                if ((bs & 1) == 0) inStr = !inStr;
+            } else if (!inStr) {
+                if (c == '{') depth++;
+                else if (c == '}') {
+                    depth--;
+                    if (depth == 0) {
+                        return json.substring(start, i);
+                    }
+                }
+            }
+        }
+        return null;
+    }
 
     private static synchronized Map<String, Double> getConditionOffsets() {
         if (cachedConditionOffsets != null) {
@@ -45,21 +76,17 @@ public class PropertyPredictor {
             Path p = Paths.get("data", "pinn_ti64_weights.json");
             if (Files.exists(p)) {
                 String json = Files.readString(p, StandardCharsets.UTF_8);
-                int idx = json.indexOf("\"condition_priors\"");
-                if (idx >= 0) {
-                    String sub = json.substring(idx);
+                String priorsObj = extractJsonObject(json, "condition_priors");
+                if (priorsObj != null) {
                     for (String proc : new String[]{"lpbf", "ded-laser", "waam", "binder-jetting"}) {
+                        String procObj = extractJsonObject(priorsObj, proc);
+                        if (procObj == null) continue;
                         for (String cond : new String[]{"As-Built", "Stress-Relieved", "Annealed", "HIP", "Solution-Aged"}) {
-                            Pattern pat = Pattern.compile(
-                                "\"" + Pattern.quote(proc) + "\"\\s*:\\s*\\{[\\s\\S]*?\"" + Pattern.quote(cond) + "\"\\s*:\\s*\\{([^}]*)\\}"
-                            );
-                            Matcher m = pat.matcher(sub);
-                            if (m.find()) {
-                                String body = m.group(1);
-                                Matcher kv = Pattern.compile("\"([a-z_]+)\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)").matcher(body);
-                                while (kv.find()) {
-                                    map.put(proc + "|" + cond + "|" + kv.group(1), Double.parseDouble(kv.group(2)));
-                                }
+                            String condObj = extractJsonObject(procObj, cond);
+                            if (condObj == null) continue;
+                            Matcher kv = Pattern.compile("\"([a-z_]+)\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)").matcher(condObj);
+                            while (kv.find()) {
+                                map.put(proc + "|" + cond + "|" + kv.group(1), Double.parseDouble(kv.group(2)));
                             }
                         }
                     }
@@ -110,10 +137,12 @@ public class PropertyPredictor {
     public static final double ASTM_F2924_MIN_YS = loadConstant(F2924_SECTION, "minYsMpa", 825.0);
     public static final double ASTM_F2924_MIN_UTS = loadConstant(F2924_SECTION, "minUtsMpa", 895.0);
     public static final double ASTM_F2924_MIN_ELONG = loadConstant(F2924_SECTION, "minElongationPct", 10.0);
+    public static final double ASTM_F2924_MAX_O2 = loadConstant(F2924_SECTION, "maxOxygenWtPct", 0.20);
 
     public static final double ASTM_F3001_MIN_YS = loadConstant(F3001_SECTION, "minYsMpa", 795.0);
     public static final double ASTM_F3001_MIN_UTS = loadConstant(F3001_SECTION, "minUtsMpa", 860.0);
     public static final double ASTM_F3001_MIN_ELONG = loadConstant(F3001_SECTION, "minElongationPct", 10.0);
+    public static final double ASTM_F3001_MAX_O2 = loadConstant(F3001_SECTION, "maxOxygenWtPct", 0.13);
 
     public static class PredictionOutput {
         public double predictedYieldStrengthMpa;
@@ -131,24 +160,33 @@ public class PropertyPredictor {
      * Predicts tensile and fatigue behavior based on α/α' lath width, condition, and pore defect size.
      */
     public static PredictionOutput predict(double alphaLathUm, String condition, double maxPoreSqrtAreaUm) {
-        return predictForProcess("lpbf", alphaLathUm, condition, maxPoreSqrtAreaUm);
+        return predictForProcess("lpbf", alphaLathUm, condition, maxPoreSqrtAreaUm, 0.12);
     }
 
     /**
      * Process-aware tensile, hardness, fatigue, and ASTM F2924/F3001/F3187 qualification prediction.
      */
     public static PredictionOutput predictForProcess(String process, double alphaLathUm, String condition, double maxPoreSqrtAreaUm) {
+        return predictForProcess(process, alphaLathUm, condition, maxPoreSqrtAreaUm, 0.12);
+    }
+
+    /**
+     * Process-aware tensile, hardness, fatigue, and ASTM F2924/F3001/F3187 qualification prediction with interstitial O2 check.
+     */
+    public static PredictionOutput predictForProcess(String process, double alphaLathUm, String condition, double maxPoreSqrtAreaUm, double oxygenWtPct) {
         PredictionOutput out = new PredictionOutput();
         String proc = com.nit.am.physics.ThermalPhysicsEngine.normalizeProcess(process);
         boolean isDed = proc.equals("ded-laser");
         boolean isWaam = proc.equals("waam");
 
         // 1. Hall-Petch Yield Strength: sigma_y = sigma_0 + k_hp / sqrt(lambda_alpha)
-        double lambdaUm = (alphaLathUm > 0) ? alphaLathUm : (isWaam ? 1.85 : (isDed ? 1.25 : 0.45));
+        double lambdaUm = (Double.isFinite(alphaLathUm) && alphaLathUm > 0.0)
+            ? Math.max(0.05, Math.min(25.0, alphaLathUm))
+            : (isWaam ? 1.85 : (isDed ? 1.25 : 0.45));
         double lambdaM = lambdaUm * 1e-6;
         double hallPetchBase = SIGMA_0 + (K_HALL_PETCH / Math.sqrt(lambdaM));
 
-        String cond = (condition != null) ? condition.toLowerCase() : "none";
+        String cond = (condition != null) ? condition.toLowerCase(Locale.ROOT) : "none";
         boolean isBj = proc.equals("binder-jetting");
         boolean isHighPreheat = cond.contains("preheat") || cond.contains("bed temp");
         boolean isLsp = cond.contains("lsp") || cond.contains("peen");
@@ -226,7 +264,8 @@ public class PropertyPredictor {
         out.rockwellHrc = hvToHrcStandard(out.vickersHardnessHv);
 
         // 2. Murakami Defect-Tolerant Fatigue Model: sigma_w = 1.43 * (HV + 120) / (sqrt(area))^0.1667
-        double sqrtArea = Math.max(8.0, maxPoreSqrtAreaUm);
+        double safePoreUm = Double.isFinite(maxPoreSqrtAreaUm) ? maxPoreSqrtAreaUm : 15.0;
+        double sqrtArea = Math.max(8.0, Math.min(2000.0, safePoreUm));
         if (cond.contains("hip")) {
             sqrtArea = Math.min(sqrtArea, 6.0);
         }
@@ -235,14 +274,17 @@ public class PropertyPredictor {
             out.predictedFatigueLimitMpa = Math.round(out.predictedFatigueLimitMpa * 1.30);
         }
 
-        // 3. ASTM Compliance Verification
+        // 3. ASTM Compliance Verification (including interstitial O2 Grade 5 <= 0.20 wt.% and ELI <= 0.13 wt.%)
+        double safeO2 = Double.isFinite(oxygenWtPct) ? Math.max(0.05, Math.min(0.35, oxygenWtPct)) : 0.12;
         out.passesAstmF2924 = (out.predictedYieldStrengthMpa >= ASTM_F2924_MIN_YS) &&
                               (out.predictedUtsMpa >= ASTM_F2924_MIN_UTS) &&
-                              (out.predictedElongationPct >= ASTM_F2924_MIN_ELONG);
+                              (out.predictedElongationPct >= ASTM_F2924_MIN_ELONG) &&
+                              (safeO2 <= ASTM_F2924_MAX_O2);
 
         out.passesAstmF3001 = (out.predictedYieldStrengthMpa >= ASTM_F3001_MIN_YS) &&
                               (out.predictedUtsMpa >= ASTM_F3001_MIN_UTS) &&
-                              (out.predictedElongationPct >= ASTM_F3001_MIN_ELONG);
+                              (out.predictedElongationPct >= ASTM_F3001_MIN_ELONG) &&
+                              (safeO2 <= ASTM_F3001_MAX_O2);
 
         if (isDed || isWaam) {
             if (out.passesAstmF2924) {
@@ -294,11 +336,12 @@ public class PropertyPredictor {
      * Excludes unextracted/missing experimental tensile rows (YS <= 0 or Elong <= 0).
      */
     public static boolean checkAstmF2924(AmRecord rec) {
-        if (rec == null || rec.yieldStrengthMpa <= 0 || rec.elongationPct <= 0) {
+        if (rec == null || !Double.isFinite(rec.yieldStrengthMpa) || !Double.isFinite(rec.elongationPct)
+                || rec.yieldStrengthMpa <= 0 || rec.elongationPct <= 0) {
             return false;
         }
         return (rec.yieldStrengthMpa >= ASTM_F2924_MIN_YS) &&
-               (rec.utsMpa <= 0 || rec.utsMpa >= ASTM_F2924_MIN_UTS) &&
+               (!Double.isFinite(rec.utsMpa) || rec.utsMpa <= 0 || rec.utsMpa >= ASTM_F2924_MIN_UTS) &&
                (rec.elongationPct >= ASTM_F2924_MIN_ELONG);
     }
 }

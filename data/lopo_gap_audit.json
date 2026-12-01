@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-30T09:37:31.696Z",
+  "generated_at": "2026-12-01T07:24:06.574Z",
   "calibrated_model_version": "ti64-calibrated-v3.0",
   "gate_passed": true,
   "failures": [],
   "corpus_summary": {
-    "total_csv_papers": 203,
-    "total_variant_rows": 206,
+    "total_csv_papers": 260,
+    "total_variant_rows": 263,
     "benchmark_eligible": 39,
     "excluded_by_reason": {
-      "lattice": 5,
+      "lattice": 6,
       "modified_alloy": 4,
       "placeholder_recipe": 16,
-      "pending_extraction": 106,
-      "non_target_process": 35,
+      "pending_extraction": 159,
+      "non_target_process": 38,
       "duplicate": 1
     }
   },
@@ -2123,6 +2123,462 @@
       "process": "other",
       "specimen_type": "non_target_process",
       "exclusion_reason": "Process All AM outside 4 target AM cohorts"
+    },
+    {
+      "paperNumber": "219",
+      "authors": "Ding L.",
+      "year": "2019",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "220",
+      "authors": "Du L.",
+      "year": "2023",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "221",
+      "authors": "Wang X.",
+      "year": "2023",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "222",
+      "authors": "Fang Q.",
+      "year": "2025",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "223",
+      "authors": "Mohammadkamal H.",
+      "year": "2025",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "224",
+      "authors": "Ao X.",
+      "year": "2022",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "225",
+      "authors": "Xu Y.",
+      "year": "2022",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "226",
+      "authors": "Wu F.",
+      "year": "2021",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "227",
+      "authors": "Liu J.",
+      "year": "2022",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "228",
+      "authors": "Zhai Z.",
+      "year": "2022",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "229",
+      "authors": "Tchuindjang J.T.",
+      "year": "2021",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "230",
+      "authors": "Salsi E.",
+      "year": "2018",
+      "process": "other",
+      "specimen_type": "non_target_process",
+      "exclusion_reason": "Process Multi-AM outside 4 target AM cohorts"
+    },
+    {
+      "paperNumber": "231",
+      "authors": "Chua B.L.",
+      "year": "2020",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "232",
+      "authors": "Halder R.",
+      "year": "2024",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "233",
+      "authors": "Xing L.L.",
+      "year": "2021",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "234",
+      "authors": "Marshall G.J.",
+      "year": "2016",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "235",
+      "authors": "Kenel C.",
+      "year": "2017",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "236",
+      "authors": "Wang Q.",
+      "year": "2024",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "237",
+      "authors": "Yoon H.",
+      "year": "2022",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "238",
+      "authors": "Akwaboa S.",
+      "year": "2023",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "239",
+      "authors": "Smith C.J.",
+      "year": "2017",
+      "process": "other",
+      "specimen_type": "non_target_process",
+      "exclusion_reason": "Process EBM outside 4 target AM cohorts"
+    },
+    {
+      "paperNumber": "240",
+      "authors": "Saboori A.",
+      "year": "2018",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "241",
+      "authors": "Yadav S.P.",
+      "year": "2023",
+      "process": "other",
+      "specimen_type": "non_target_process",
+      "exclusion_reason": "Process Multi-AM outside 4 target AM cohorts"
+    },
+    {
+      "paperNumber": "242",
+      "authors": "Bartolomeu F.",
+      "year": "2022",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "243",
+      "authors": "Ni C.",
+      "year": "2025",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "244",
+      "authors": "Zhong C.",
+      "year": "2020",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "245",
+      "authors": "Majumdar T.",
+      "year": "2019",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "246",
+      "authors": "Chen Z.",
+      "year": "2024",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "247",
+      "authors": "Mishurova T.",
+      "year": "2020",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "248",
+      "authors": "Fu Y.",
+      "year": "2024",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "249",
+      "authors": "King W.E., Barth H.D., Castillo V.M., Gallegos G.F., Gibbs J.W., Hahn D.E., Kamath C., Rubenchik A.M.",
+      "year": "2014",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "250",
+      "authors": "Khairallah S.A., Anderson A.T., Rubenchik A., King W.E.",
+      "year": "2016",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "251",
+      "authors": "Kasperovich G., Haubrich J., Gussone J., Requena G.",
+      "year": "2016",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "252",
+      "authors": "Parry L., Ashcroft I.A., Wildman R.D.",
+      "year": "2016",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "253",
+      "authors": "Ali H., Ghadbeigi H., Mumtaz K.",
+      "year": "2018",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "254",
+      "authors": "Cunningham R., Zhao C., Parab N., Kantzos C., Pauza J., Fezzaa K., Sun T., Rollett A.D.",
+      "year": "2019",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "255",
+      "authors": "Bayat M., Thanki A., Mohanty S., Witvrouw A., Yang S., Thorborg J., Tiedje N.S., Hattel J.H.",
+      "year": "2019",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "256",
+      "authors": "Ramirez B., Banuelos C., De La Cruz A., Nabil S.T., Arrieta E., Murr L.E., Wicker R.B., Medina F.",
+      "year": "2024",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "257",
+      "authors": "Tammas-Williams S., Withers P.J., Todd I., Prangnell P.B.",
+      "year": "2016",
+      "process": "lpbf",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "258",
+      "authors": "Denlinger E.R., Heigel J.C., Michaleris P., Palmer T.A.",
+      "year": "2015",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "259",
+      "authors": "Razavi S.M.J., Bordonaro G.G., Ferro P., Torgersen J., Berto F.",
+      "year": "2018",
+      "process": "ded-laser",
+      "specimen_type": "lattice",
+      "exclusion_reason": "Porous / lattice scaffold geometry (non-bulk coupon)"
+    },
+    {
+      "paperNumber": "260",
+      "authors": "Lu X., Lin X., Chiumenti M., Cervera M., Hu Y., Ji X., Ma L., Yang H., Huang W.",
+      "year": "2019",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "261",
+      "authors": "Wolff S.J., Webster S., Parab N.D., Aronson B., Gould B., Greco A., Sun T.",
+      "year": "2021",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "262",
+      "authors": "Wolff S.J., Wang H., Gould B., Parab N., Wu Z., Zhao C., Greco A., Sun T.",
+      "year": "2021",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "263",
+      "authors": "Wang H., Gould B., Parab N., Zhao C., Greco A., Sun T., Wolff S.J.",
+      "year": "2021",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "264",
+      "authors": "Lv H., Zhang Z., Li J., Liu Y., Chen H., He H., Cheng J., Chen Y.",
+      "year": "2022",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "265",
+      "authors": "Peng C., Li P.H., Guo W.G., Wang R.F., Li Y.P.",
+      "year": "2023",
+      "process": "ded-laser",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending parameter extraction (missing P/v/h/t)"
+    },
+    {
+      "paperNumber": "266",
+      "authors": "Martina F., Mehnen J., Williams S.W., Colegrove P., Wang F.",
+      "year": "2012",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "267",
+      "authors": "Colegrove P.A., Coules H.E., Fairman J., Martina F., Kashoob T., Mamash H., Cozzolino L.D.",
+      "year": "2013",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "268",
+      "authors": "Bermingham M., Thomson-Larkins J., St John D., Dargusch M.",
+      "year": "2018",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "269",
+      "authors": "Wu B., Pan Z., Ding D., Cuiuri D., Li H., Xu J., Norrish J.",
+      "year": "2018",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "270",
+      "authors": "Biswal R., Zhang X., Shamir M., Al Mamun A., Awd M., Walther F., Khadar Syed A.",
+      "year": "2019",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "271",
+      "authors": "Baier D., Weckenmann T., Baehr S., Zaeh M.F.",
+      "year": "2023",
+      "process": "waam",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending WAAM parameter extraction (missing P/v)"
+    },
+    {
+      "paperNumber": "272",
+      "authors": "Mostafaei A., Elliott A.M., Barnes J.E., Li F., Tan W., Cramer C.L., Nandwana P., Chmielus M.",
+      "year": "2021",
+      "process": "binder-jetting",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending sintering extraction (missing sinter_temp_c)"
+    },
+    {
+      "paperNumber": "273",
+      "authors": "Zhu B., Li R., Yuan T., Li W., Cai D., Kang N.",
+      "year": "2025",
+      "process": "binder-jetting",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending sintering extraction (missing sinter_temp_c)"
+    },
+    {
+      "paperNumber": "274",
+      "authors": "Ramalingam M.S., Chaithanya Kumar K.N., Sharma S., Joshi S.S., Dahotre N.B.",
+      "year": "2025",
+      "process": "binder-jetting",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending sintering extraction (missing sinter_temp_c)"
+    },
+    {
+      "paperNumber": "275",
+      "authors": "Tang Y., Huang Z., Yang J., Xie Y.",
+      "year": "2020",
+      "process": "binder-jetting",
+      "specimen_type": "pending_extraction",
+      "exclusion_reason": "Pending sintering extraction (missing sinter_temp_c)"
     }
   ],
   "per_paper_audit": [

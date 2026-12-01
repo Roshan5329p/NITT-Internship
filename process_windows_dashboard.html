@@ -17156,7 +17156,7 @@ function drawLitTopicGraph() {
   const setLeg = (arr) => setLegend(legEl, arr);
 
   if (topic === 'Stress-Strain') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select tensile test temperature" onchange="setLitTopicSubMode('tempC',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 6px;"><option value="25" ${litPlotState.tempC==='25'?'selected':''}>25 °C (RT)</option><option value="400" ${litPlotState.tempC==='400'?'selected':''}>400 °C</option><option value="600" ${litPlotState.tempC==='600'?'selected':''}>600 °C</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select tensile test temperature" onchange="setLitTopicSubMode('tempC',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="25" ${litPlotState.tempC==='25'?'selected':''}>25 °C (RT)</option><option value="400" ${litPlotState.tempC==='400'?'selected':''}>400 °C</option><option value="600" ${litPlotState.tempC==='600'?'selected':''}>600 °C</option></select>`;
     const tc = Number(litPlotState.tempC), tf = tc===25?1:(tc===400?0.72:0.46), ef = tc===25?1:(tc===400?1.3:1.8), Ef = tc===25?114000:(tc===400?94000:78000);
     const ax = drawAxes(0, 0.22, 0, 1400, 'True Strain (ε_T)', 'True Stress σ_T (MPa)', [0,0.05,0.1,0.15,0.2], [0,350,700,1050,1400], v => v.toFixed(2));
     const gen = (ys0, K, n, eMax) => Array.from({length:70}, (_,i)=>{ const e=(i/69)*Math.min(0.21,eMax*ef), ey=ys0*tf/Ef; return [e, e<=ey?e*Ef:ys0*tf+K*tf*Math.pow(Math.max(1e-6,e-ey),n)]; });
@@ -17166,7 +17166,7 @@ function drawLitTopicGraph() {
     setLeg([['#fb7185',`LPBF As-Built (α') @ ${tc}°C`], ['#38bdf8',`LPBF + HIP (920°C) @ ${tc}°C`], ['#34d399',`Wrought Mill-Annealed @ ${tc}°C`]]);
     if (noteEl) noteEl.innerText = 'True stress-strain curves (El-Magd 2006; Vrancken 2012; Wang Z. 2018): Fine α\' martensite raises flow stress above 1100 MPa at RT; HIP α+β basketweave doubles true fracture strain.';
   } else if (topic === 'Eng. Stress-Strain') {
-    if (ctrlBox) ctrlBox.innerHTML = `<label style="color:#cbd5e1;cursor:pointer;"><input type="checkbox" aria-label="Overlay True Stress-Strain Curve" ${litPlotState.showTrue?'checked':''} onchange="setLitTopicSubMode('showTrue',this.checked)"> Overlay True σ_T</label>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Overlay True Stress-Strain Curve" ${litPlotState.showTrue?'checked':''} onchange="setLitTopicSubMode('showTrue',this.checked)"> Overlay True σ_T</label>`;
     const ax = drawAxes(0, 0.18, 0, 1250, 'Strain (ε)', 'Stress (MPa)', [0,0.04,0.08,0.12,0.16], [0,300,600,900,1200], v => v.toFixed(2));
     const eng = (ys, uts, eU, eF) => { const p=[], tp=[], E=114000, ey=ys/E; for(let i=0;i<=80;i++){ const e=(i/80)*eF; let s=e<=ey?e*E:(e<=eU?ys+(uts-ys)*Math.pow((e-ey)/(eU-ey),0.42):uts-uts*0.24*Math.pow((e-eU)/(eF-eU),1.55)); if(e<=eU&&e>ey) tp.push([Math.log(1+e),s*(1+e)]); p.push([e,s]); } return {p,tp}; };
     const asb = eng(1055,1145,0.048,0.072), hip = eng(865,965,0.078,0.152);
@@ -17176,7 +17176,7 @@ function drawLitTopicGraph() {
     setLeg(leg);
     if (noteEl) noteEl.innerText = 'Engineering σ_e vs ε_e (Saboori 2016; Xiao 2012; Mirone 2020): Low uniform hardening causes early necking onset near ε ≈ 5–8% followed by geometric softening to fracture.';
   } else if (topic === 'Compression') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select compression test mode" onchange="setLitTopicSubMode('compMode',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 6px;"><option value="rate" ${litPlotState.compMode==='rate'?'selected':''}>Strain Rate (RT vs SHPB)</option><option value="hot" ${litPlotState.compMode==='hot'?'selected':''}>Hot Working (650–950°C)</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select compression test mode" onchange="setLitTopicSubMode('compMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="rate" ${litPlotState.compMode==='rate'?'selected':''}>Strain Rate (RT vs SHPB)</option><option value="hot" ${litPlotState.compMode==='hot'?'selected':''}>Hot Working (650–950°C)</option></select>`;
     if (litPlotState.compMode === 'rate') {
       const ax = drawAxes(0, 0.35, 0, 1750, 'Compressive Strain (ε_c)', 'Flow Stress (MPa)', [0,0.08,0.16,0.24,0.32], [0,400,800,1200,1600], v => v.toFixed(2));
       const jc = (C, ed, ts) => Array.from({length:60}, (_,i)=>{ const e=(i/59)*0.34; return [e, e<0.009?e*116000:(980+520*Math.pow(e-0.009,0.38))*(1+C*Math.log(ed/0.001))*(1-ts*Math.max(0,e-0.04))]; });
@@ -17190,7 +17190,7 @@ function drawLitTopicGraph() {
     }
     if (noteEl) noteEl.innerText = 'Uniaxial & SHPB Compression (Semiatin 1999/2001; Seo 2005; Cai 2011): Avoids tensile necking; dynamic globularization & adiabatic shear govern high-rate / elevated-temperature softening.';
   } else if (topic === 'Fatigue HCF/LCF') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select fatigue analysis mode" onchange="setLitTopicSubMode('fatigueMode',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 6px;"><option value="hcf" ${litPlotState.fatigueMode==='hcf'?'selected':''}>HCF S–N (Basquin)</option><option value="lcf" ${litPlotState.fatigueMode==='lcf'?'selected':''}>LCF ε_a–2N_f (Coffin-Manson)</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select fatigue analysis mode" onchange="setLitTopicSubMode('fatigueMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="hcf" ${litPlotState.fatigueMode==='hcf'?'selected':''}>HCF S–N (Basquin)</option><option value="lcf" ${litPlotState.fatigueMode==='lcf'?'selected':''}>LCF ε_a–2N_f (Coffin-Manson)</option></select>`;
     if (litPlotState.fatigueMode === 'hcf') {
       const ax = drawAxes(4, 7.2, 150, 950, 'log10 Cycles to Failure (N_f)', 'Stress Amplitude σ_a (MPa)', [4,5,6,7], [200,400,600,800], v => `10^${v}`);
       const sn = (sf, b, lim) => Array.from({length:32}, (_,i)=>{ const x=4+i*0.1; return [x, Math.max(lim, sf*Math.pow(2*Math.pow(10,x), b))]; });
@@ -17204,7 +17204,7 @@ function drawLitTopicGraph() {
     }
     if (noteEl) noteEl.innerText = 'HCF & LCF (Nalla 2003; Altenberger 2012; Benedetti 2018): Surface treatments (LSP/deep rolling) & HIP close subsurface pores and boost endurance strength above 500 MPa.';
   } else if (topic === 'Creep') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select creep plot mode" onchange="setLitTopicSubMode('creepView',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 6px;"><option value="strain-time" ${litPlotState.creepView==='strain-time'?'selected':''}>3-Stage ε vs t</option><option value="norton" ${litPlotState.creepView==='norton'?'selected':''}>Norton log ε̇_s vs log σ</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select creep plot mode" onchange="setLitTopicSubMode('creepView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="strain-time" ${litPlotState.creepView==='strain-time'?'selected':''}>3-Stage ε vs t</option><option value="norton" ${litPlotState.creepView==='norton'?'selected':''}>Norton log ε̇_s vs log σ</option></select>`;
     if (litPlotState.creepView === 'strain-time') {
       const ax = drawAxes(0, 120, 0, 6.5, 'Creep Time t (h)', 'Creep Strain ε_cr (%)', [0,30,60,90,120], [0,1.5,3,4.5,6], v => String(v), v => v.toFixed(1));
       const cr = (p0, r, tr) => Array.from({length:65}, (_,i)=>{ const t=(i/64)*Math.min(118,tr); return [t, Math.min(6.3, p0*(1-Math.exp(-t/8))+r*t+(t>tr*0.72?2.4*Math.pow((t-tr*0.72)/(tr*0.28),2.3):0))]; });
@@ -17219,7 +17219,7 @@ function drawLitTopicGraph() {
     }
     if (noteEl) noteEl.innerText = 'Creep Behavior (Barboza 2004/2006; Kim 2018; Reis 2005): Lamellar α+β microstructures retard Stage II steady-state creep rate relative to fine quenched α\' LPBF.';
   } else {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select hardness plot view" onchange="setLitTopicSubMode('hvView',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 6px;"><option value="temp" ${litPlotState.hvView==='temp'?'selected':''}>Heat-Treatment Temp vs HV</option><option value="hallpetch" ${litPlotState.hvView==='hallpetch'?'selected':''}>Hall-Petch λ_α⁻½ vs HV</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select hardness plot view" onchange="setLitTopicSubMode('hvView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="temp" ${litPlotState.hvView==='temp'?'selected':''}>Heat-Treatment Temp vs HV</option><option value="hallpetch" ${litPlotState.hvView==='hallpetch'?'selected':''}>Hall-Petch λ_α⁻½ vs HV</option></select>`;
     if (litPlotState.hvView === 'temp') {
       const ax = drawAxes(0, 1000, 290, 430, 'Heat-Treatment Temp (°C)', 'Vickers Hardness (HV 0.5)', [0,200,400,600,800,1000], [300,340,380,420]);
       plot(ax, [[25,398],[300,402],[500,414],[650,364],[730,346],[850,336],[920,332]], '#fb7185');
@@ -17308,12 +17308,12 @@ function renderPredMechCurves(physInput) {
 
   if (activePredMechTopic === 'Stress-Strain') {
     if (ctrlBox) ctrlBox.innerHTML = `
-      <select aria-label="Select tensile test temperature" onchange="setPredMechCtrl('tempC',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 7px;">
+      <select aria-label="Select tensile test temperature" onchange="setPredMechCtrl('tempC',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;">
         <option value="25" ${predMechState.tempC==='25'?'selected':''}>Test Temp: 25 °C (RT)</option>
         <option value="400" ${predMechState.tempC==='400'?'selected':''}>Test Temp: 400 °C</option>
         <option value="600" ${predMechState.tempC==='600'?'selected':''}>Test Temp: 600 °C</option>
       </select>
-      <label style="color:#cbd5e1;cursor:pointer;"><input type="checkbox" aria-label="Toggle post-processing reference overlay" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Ref Overlay (${isAsBuilt?'HIP':'As-Built'})</label>`;
+      <label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Toggle post-processing reference overlay" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Ref Overlay (${isAsBuilt?'HIP':'As-Built'})</label>`;
     const tc = Number(predMechState.tempC), tf = tc===25?1:(tc===400?0.74:0.48), ef = tc===25?1:(tc===400?1.25:1.65);
     const curTrue = generateStressStrainCurve({ yieldStrengthMpa: ys * tf, utsMpa: uts * tf, elongationPct: elong * ef });
     const cmpTrue = generateStressStrainCurve({ yieldStrengthMpa: compYs * tf, utsMpa: compUts * tf, elongationPct: compEl * ef });
@@ -17328,7 +17328,7 @@ function renderPredMechCurves(physInput) {
     setLeg([['#38bdf8', `Active [${proc} · ${post}] @ ${tc}°C (YS ${Math.round(ys*tf)}, UTS ${Math.round(uts*tf)} MPa)`], ...(predMechState.showOverlay ? [['#fbbf24', `Same build params w/ ${compPost} reference`, true]] : [])]);
     if (noteEl) noteEl.innerText = `True stress–strain coupled to active ${proc} parameters (cooling rate ${coolingRate.toExponential(1)} K/s, α-lath ${lath.toFixed(2)} µm, O₂ ${o2.toFixed(3)} wt%). Strain-hardening exponent n=${curTrue.strainHardeningN.toFixed(3)}.`;
   } else if (activePredMechTopic === 'Eng. Stress-Strain') {
-    if (ctrlBox) ctrlBox.innerHTML = `<label style="color:#cbd5e1;cursor:pointer;"><input type="checkbox" aria-label="Overlay true stress-strain curve" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Overlay True σ_T &amp; Ref</label>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Overlay true stress-strain curve" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Overlay True σ_T &amp; Ref</label>`;
     const curSs = generateStressStrainCurve({ yieldStrengthMpa: ys, utsMpa: uts, elongationPct: elong });
     const cmpSs = generateStressStrainCurve({ yieldStrengthMpa: compYs, utsMpa: compUts, elongationPct: compEl });
     const maxEps = Math.max(18, Math.ceil(Math.max(elong, predMechState.showOverlay ? compEl : 0) + 3));
@@ -17345,7 +17345,7 @@ function renderPredMechCurves(physInput) {
     setLeg([['#38bdf8', `Engineering σ_e–ε_e (${proc} · ${post}: YS ${ys}, UTS ${uts}, El ${elong.toFixed(1)}%)`], ...(predMechState.showOverlay ? [['#34d399', 'True σ_T up to Considère necking', true], ['#fbbf24', `${compPost} Ref`, true]] : [])]);
     if (noteEl) noteEl.innerText = `Live Engineering tensile curve: linear elastic modulus 113.8 GPa -> 0.2% yield at ${ys} MPa -> Considère UTS peak at ${uts} MPa -> post-necking drop to fracture (${elong.toFixed(1)}% total elongation).`;
   } else if (activePredMechTopic === 'Compression') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select compression regime" onchange="setPredMechCtrl('compMode',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 7px;"><option value="rate" ${predMechState.compMode==='rate'?'selected':''}>Room Temp + SHPB Strain Rate</option><option value="hot" ${predMechState.compMode==='hot'?'selected':''}>Hot-Working (650–950°C Softening)</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select compression regime" onchange="setPredMechCtrl('compMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="rate" ${predMechState.compMode==='rate'?'selected':''}>Room Temp + SHPB Strain Rate</option><option value="hot" ${predMechState.compMode==='hot'?'selected':''}>Hot-Working (650–950°C Softening)</option></select>`;
     const ysComp = ys * 1.06; // Ti-6Al-4V HCP tension-compression SD effect (~+6%)
     const hardSpan = Math.max(120, (uts - ys) * 3.8);
     if (predMechState.compMode === 'rate') {
@@ -17366,7 +17366,7 @@ function renderPredMechCurves(physInput) {
       if (noteEl) noteEl.innerText = `Hot-compression softening driven by initial α-lath width (λ_α=${lath.toFixed(2)} µm from ${proc} cooling rate + ${post}) and dynamic O₂-shifted β-transus (${(st.betaTransusC||995).toFixed(1)}°C).`;
     }
   } else if (activePredMechTopic === 'Fatigue HCF/LCF') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select fatigue life model" onchange="setPredMechCtrl('fatigueMode',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 7px;"><option value="hcf" ${predMechState.fatigueMode==='hcf'?'selected':''}>HCF: Murakami S–N (10⁴–10⁸)</option><option value="lcf" ${predMechState.fatigueMode==='lcf'?'selected':''}>LCF: Coffin-Manson ε_a–2N_f</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select fatigue life model" onchange="setPredMechCtrl('fatigueMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="hcf" ${predMechState.fatigueMode==='hcf'?'selected':''}>HCF: Murakami S–N (10⁴–10⁸)</option><option value="lcf" ${predMechState.fatigueMode==='lcf'?'selected':''}>LCF: Coffin-Manson ε_a–2N_f</option></select>`;
     if (predMechState.fatigueMode === 'hcf') {
       const defectProf = inferActiveDefectProfile({ postProcessing: post, densityPct, lofIndex, keyholeRatio });
       const curSn = computeMurakamiSnFatigueCurve({ hv, utsMpa: uts, surfaceResidualStressMpa: surfStress, defectType: defectProf.defectType, maxDefectSizeUm: defectProf.maxDefectSizeUm });
@@ -17390,13 +17390,13 @@ function renderPredMechCurves(physInput) {
     }
   } else if (activePredMechTopic === 'Creep') {
     if (ctrlBox) ctrlBox.innerHTML = `
-      <select aria-label="Select creep exposure temperature" onchange="setPredMechCtrl('creepTemp',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 6px;">
+      <select aria-label="Select creep exposure temperature" onchange="setPredMechCtrl('creepTemp',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;">
         <option value="450" ${predMechState.creepTemp==='450'?'selected':''}>450 °C</option>
         <option value="500" ${predMechState.creepTemp==='500'?'selected':''}>500 °C</option>
         <option value="550" ${predMechState.creepTemp==='550'?'selected':''}>550 °C</option>
         <option value="600" ${predMechState.creepTemp==='600'?'selected':''}>600 °C</option>
       </select>
-      <select aria-label="Select creep curve view" onchange="setPredMechCtrl('creepView',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 6px;">
+      <select aria-label="Select creep curve view" onchange="setPredMechCtrl('creepView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;">
         <option value="strain-time" ${predMechState.creepView==='strain-time'?'selected':''}>Creep ε vs t</option>
         <option value="norton" ${predMechState.creepView==='norton'?'selected':''}>Norton Power-Law</option>
       </select>`;
@@ -17423,7 +17423,7 @@ function renderPredMechCurves(physInput) {
       if (noteEl) noteEl.innerText = `Log-log Norton power-law rate (n ≈ 4.8): lamellar α+β coarsening from HIP/Annealing lowers dislocation-climb creep rate compared to fine as-built α' LPBF.`;
     }
   } else {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select hardness relationship view" onchange="setPredMechCtrl('hvView',this.value)" style="background:#0b1220;color:#e2e8f0;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:3px 7px;"><option value="temp" ${predMechState.hvView==='temp'?'selected':''}>Heat-Treatment Curve vs HV</option><option value="hallpetch" ${predMechState.hvView==='hallpetch'?'selected':''}>Hall-Petch λ_α⁻½ vs HV</option></select>`;
+    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select hardness relationship view" onchange="setPredMechCtrl('hvView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="temp" ${predMechState.hvView==='temp'?'selected':''}>Heat-Treatment Curve vs HV</option><option value="hallpetch" ${predMechState.hvView==='hallpetch'?'selected':''}>Hall-Petch λ_α⁻½ vs HV</option></select>`;
     const stateTempMap = { 'None': 25, 'As-Built': 25, 'Stress-relieved': 650, 'Annealed': 730, 'HIP': 920, 'Bi-modal': 940, 'Solution-Aged': 540 };
     const actT = stateTempMap[post] ?? 920;
     const statesSeq = [['None',25], ['Solution-Aged',540], ['Stress-relieved',650], ['Annealed',730], ['HIP',920]];

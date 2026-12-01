@@ -7,26 +7,27 @@ import java.util.Locale;
 /**
  * Pure Java Solidification Microstructure & Size-Scale Physics Model.
  * Strictly calibrated from:
- * 1. Bontha, Klingbeil, Kobryn, Fraser (2006) - J. Mater. Process. Technol. 178, 135–142 (2D Thin-Wall)
- * 2. Bontha, Klingbeil, Kobryn, Fraser (2009) - Mater. Sci. Eng. A 513–514, 311–318 (3D Bulky Half-Space)
+ * 1. Bontha, Klingbeil, Kobryn, Fraser (2006) - J. Mater. Process. Technol. 178, 135â€“142 (2D Thin-Wall)
+ * 2. Bontha, Klingbeil, Kobryn, Fraser (2009) - Mater. Sci. Eng. A 513â€“514, 311â€“318 (3D Bulky Half-Space)
  *
  * Implements:
  * - High-precision Modified Bessel functions (I0, I1, K0, K1) for Rosenthal line sources
  * - 3D moving point source thermal gradient G and growth rate R solver
  * - Columnar-to-Equiaxed Transition (CET) boundaries for Ti-6Al-4V
  * - 10-station through-depth solidification profile
- * - Primary Dendrite Arm Spacing (PDAS) lambda_1 = 35.5 * (dT/dt)^(-0.28) µm
+ * - Primary Dendrite Arm Spacing (PDAS) lambda_1 = 35.5 * (dT/dt)^(-0.28) Âµm
  *
  * 100% Pure Java, zero external dependencies.
  */
 public class BonthaSolidificationModel {
 
-    public static final double DENSITY = 4420.0;                 // kg/m^3
-    public static final double SPECIFIC_HEAT = 526.0;            // J/(kg*K)
-    public static final double THERMAL_CONDUCTIVITY = 27.0;       // W/(m*K)
-    public static final double LIQUIDUS_TEMP_C = 1654.0;         // °C
-    public static final double SOLIDUS_TEMP_C = 1604.0;          // °C
-    public static final double AMBIENT_TEMP_C = 25.0;            // °C
+    // Canonical Ti-6Al-4V thermophysical baseline constants synced with config/ti64_constants.json via ThermalPhysicsEngine
+    public static final double DENSITY = ThermalPhysicsEngine.DENSITY;                   // 4430.0 kg/m^3
+    public static final double SPECIFIC_HEAT = ThermalPhysicsEngine.SPECIFIC_HEAT;       // 670.0 J/(kg*K)
+    public static final double THERMAL_CONDUCTIVITY = ThermalPhysicsEngine.THERMAL_CONDUCTIVITY; // 21.9 W/(m*K)
+    public static final double LIQUIDUS_TEMP_C = ThermalPhysicsEngine.MELTING_TEMP_K - 273.15;   // 1660.0 Â°C
+    public static final double SOLIDUS_TEMP_C = ThermalPhysicsEngine.SOLIDUS_TEMP_K - 273.15;    // 1604.0 Â°C
+    public static final double AMBIENT_TEMP_C = ThermalPhysicsEngine.ROOM_TEMP_K - 273.15;       // 25.0 Â°C
 
     public static class Station {
         public double depthFraction;     // z / zm (0.0 to 1.0)
@@ -62,9 +63,10 @@ public class BonthaSolidificationModel {
     // MODIFIED BESSEL FUNCTIONS (I0, I1, K0, K1)
     // ==========================================
     public static double besselI0(double x) {
-        double ax = Math.abs(x);
+        if (!Double.isFinite(x)) return Double.NaN;
+        double ax = Math.min(700.0, Math.abs(x));
         if (ax < 3.75) {
-            double y = (x / 3.75) * (x / 3.75);
+            double y = (ax / 3.75) * (ax / 3.75);
             return 1.0 + y * (3.5156229 + y * (3.0899424 + y * (1.2067492 + y * (0.2659732 + y * (0.0360768 + y * 0.0045813)))));
         } else {
             double y = 3.75 / ax;
@@ -74,9 +76,10 @@ public class BonthaSolidificationModel {
     }
 
     public static double besselI1(double x) {
-        double ax = Math.abs(x);
+        if (!Double.isFinite(x)) return Double.NaN;
+        double ax = Math.min(700.0, Math.abs(x));
         if (ax < 3.75) {
-            double y = (x / 3.75) * (x / 3.75);
+            double y = (ax / 3.75) * (ax / 3.75);
             double ans = ax * (0.5 + y * (0.87890594 + y * (0.51498869 + y * (0.15084934 + y * (0.02658733 + y * (0.00301532 + y * 0.00032487))))));
             return (x < 0) ? -ans : ans;
         } else {
@@ -88,6 +91,7 @@ public class BonthaSolidificationModel {
     }
 
     public static double besselK0(double x) {
+        if (!Double.isFinite(x)) return Double.NaN;
         if (x <= 1e-7) return 16.0;
         if (x <= 2.0) {
             double y = x * x / 4.0;
@@ -101,6 +105,7 @@ public class BonthaSolidificationModel {
     }
 
     public static double besselK1(double x) {
+        if (!Double.isFinite(x)) return Double.NaN;
         if (x <= 1e-7) return 1e7;
         if (x <= 2.0) {
             double y = x * x / 4.0;
@@ -138,15 +143,17 @@ public class BonthaSolidificationModel {
     public static BonthaResult evaluate(String geometryMode, String physicsMode, String beamSource,
                                         double powerW, double speedMms) {
         BonthaResult res = new BonthaResult();
-        res.geometryMode = (geometryMode != null && geometryMode.contains("2d")) ? "2d-thin-wall" : "3d-bulky";
-        res.physicsMode = (physicsMode != null && physicsMode.contains("fem")) ? "nonlinear-fem" : "rosenthal";
-        String srcLow = (beamSource != null) ? beamSource.toLowerCase() : "laser";
+        res.geometryMode = (geometryMode != null && geometryMode.toLowerCase(Locale.ROOT).contains("2d")) ? "2d-thin-wall" : "3d-bulky";
+        res.physicsMode = (physicsMode != null && physicsMode.toLowerCase(Locale.ROOT).contains("fem")) ? "nonlinear-fem" : "rosenthal";
+        String srcLow = (beamSource != null) ? beamSource.toLowerCase(Locale.ROOT) : "laser";
         if (srcLow.contains("ebeam")) {
             res.beamSource = "ebeam";
         } else if (srcLow.contains("arc") || srcLow.contains("waam")) {
             res.beamSource = "arc";
         } else if (srcLow.contains("ded")) {
             res.beamSource = "ded-laser";
+        } else if (srcLow.contains("binder")) {
+            res.beamSource = "binder-jetting";
         } else {
             res.beamSource = "laser";
         }
@@ -155,19 +162,31 @@ public class BonthaSolidificationModel {
 
         double alpha = res.beamSource.equals("ebeam") ? 0.88
                 : (res.beamSource.equals("arc") ? 0.78
-                : (res.beamSource.equals("ded-laser") ? 0.38 : 0.35));
+                : (res.beamSource.equals("ded-laser") ? 0.38 : ThermalPhysicsEngine.DEFAULT_ABSORPTIVITY));
         double vMs = res.speedMms / 1000.0;
         double alphaQ = alpha * res.powerW;
 
         int columnarCount = 0;
 
-        if (res.geometryMode.equals("2d-thin-wall")) {
+        if (res.beamSource.equals("binder-jetting")) {
+            for (int i = 0; i <= 9; i++) {
+                Station st = new Station();
+                st.depthFraction = Double.parseDouble(String.format(Locale.ROOT, "%.2f", i / 9.0));
+                st.depthUm = 0.0;
+                st.thermalGradientGKcm = 12.0;
+                st.velocityRCms = 0.01;
+                st.coolingRateKs = 1.0;
+                st.cetRatio = 0.01;
+                st.morphology = "Equiaxed";
+                res.depthProfile.add(st);
+            }
+        } else if (res.geometryMode.equals("2d-thin-wall")) {
             // 2D Thin-Wall Model (Bontha 2006 JMPT)
             double bM = 0.00226; // 2.26 mm thickness
             double lc = (2.0 * THERMAL_CONDUCTIVITY) / (DENSITY * SPECIFIC_HEAT * vMs);
             double tc = alphaQ / (Math.PI * THERMAL_CONDUCTIVITY * bM);
             double tBarM = (LIQUIDUS_TEMP_C - AMBIENT_TEMP_C) / Math.max(1e-3, tc);
-            res.normalizedTm = Double.parseDouble(String.format(Locale.US, "%.3f", tBarM));
+            res.normalizedTm = Double.parseDouble(String.format(Locale.ROOT, "%.3f", tBarM));
 
             // Max Z search
             double maxZ = 0.01;
@@ -196,11 +215,11 @@ public class BonthaSolidificationModel {
                         bestX = x;
                     }
                 }
-                double r0 = Math.sqrt(bestX * bestX + zBar * zBar);
+                double r0 = Math.max(1e-4, Math.sqrt(bestX * bestX + zBar * zBar));
                 double dTdtBar = Math.exp(-bestX) * ((bestX / r0) * besselK1(r0) + besselK0(r0));
                 double dTxBar = -dTdtBar;
                 double dTzBar = -Math.exp(-bestX) * ((zBar / r0) * besselK1(r0));
-                double gradBar = Math.sqrt(dTxBar * dTxBar + dTzBar * dTzBar);
+                double gradBar = Math.max(1e-6, Math.sqrt(dTxBar * dTxBar + dTzBar * dTzBar));
 
                 double dTdt = ((alphaQ * DENSITY * SPECIFIC_HEAT * vMs * vMs) / (2.0 * Math.PI * Math.pow(THERMAL_CONDUCTIVITY, 2) * bM)) * Math.abs(dTdtBar);
                 double gKm = ((alphaQ * DENSITY * SPECIFIC_HEAT * vMs) / (2.0 * Math.PI * Math.pow(THERMAL_CONDUCTIVITY, 2) * bM)) * gradBar;
@@ -210,16 +229,16 @@ public class BonthaSolidificationModel {
                 if (i == 9) { rMs = 0.0001; rCms = 0.01; }
 
                 Station st = new Station();
-                st.depthFraction = Double.parseDouble(String.format(Locale.US, "%.2f", frac));
+                st.depthFraction = Double.parseDouble(String.format(Locale.ROOT, "%.2f", frac));
                 st.depthUm = Math.round(zBar * lc * 1e6);
                 st.thermalGradientGKcm = Math.round(gKcm);
-                st.velocityRCms = Double.parseDouble(String.format(Locale.US, "%.3f", rCms));
+                st.velocityRCms = Double.parseDouble(String.format(Locale.ROOT, "%.3f", rCms));
                 st.coolingRateKs = Math.round(dTdt);
                 st.morphology = classifyMorphology(st.thermalGradientGKcm, st.velocityRCms);
                 if (st.morphology.equals("Columnar")) columnarCount++;
 
                 double[] b = calcCetBoundaries(st.velocityRCms);
-                st.cetRatio = Double.parseDouble(String.format(Locale.US, "%.2f",
+                st.cetRatio = Double.parseDouble(String.format(Locale.ROOT, "%.2f",
                         Math.pow(10.0, Math.log10(Math.max(1.0, st.thermalGradientGKcm)) - b[0])));
 
                 res.depthProfile.add(st);
@@ -229,7 +248,7 @@ public class BonthaSolidificationModel {
             double lc = (2.0 * THERMAL_CONDUCTIVITY) / (DENSITY * SPECIFIC_HEAT * vMs);
             double tc = (alphaQ / (Math.PI * THERMAL_CONDUCTIVITY)) * ((DENSITY * SPECIFIC_HEAT * vMs) / (2.0 * THERMAL_CONDUCTIVITY));
             double tBarM = (LIQUIDUS_TEMP_C - AMBIENT_TEMP_C) / Math.max(1e-6, tc);
-            res.normalizedTm = Double.parseDouble(String.format(Locale.US, "%.3f", tBarM));
+            res.normalizedTm = Double.parseDouble(String.format(Locale.ROOT, "%.3f", tBarM));
 
             double lowR = 1.0 / (2.0 * Math.E * Math.max(1e-9, tBarM));
             double highR = 1.0 / (2.0 * Math.max(1e-9, tBarM));
@@ -247,7 +266,7 @@ public class BonthaSolidificationModel {
 
             for (int i = 0; i <= 9; i++) {
                 double frac = i / 9.0;
-                double zBar = (frac == 0) ? 0.0005 : frac * maxZ;
+                double zBar = (i == 0) ? 0.0005 : frac * maxZ;
                 double xPeak = -(rMax * rMax) / (rMax + 1.0) * frac;
                 double lowX = xTailBar, highX = xPeak;
                 for (int iter = 0; iter < 24; iter++) {
@@ -257,12 +276,12 @@ public class BonthaSolidificationModel {
                     if (t < tBarM) lowX = midX; else highX = midX;
                 }
                 double bestX = (lowX + highX) / 2.0;
-                double r0 = Math.sqrt(bestX * bestX + zBar * zBar);
+                double r0 = Math.max(1e-6, Math.sqrt(bestX * bestX + zBar * zBar));
                 double expTerm = Math.exp(-(bestX + r0));
                 double dTdtBar = 0.5 * (expTerm / r0) * (1.0 + bestX / r0 + bestX / (r0 * r0));
                 double dTxBar = -dTdtBar;
                 double dTzBar = -0.5 * zBar * (expTerm / (r0 * r0)) * (1.0 + 1.0 / r0);
-                double gradBar = Math.sqrt(dTxBar * dTxBar + dTzBar * dTzBar);
+                double gradBar = Math.max(1e-6, Math.sqrt(dTxBar * dTxBar + dTzBar * dTzBar));
 
                 double dTdt = Math.abs(dTdtBar) * dimRateMult;
                 double gKm = gradBar * dimGradMult;
@@ -272,10 +291,10 @@ public class BonthaSolidificationModel {
                 if (i == 9) { rMs = 0.0001; rCms = 0.01; }
 
                 Station st = new Station();
-                st.depthFraction = Double.parseDouble(String.format(Locale.US, "%.2f", frac));
+                st.depthFraction = Double.parseDouble(String.format(Locale.ROOT, "%.2f", frac));
                 st.depthUm = Math.round(zBar * lc * 1e6);
                 st.thermalGradientGKcm = Math.round(gKcm);
-                st.velocityRCms = Double.parseDouble(String.format(Locale.US, "%.3f", rCms));
+                st.velocityRCms = Double.parseDouble(String.format(Locale.ROOT, "%.3f", rCms));
                 st.coolingRateKs = Math.round(dTdt);
                 st.morphology = classifyMorphology(st.thermalGradientGKcm, st.velocityRCms);
 
@@ -283,15 +302,15 @@ public class BonthaSolidificationModel {
                 femSt.depthFraction = st.depthFraction;
                 femSt.depthUm = st.depthUm;
                 femSt.thermalGradientGKcm = Math.round(gKcm * 0.82);
-                femSt.velocityRCms = Double.parseDouble(String.format(Locale.US, "%.3f", Math.min(res.speedMms / 10.0, rCms * 1.12 + 0.02)));
+                femSt.velocityRCms = Double.parseDouble(String.format(Locale.ROOT, "%.3f", Math.min(res.speedMms / 10.0, rCms * 1.12 + 0.02)));
                 femSt.coolingRateKs = Math.round(dTdt * 0.90);
                 femSt.morphology = classifyMorphology(femSt.thermalGradientGKcm, femSt.velocityRCms);
 
                 double[] b = calcCetBoundaries(st.velocityRCms);
                 double[] femB = calcCetBoundaries(femSt.velocityRCms);
-                st.cetRatio = Double.parseDouble(String.format(Locale.US, "%.2f",
+                st.cetRatio = Double.parseDouble(String.format(Locale.ROOT, "%.2f",
                         Math.pow(10.0, Math.log10(Math.max(1.0, st.thermalGradientGKcm)) - b[0])));
-                femSt.cetRatio = Double.parseDouble(String.format(Locale.US, "%.2f",
+                femSt.cetRatio = Double.parseDouble(String.format(Locale.ROOT, "%.2f",
                         Math.pow(10.0, Math.log10(Math.max(1.0, femSt.thermalGradientGKcm)) - femB[0])));
 
                 if (res.physicsMode.equals("nonlinear-fem")) {
@@ -320,7 +339,7 @@ public class BonthaSolidificationModel {
         res.rootCoolingRateKs = root.coolingRateKs;
 
         // Primary Dendrite Arm Spacing (PDAS)
-        res.pdasUm = Double.parseDouble(String.format(Locale.US, "%.2f",
+        res.pdasUm = Double.parseDouble(String.format(Locale.ROOT, "%.2f",
                 35.5 * Math.pow(Math.max(10.0, res.surfaceCoolingRateKs), -0.28)));
 
         int stationTotal = res.depthProfile.size();
@@ -329,7 +348,7 @@ public class BonthaSolidificationModel {
 
         // Format JSON response
         StringBuilder jsonSb = new StringBuilder();
-        jsonSb.append(String.format(Locale.US,
+        jsonSb.append(String.format(Locale.ROOT,
                 "{\"geometry\":\"%s\",\"physics\":\"%s\",\"source\":\"%s\",\"power_w\":%.1f,\"speed_mms\":%.1f," +
                 "\"surface_r_cms\":%.2f,\"surface_g_kcm\":%.0f,\"surface_cooling_ks\":%.0f," +
                 "\"root_g_kcm\":%.0f,\"root_r_cms\":%.2f,\"root_cooling_ks\":%.0f," +
@@ -342,7 +361,7 @@ public class BonthaSolidificationModel {
         for (int i = 0; i < res.depthProfile.size(); i++) {
             Station st = res.depthProfile.get(i);
             if (i > 0) jsonSb.append(",");
-            jsonSb.append(String.format(Locale.US,
+            jsonSb.append(String.format(Locale.ROOT,
                     "{\"z_zm\":%.2f,\"depth_um\":%.0f,\"g_kcm\":%.0f,\"r_cms\":%.3f,\"cr_ks\":%.0f,\"cet_ratio\":%.2f,\"morph\":\"%s\"}",
                     st.depthFraction, st.depthUm, st.thermalGradientGKcm, st.velocityRCms, st.coolingRateKs, st.cetRatio, st.morphology));
         }

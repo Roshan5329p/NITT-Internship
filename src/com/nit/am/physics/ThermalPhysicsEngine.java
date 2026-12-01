@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -78,14 +79,14 @@ public class ThermalPhysicsEngine {
      */
     public static String normalizeProcess(String process) {
         if (process == null) return "lpbf";
-        String p = process.trim().toLowerCase();
+        String p = process.trim().toLowerCase(Locale.ROOT);
         if (p.contains("waam") || p.contains("wire arc") || p.contains("wire+arc") || p.contains("cmt")) {
             return "waam";
         }
         if (p.contains("ded") || p.contains("lmd") || p.contains("lens") || p.contains("clad")) {
             return "ded-laser";
         }
-        if (p.contains("binder")) {
+        if (p.contains("binder") || p.equals("bjt") || p.equals("bj")) {
             return "binder-jetting";
         }
         return "lpbf";
@@ -114,6 +115,38 @@ public class ThermalPhysicsEngine {
         String proc = normalizeProcess(process);
         boolean isDed = proc.equals("ded-laser");
         boolean isWaam = proc.equals("waam");
+        boolean isBj = proc.equals("binder-jetting");
+
+        if (isBj) {
+            // Solid-state sintering physics (no liquid melt pool; aligned with api/evaluate.js)
+            double safeP = finiteOrDefault(powerW, 120.0, 10.0, 5000.0);
+            double safePreheat = finiteOrDefault(preheatC, 1250.0, 0.0, 1600.0);
+            double binderSatPct = Math.max(15.0, Math.min(95.0, (safeP / 120.0) * 65.0));
+            double sinterTempC = safePreheat >= 800.0 ? safePreheat : 1250.0;
+            res.volumetricEnergyDensity = 0.0;
+            res.linearHeatInputJmm = 0.0;
+            res.pecletNumber = 0.0;
+            res.normalizedEnthalpy = 0.0;
+            res.estimatedMeltPoolWidthUm = 0.0;
+            res.estimatedMeltPoolDepthUm = 0.0;
+            res.estimatedMeltPoolLengthUm = 0.0;
+            res.aspectRatio = 0.0;
+            res.estimatedCoolingRateKs = 0.08;
+            res.thermalGradientG = 0.0;
+            res.solidificationRateR = 0.0;
+            res.cellSpacingLambdaUm = 2.50;
+            res.grainMorphology = "Equiaxed α+β (Solid-State Vacuum Sintered)";
+            if (binderSatPct < 45.0 || binderSatPct > 85.0 || sinterTempC < 1150.0) {
+                res.defectRegime = "under_sintering";
+                res.isSafeWindow = false;
+                res.relativeDensityPct = 93.8;
+            } else {
+                res.defectRegime = "as_sintered_porosity";
+                res.isSafeWindow = true;
+                res.relativeDensityPct = 96.5;
+            }
+            return res;
+        }
 
         powerW = finiteOrDefault(powerW, isWaam ? 2400.0 : (isDed ? 1600.0 : 250.0), 10.0, 50000.0);
         speedMms = finiteOrDefault(speedMms, isWaam ? 8.0 : (isDed ? 15.0 : 1000.0), 0.1, 20000.0);
@@ -285,6 +318,7 @@ public class ThermalPhysicsEngine {
      * Enriches an AmRecord with evaluated physics if missing.
      */
     public static void enrich(AmRecord rec) {
+        if (rec == null) return;
         if (rec.energyDensityJmm3 <= 0) {
             rec.energyDensityJmm3 = rec.calculateVolumetricEnergyDensity();
         }
@@ -295,7 +329,7 @@ public class ThermalPhysicsEngine {
             if (rec.meltPoolDepthUm <= 0) rec.meltPoolDepthUm = res.estimatedMeltPoolDepthUm;
             if (rec.meltPoolWidthUm <= 0) rec.meltPoolWidthUm = res.estimatedMeltPoolWidthUm;
             if (rec.coolingRateKs <= 0) rec.coolingRateKs = res.estimatedCoolingRateKs;
-            if (rec.defectRegime == null || rec.defectRegime.isEmpty()) rec.defectRegime = res.defectRegime;
+            if (rec.defectRegime == null || rec.defectRegime.isBlank()) rec.defectRegime = res.defectRegime;
         }
     }
 }

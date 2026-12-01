@@ -400,6 +400,21 @@ function main() {
       return copy;
     }
 
+    const isPureDefectProof =
+      copy.specimen_type === 'defect_mechanism_proof' ||
+      (copy.type === 'DEFECT' && /defect mechanism/i.test(copy.topic || ''));
+
+    if (isPureDefectProof) {
+      copy.topic = copy.topic || 'Ti-6Al-4V Defect Mechanisms';
+      copy.defect_mechanism_proof = true;
+      copy.benchmark_eligible = false;
+      copy.params_extracted = false;
+      copy.specimen_type = 'defect_mechanism_proof';
+      copy.exclusion_reason =
+        copy.exclusion_reason || 'Defect mechanism & porosity reference (excluded from LOPO-CV)';
+      return copy;
+    }
+
     const numStr = entry.id.replace(/^P-0*/, '');
     const yr = (entry.author.match(/\b(19|20)\d{2}\b/) || [])[0];
 

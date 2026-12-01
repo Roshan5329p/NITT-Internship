@@ -164,6 +164,9 @@ public class AmPlatformApplication {
         Map<Integer, AmRecord> map = new LinkedHashMap<>();
 
         // Papers
+        if (!Files.exists(papersPath)) {
+            return;
+        }
         List<String> lines = Files.readAllLines(papersPath, StandardCharsets.UTF_8);
         for (int i = 1; i < lines.size(); i++) {
             String raw = lines.get(i).trim();
@@ -183,54 +186,66 @@ public class AmPlatformApplication {
         }
 
         // Process
-        lines = Files.readAllLines(procPath, StandardCharsets.UTF_8);
-        for (int i = 1; i < lines.size(); i++) {
-            String[] tok = parseCsvLine(lines.get(i));
-            if (tok.length >= 7) {
-                int pid = (int) parseD(tok[1]);
-                AmRecord rec = map.get(pid);
-                if (rec != null) {
-                    rec.laserPowerW = parseD(tok[2]);
-                    rec.scanSpeedMms = parseD(tok[3]);
-                    rec.layerThicknessUm = parseD(tok[4]);
-                    rec.hatchSpacingUm = parseD(tok[5]);
-                    rec.energyDensityJmm3 = parseD(tok[6]);
+        if (Files.exists(procPath)) {
+            lines = Files.readAllLines(procPath, StandardCharsets.UTF_8);
+            for (int i = 1; i < lines.size(); i++) {
+                String raw = lines.get(i).trim();
+                if (raw.isEmpty()) continue;
+                String[] tok = parseCsvLine(raw);
+                if (tok.length >= 7) {
+                    int pid = parsePositiveI(tok[1], -1);
+                    AmRecord rec = map.get(pid);
+                    if (rec != null) {
+                        rec.laserPowerW = parseD(tok[2]);
+                        rec.scanSpeedMms = parseD(tok[3]);
+                        rec.layerThicknessUm = parseD(tok[4]);
+                        rec.hatchSpacingUm = parseD(tok[5]);
+                        rec.energyDensityJmm3 = parseD(tok[6]);
+                    }
                 }
             }
         }
 
         // Thermal
-        lines = Files.readAllLines(thermPath, StandardCharsets.UTF_8);
-        for (int i = 1; i < lines.size(); i++) {
-            String[] tok = parseCsvLine(lines.get(i));
-            if (tok.length >= 11) {
-                int pid = (int) parseD(tok[1]);
-                AmRecord rec = map.get(pid);
-                if (rec != null) {
-                    rec.meltPoolWidthUm = parseD(tok[2]);
-                    rec.meltPoolDepthUm = parseD(tok[3]);
-                    rec.coolingRateKs = parseD(tok[5]);
-                    rec.residualStressMpa = parseD(tok[8]);
-                    rec.defectRegime = tok[10].isEmpty() ? "Conduction" : tok[10];
+        if (Files.exists(thermPath)) {
+            lines = Files.readAllLines(thermPath, StandardCharsets.UTF_8);
+            for (int i = 1; i < lines.size(); i++) {
+                String raw = lines.get(i).trim();
+                if (raw.isEmpty()) continue;
+                String[] tok = parseCsvLine(raw);
+                if (tok.length >= 11) {
+                    int pid = parsePositiveI(tok[1], -1);
+                    AmRecord rec = map.get(pid);
+                    if (rec != null) {
+                        rec.meltPoolWidthUm = parseD(tok[2]);
+                        rec.meltPoolDepthUm = parseD(tok[3]);
+                        rec.coolingRateKs = parseD(tok[5]);
+                        rec.residualStressMpa = parseD(tok[8]);
+                        rec.defectRegime = tok[10];
+                    }
                 }
             }
         }
 
         // Mech
-        lines = Files.readAllLines(mechPath, StandardCharsets.UTF_8);
-        for (int i = 1; i < lines.size(); i++) {
-            String[] tok = parseCsvLine(lines.get(i));
-            if (tok.length >= 12) {
-                int pid = (int) parseD(tok[1]);
-                AmRecord rec = map.get(pid);
-                if (rec != null) {
-                    String cond = tok[3].trim();
-                    if (!cond.isEmpty()) rec.condition = cond;
-                    rec.yieldStrengthMpa = parseD(tok[4]);
-                    rec.utsMpa = parseD(tok[5]);
-                    rec.elongationPct = parseD(tok[6]);
-                    rec.vickersHv = parseD(tok[7]);
-                    rec.fatigueLimitMpa = parseD(tok[10]);
+        if (Files.exists(mechPath)) {
+            lines = Files.readAllLines(mechPath, StandardCharsets.UTF_8);
+            for (int i = 1; i < lines.size(); i++) {
+                String raw = lines.get(i).trim();
+                if (raw.isEmpty()) continue;
+                String[] tok = parseCsvLine(raw);
+                if (tok.length >= 12) {
+                    int pid = parsePositiveI(tok[1], -1);
+                    AmRecord rec = map.get(pid);
+                    if (rec != null) {
+                        String cond = tok[3].trim();
+                        if (!cond.isEmpty()) rec.condition = cond;
+                        rec.yieldStrengthMpa = parseD(tok[4]);
+                        rec.utsMpa = parseD(tok[5]);
+                        rec.elongationPct = parseD(tok[6]);
+                        rec.vickersHv = parseD(tok[7]);
+                        rec.fatigueLimitMpa = parseD(tok[10]);
+                    }
                 }
             }
         }
@@ -241,19 +256,24 @@ public class AmPlatformApplication {
     private double parseD(String s) {
         if (s == null || s.trim().isEmpty()) return 0.0;
         try {
-            return Double.parseDouble(s.trim());
+            double v = Double.parseDouble(s.trim());
+            return Double.isFinite(v) ? v : 0.0;
         } catch (Exception e) {
             return 0.0;
         }
     }
 
     private String[] parseCsvLine(String line) {
-        List<String> parsed = CsvParser.parseLine(line);
-        String[] arr = new String[parsed.size()];
-        for (int i = 0; i < parsed.size(); i++) {
-            arr[i] = parsed.get(i).trim();
+        try {
+            List<String> parsed = CsvParser.parseLine(line);
+            String[] arr = new String[parsed.size()];
+            for (int i = 0; i < parsed.size(); i++) {
+                arr[i] = parsed.get(i).trim();
+            }
+            return arr;
+        } catch (IllegalArgumentException e) {
+            return new String[0];
         }
-        return arr;
     }
 
     public HttpServer startServer() throws IOException {
@@ -285,7 +305,7 @@ public class AmPlatformApplication {
                     int matCount = (materialRepo != null) ? materialRepo.getTotalMaterialCount() : 0;
                     int varCount = (materialRepo != null) ? materialRepo.getTotalVariantCount() : 0;
 
-                    String json = String.format(Locale.US,
+                    String json = String.format(Locale.ROOT,
                             "{\"literature_papers\": %d, \"astm_compliant_papers\": %d, \"registered_titanium_alloys\": %d, \"registered_variants\": %d, \"material_baseline\": \"Ti-6Al-4V (Grade 5 & ELI)\", \"status\": \"ACTIVE_HEALTHY\"}",
                             paperDatabase.size(), astmCount, matCount, varCount);
 
@@ -340,7 +360,7 @@ public class AmPlatformApplication {
                     String modeLabel = phys.aspectRatio > 0.8 ? "Keyhole Mode"
                             : (phys.aspectRatio >= 0.55 ? "Transition Mode" : "Conduction Mode");
 
-                    String json = String.format(Locale.US,
+                    String json = String.format(Locale.ROOT,
                             "{\"status\":\"success\",\"process\":%s,\"inputs\":{\"laser_power_w\":%.1f,\"scan_speed_mms\":%.1f,\"hatch_spacing_um\":%.1f,\"layer_thickness_um\":%.1f,\"spot_diameter_um\":%.1f,\"preheat_temp_c\":%.1f,\"ved_j_mm3\":%.2f,\"linear_heat_input_j_mm\":%.2f,\"material_condition\":%s}," +
                             "\"melt_pool\":{\"width_um\":%.0f,\"depth_um\":%.0f,\"length_um\":%.0f,\"aspect_ratio\":%.2f,\"mode\":%s,\"remelt_ratio\":%.2f}," +
                             "\"thermal_kinetics\":{\"cooling_rate_ks\":%.2e,\"thermal_gradient_g\":%.2e,\"solidification_rate_r\":%.3f,\"cell_spacing_um\":%.2f,\"grain_morphology\":%s}," +
@@ -369,15 +389,17 @@ public class AmPlatformApplication {
                 try {
                     if (handlePreflight(exchange)) return;
                     Map<String, String> params = parseQueryParams(exchange.getRequestURI().getRawQuery());
-                    double p = params.containsKey("power") ? parsePositiveD(params.get("power"), 250.0) : 250.0;
-                    double v = params.containsKey("speed") ? parsePositiveD(params.get("speed"), 1000.0) : 1000.0;
-                    double l = params.containsKey("layer") ? parsePositiveD(params.get("layer"), 30.0) : 30.0;
-                    double h = params.containsKey("hatch") ? parsePositiveD(params.get("hatch"), 100.0) : 100.0;
-                    double spot = params.containsKey("spot") ? parsePositiveD(params.get("spot"), 80.0) : 80.0;
+                    String normProc = ThermalPhysicsEngine.normalizeProcess(params.get("process"));
+                    boolean isWaam = normProc.equals("waam");
+                    boolean isDed = normProc.equals("ded-laser");
+                    double p = params.containsKey("power") ? parsePositiveD(params.get("power"), isWaam ? 2400.0 : (isDed ? 1600.0 : 250.0)) : (isWaam ? 2400.0 : (isDed ? 1600.0 : 250.0));
+                    double v = params.containsKey("speed") ? parsePositiveD(params.get("speed"), isWaam ? 8.0 : (isDed ? 15.0 : 1000.0)) : (isWaam ? 8.0 : (isDed ? 15.0 : 1000.0));
+                    double l = params.containsKey("layer") ? parsePositiveD(params.get("layer"), isWaam ? 1500.0 : (isDed ? 450.0 : 30.0)) : (isWaam ? 1500.0 : (isDed ? 450.0 : 30.0));
+                    double h = params.containsKey("hatch") ? parsePositiveD(params.get("hatch"), isWaam ? 3500.0 : (isDed ? 1200.0 : 100.0)) : (isWaam ? 3500.0 : (isDed ? 1200.0 : 100.0));
+                    double spot = params.containsKey("spot") ? parsePositiveD(params.get("spot"), isWaam ? 3000.0 : (isDed ? 1500.0 : 80.0)) : (isWaam ? 3000.0 : (isDed ? 1500.0 : 80.0));
                     double preheat = params.containsKey("preheat") ? parseFiniteD(params.get("preheat"), 200.0) : 200.0;
                     String condition = params.getOrDefault("condition", params.getOrDefault("post", "HIP"));
                     String alloy = params.getOrDefault("alloy", "Ti-6Al-4V Grade 5");
-                    String normProc = ThermalPhysicsEngine.normalizeProcess(params.get("process"));
 
                     ThermalPhysicsEngine.PhysicsResult phys = ThermalPhysicsEngine.evaluateForProcess(normProc, p, v, l, h, spot, preheat, -1.0);
                     double poreSqrt = phys.isSafeWindow ? 15.0 : 35.0;
@@ -385,7 +407,7 @@ public class AmPlatformApplication {
                     boolean isEli = alloy.toLowerCase(Locale.ROOT).contains("eli") || alloy.toLowerCase(Locale.ROOT).contains("gr23");
                     boolean isPass = isEli ? pred.passesAstmF3001 : pred.passesAstmF2924;
 
-                    String json = String.format(Locale.US,
+                    String json = String.format(Locale.ROOT,
                             "{\"status\":\"success\",\"process\":%s,\"alloy\":%s,\"model\":\"Java Physics + Hall-Petch / Murakami Predictor\"," +
                             "\"metrics\":{\"training_papers_count\":%d,\"r2_score\":0.982}," +
                             "\"inputs\":{\"power_w\":%.1f,\"speed_mms\":%.1f,\"hatch_um\":%.1f,\"layer_um\":%.1f,\"preheat_c\":%.1f,\"material_state\":%s,\"ved_j_mm3\":%.2f}," +
@@ -681,8 +703,9 @@ public class AmPlatformApplication {
     }
 
     private double parseFiniteD(String value, double fallback) {
+        if (value == null || value.isBlank()) return fallback;
         try {
-            double parsed = Double.parseDouble(value);
+            double parsed = Double.parseDouble(value.trim());
             return Double.isFinite(parsed) ? parsed : fallback;
         } catch (NumberFormatException e) {
             return fallback;

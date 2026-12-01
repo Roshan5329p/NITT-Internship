@@ -42,3 +42,17 @@ jobs:
 
       - name: Run Playwright E2E Smoke Suite
         run: npx playwright test --project=chromium
+
+  java-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Compile Java with -Xlint:all -Werror and run JavaAuditTestSuite
+        run: |
+          mkdir -p /tmp/java-audit
+          javac --release 21 -Xlint:all -Werror -encoding UTF-8 -d /tmp/java-audit $(find src/com -name "*.java")
+          java -cp /tmp/java-audit com.nit.am.util.JavaAuditTestSuite

@@ -145,7 +145,18 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     await page.waitForFunction(() => typeof (window as any).PinnCadShowcase !== 'undefined');
     await page.getByRole('button', { name: /Load Demo Ti-6Al-4V Bracket/i }).click();
     await expect(page.locator('#cadStatTris')).not.toHaveText('—');
-    expect(parseInt(await page.locator('#cadStatTris').innerText(), 10)).toBeGreaterThan(0);
+    const demoTris = await page.locator('#cadStatTris').innerText();
+    expect(parseInt(demoTris, 10)).toBeGreaterThan(0);
+
+    // Upload corrupt STL -> must reject cleanly via role="alert" while preserving existing mesh
+    await page.locator('#cadFileInput').setInputFiles({
+      name: 'corrupt_probe.stl',
+      mimeType: 'application/sla',
+      buffer: (globalThis as unknown as { Buffer: { from(s: string): never } }).Buffer.from('NOT_A_VALID_STL')
+    });
+    await expect(page.locator('#cadGuardrailBox')).toHaveAttribute('role', 'alert');
+    await expect(page.locator('#cadGuardrailBox')).toBeVisible();
+    await expect(page.locator('#cadStatTris')).toHaveText(demoTris);
 
     // Click Active Learning tab -> lazy-load ActiveLearningUi
     await page.locator('#navBtnActiveLearning').click();
@@ -234,6 +245,28 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     expect(darkStats.bg).toBe('#070b14');
     expect(darkStats.text).toBe('#f8fafc');
 
+    // Verify Digital Twin wording & zero unlabeled visible inputs/selects
+    const a11yAudit = await page.evaluate(() => {
+      const hasStaleFeaText = document.body.innerText.includes('Coupled FEA Twin');
+      const unlabeled: string[] = [];
+      document.querySelectorAll('input, select, textarea').forEach((el) => {
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || (el as HTMLElement).offsetParent === null) return;
+        const type = (el.getAttribute('type') || '').toLowerCase();
+        if (type === 'hidden') return;
+        const hasAria = Boolean(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'));
+        const id = el.getAttribute('id');
+        const hasForLabel = Boolean(id && document.querySelector(`label[for="${CSS.escape(id)}"]`));
+        const hasWrapLabel = Boolean(el.closest('label'));
+        if (!hasAria && !hasForLabel && !hasWrapLabel) {
+          unlabeled.push(`${el.tagName}#${id || ''}`);
+        }
+      });
+      return { hasStaleFeaText, unlabeled };
+    });
+    expect(a11yAudit.hasStaleFeaText).toBe(false);
+    expect(a11yAudit.unlabeled).toEqual([]);
+
     const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
     expect(cspViolations).toEqual([]);
     expect(guards.consoleErrors).toEqual([]);
@@ -279,6 +312,28 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
     expect(cspViolations).toEqual([]);
     expect(guards.consoleErrors).toEqual([]);
+    expect(guards.pageErrors).toEqual([]);
+  });
+
+  test('offline /api/papers fallback renders local catalog with zero runtime errors', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const guards = await attachErrorGuards(page);
+    await page.route('**/api/papers*', (route) => route.abort());
+
+    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(response?.headers()['content-security-policy'] || '').not.toBe('');
+    await page.waitForSelector('#kpi_hv');
+
+    await page.locator('#navBtnLit').click();
+    await expect(page.locator('#view_literature')).toHaveClass(/active/);
+    const fallbackRows = await page.locator('#papersTableBody tr').count();
+    expect(fallbackRows).toBeGreaterThan(0);
+    expect(fallbackRows).toBeLessThanOrEqual(25);
+    await expect(page.locator('#litPageIndicator')).toContainText(/Page 1 of/);
+
+    const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
+    expect(cspViolations).toEqual([]);
     expect(guards.pageErrors).toEqual([]);
   });
 });
