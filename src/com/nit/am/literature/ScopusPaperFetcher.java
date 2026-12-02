@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
 public class ScopusPaperFetcher {
 
     private static final String SCOPUS_SEARCH_URL = "https://api.elsevier.com/content/search/scopus";
+    private static final Pattern ENTRY_ARRAY_PATTERN = Pattern.compile("\"entry\"\\s*:\\s*\\[");
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .build();
@@ -130,8 +131,7 @@ public class ScopusPaperFetcher {
         }
         
         // Find entry array with optional whitespace around colon
-        Pattern entryArrayPattern = Pattern.compile("\"entry\"\\s*:\\s*\\[");
-        Matcher arrayMatcher = entryArrayPattern.matcher(json);
+        Matcher arrayMatcher = ENTRY_ARRAY_PATTERN.matcher(json);
         if (!arrayMatcher.find()) {
             return papers;
         }

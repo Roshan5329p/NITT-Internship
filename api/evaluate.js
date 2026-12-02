@@ -316,6 +316,9 @@ export default function handler(req, res) {
 
     const simulationId = 'SIM-' + Date.now().toString(36).toUpperCase();
 
+    if (req.method === 'GET') {
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    }
     res.status(200).json({
       status: 'success',
       simulation_id: simulationId,

@@ -24,6 +24,18 @@ public class MeltPoolPhysicsEngine {
     public static final double AMBIENT_TEMP_C = ThermalPhysicsEngine.ROOM_TEMP_K - 273.15;       // 25.0 °C
     public static final double DEFAULT_ABSORPTIVITY = ThermalPhysicsEngine.DEFAULT_ABSORPTIVITY; // 0.42
     public static final double LATENT_HEAT_FUSION = ThermalPhysicsEngine.LATENT_HEAT_FUSION;     // 286000.0 J/kg
+    private static final double RHO_CP = DENSITY * SPECIFIC_HEAT;
+    private static final double RHO_LF = DENSITY * LATENT_HEAT_FUSION;
+    private static final double D_DIFF = THERMAL_CONDUCTIVITY / RHO_CP;
+    private static final double TWO_POW_075 = Math.pow(2.0, 0.75);
+
+    private static double round1(double v) {
+        return Math.round(v * 10.0) / 10.0;
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
+    }
 
     public static class MeltPoolResult {
         public String model;                   // "coen" or "rosenthal"
@@ -122,14 +134,13 @@ public class MeltPoolPhysicsEngine {
             }
             res.depthUm = Math.round(res.widthUm * r_aspect);
             res.lengthUm = Math.round(res.widthUm * (1.35 + 0.015 * Math.min(40.0, res.speedMms)));
-            res.aspectRatio = Double.parseDouble(String.format(Locale.ROOT, "%.2f", r_aspect));
+            res.aspectRatio = round2(r_aspect);
         } else if (res.model.equals("coen")) {
             // 1. KU Leuven Semi-Analytical Hybrid Model (Coen et al. 2022 JMPT 304: 117547)
-            double d_diff = THERMAL_CONDUCTIVITY / (DENSITY * SPECIFIC_HEAT);
             double o_rad = (res.spotDiameterUm / 2.0) * 1e-6;
-            double pe = (vMs * o_rad) / d_diff;
-            double hs = DENSITY * SPECIFIC_HEAT * deltaTm + DENSITY * LATENT_HEAT_FUSION;
-            double normH = (Math.pow(2.0, 0.75) * eta * res.powerW) / (hs * Math.sqrt(Math.PI * d_diff * vMs * Math.pow(o_rad, 3)));
+            double pe = (vMs * o_rad) / D_DIFF;
+            double hs = RHO_CP * deltaTm + RHO_LF;
+            double normH = (TWO_POW_075 * eta * res.powerW) / (hs * Math.sqrt(Math.PI * D_DIFF * vMs * o_rad * o_rad * o_rad));
             double dimW = 0.6536 * Math.pow(Math.max(0.1, normH), 0.42) * Math.pow(Math.max(0.01, pe), -0.18);
             res.widthUm = Math.round(Math.max(res.spotDiameterUm * 0.4, 2.0 * o_rad * dimW * 1e6));
             double y_recoil = (eta * res.powerW) / (2.0 * o_rad * THERMAL_CONDUCTIVITY * deltaTv);
@@ -137,10 +148,10 @@ public class MeltPoolPhysicsEngine {
             double r_aspect = Math.max(0.2, Math.min(3.5, y_recoil * b_fabbro));
             res.depthUm = Math.round(res.widthUm * r_aspect);
             res.lengthUm = Math.round(res.widthUm * (1.2 + 0.0012 * res.speedMms));
-            res.aspectRatio = Double.parseDouble(String.format(Locale.ROOT, "%.2f", r_aspect));
+            res.aspectRatio = round2(r_aspect);
         } else {
             // 2. Rosenthal (1946) Classical Analytical 3D Moving Point Source (aligned with api/meltpool.js)
-            double wEst = Math.sqrt((8.0 * effectivePower) / Math.max(1e-8, Math.PI * Math.E * DENSITY * SPECIFIC_HEAT * deltaTm * vMs));
+            double wEst = Math.sqrt((8.0 * effectivePower) / Math.max(1e-8, Math.PI * Math.E * RHO_CP * deltaTm * vMs));
             res.widthUm = Math.round(wEst * 1e6);
             res.aspectRatio = 0.50;
             res.depthUm = Math.round(res.widthUm * res.aspectRatio);
@@ -159,8 +170,8 @@ public class MeltPoolPhysicsEngine {
         }
 
         // Growth rate at trailing edge
-        res.growthRateCms = Double.parseDouble(String.format(Locale.ROOT, "%.2f", vMs * 100.0));
-        res.depthToLayerRatio = Double.parseDouble(String.format(Locale.ROOT, "%.1f", res.depthUm / Math.max(1.0, res.layerThicknessUm)));
+        res.growthRateCms = round2(vMs * 100.0);
+        res.depthToLayerRatio = round1(res.depthUm / Math.max(1.0, res.layerThicknessUm));
 
         // Generate JSON response
         res.json = String.format(Locale.ROOT,

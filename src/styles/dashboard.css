@@ -2116,6 +2116,20 @@
     stroke-width: 3.5px;
     stroke-linejoin: round;
   }
+  /* Pill / HUD box text already sits inside solid <rect> containers; suppress heavy halo stroke to avoid fuzz */
+  #mpSvgOverlay g[class*="hud"] text,
+  #mpSvgOverlay rect + text,
+  #mpSvgOverlay rect + text + text,
+  #mpSvgOverlay .ms-label text,
+  #defectMapSvg .defect-zone-interactive text,
+  #defectCalloutGroup text {
+    stroke: none;
+    stroke-width: 0;
+  }
+  #mpSvgOverlay .mp-gradient-hud text,
+  #mpSvgOverlay .mp-cooling-hud text {
+    font-size: 9.5px !important;
+  }
   svg .axis text,
   svg .tick text,
   svg .axis-label,
@@ -3057,6 +3071,15 @@
     overflow-y: auto;
     padding: 32px 16px;
     box-sizing: border-box;
+  }
+
+  /* Skip layout & paint work for far below-the-fold static sections until scrolled */
+  #litTraceabilityCard,
+  #physicsTransparencyCard,
+  #scenarioComparisonCard,
+  #literatureDbCard {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 380px;
   }
 
   .report-paper {

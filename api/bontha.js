@@ -13,6 +13,29 @@ const RHO = THERMOPHYSICAL_BASELINE.densityKgM3;             // 4430.0 kg/m³
 const CP = THERMOPHYSICAL_BASELINE.specificHeatCapacityJKgK; // 670.0 J/(kg·K)
 const K = THERMOPHYSICAL_BASELINE.thermalConductivityWMK;    // 21.9 W/(m·K)
 const TM = THERMOPHYSICAL_BASELINE.liquidusTemperatureC;     // 1660.0 °C
+const RHO_CP = RHO * CP;
+const RHO2_CP2 = RHO_CP * RHO_CP;
+const TWO_PI_K = 2.0 * Math.PI * K;
+const TWO_PI_K2 = 2.0 * Math.PI * K * K;
+const FOUR_PI_K3 = 4.0 * Math.PI * K * K * K;
+
+const _bonthaCache = new Map();
+function _bonthaLruGet(key) {
+  const hit = _bonthaCache.get(key);
+  if (hit !== undefined) {
+    _bonthaCache.delete(key);
+    _bonthaCache.set(key, hit);
+  }
+  return hit;
+}
+function _bonthaLruSet(key, val) {
+  if (_bonthaCache.size >= 256) {
+    const oldest = _bonthaCache.keys().next().value;
+    if (oldest !== undefined) _bonthaCache.delete(oldest);
+  }
+  _bonthaCache.set(key, val);
+  return val;
+}
 
 function besselI0(x) {
   const ax = Math.abs(x);
@@ -74,9 +97,12 @@ function classifyBonthaMorphology(gKcm, rCms) {
 }
 
 function compute2DThinWallProfile(p, vMs, alpha, deltaTm, thermalAccum, wallMm) {
+  const cKey = `2d|${p}|${vMs}|${alpha}|${deltaTm}|${thermalAccum}|${wallMm}`;
+  const cached = _bonthaLruGet(cKey);
+  if (cached) return cached;
   const bM = Math.max(0.2e-3, wallMm / 1000.0);
   const alphaQ = Math.max(5.0, alpha * p);
-  const Lc = (2.0 * K) / (RHO * CP * vMs);
+  const Lc = (2.0 * K) / (RHO_CP * vMs);
   const Tc = alphaQ / (Math.PI * K * bM);
   const TbarM = deltaTm / Math.max(1e-6, Tc);
 
@@ -127,11 +153,11 @@ function compute2DThinWallProfile(p, vMs, alpha, deltaTm, thermalAccum, wallMm) 
 
     const rawCoolingRate = Math.max(
       1.0,
-      thermalAccum * ((alphaQ * RHO * CP * vMs * vMs) / (2.0 * Math.PI * K * K * bM)) * Math.abs(dTdtBar)
+      thermalAccum * ((alphaQ * RHO_CP * vMs * vMs) / (TWO_PI_K2 * bM)) * Math.abs(dTdtBar)
     );
     const rawGKcm = Math.max(
       1.0,
-      thermalAccum * (((alphaQ * RHO * CP * vMs) / (2.0 * Math.PI * K * K * bM)) * gradBar) / 100.0
+      thermalAccum * (((alphaQ * RHO_CP * vMs) / (TWO_PI_K2 * bM)) * gradBar) / 100.0
     );
     let rawRCms = (Math.abs(dTdtBar) / gradBar) * vMs * 100.0;
     if (i === 9) rawRCms = 0.01;
@@ -149,13 +175,16 @@ function compute2DThinWallProfile(p, vMs, alpha, deltaTm, thermalAccum, wallMm) 
       _raw: { rawGKcm, rawRCms, rawCoolingRate, TbarM }
     });
   }
-  return { TbarM, profile };
+  return _bonthaLruSet(cKey, { TbarM, profile });
 }
 
 function compute3DBulkyProfile(p, vMs, alpha, deltaTm, thermalAccum) {
+  const cKey = `3d|${p}|${vMs}|${alpha}|${deltaTm}|${thermalAccum}`;
+  const cached = _bonthaLruGet(cKey);
+  if (cached) return cached;
   const alphaQ = Math.max(5.0, alpha * p);
-  const Lc = (2.0 * K) / (RHO * CP * vMs);
-  const Tc = (alphaQ / (Math.PI * K)) * ((RHO * CP * vMs) / (2.0 * K));
+  const Lc = (2.0 * K) / (RHO_CP * vMs);
+  const Tc = (alphaQ / (Math.PI * K)) * ((RHO_CP * vMs) / (2.0 * K));
   const TbarM = deltaTm / Math.max(1e-6, Tc);
 
   const Tbar = (x0, z0) => {
@@ -175,8 +204,8 @@ function compute3DBulkyProfile(p, vMs, alpha, deltaTm, thermalAccum) {
   const maxZ = Math.max(0.005, (rMax * Math.sqrt(2.0 * rMax + 1.0)) / (rMax + 1.0));
   const xTailBar = -1.0 / (2.0 * Math.max(1e-9, TbarM));
 
-  const dimRateMult = (alphaQ * RHO * RHO * CP * CP * Math.pow(vMs, 3)) / (4.0 * Math.PI * Math.pow(K, 3));
-  const dimGradMult = (alphaQ * RHO * RHO * CP * CP * Math.pow(vMs, 2)) / (4.0 * Math.PI * Math.pow(K, 3));
+  const dimRateMult = (alphaQ * RHO2_CP2 * vMs * vMs * vMs) / FOUR_PI_K3;
+  const dimGradMult = (alphaQ * RHO2_CP2 * vMs * vMs) / FOUR_PI_K3;
 
   const profile = [];
   for (let i = 0; i < 10; i++) {
@@ -215,7 +244,7 @@ function compute3DBulkyProfile(p, vMs, alpha, deltaTm, thermalAccum) {
       _raw: { rawGKcm, rawRCms, rawCoolingRate, TbarM }
     });
   }
-  return { TbarM, profile };
+  return _bonthaLruSet(cKey, { TbarM, profile });
 }
 
 export default function handler(req, res) {
@@ -301,7 +330,7 @@ export default function handler(req, res) {
       // Compute unrounded G and R from continuous Bontha 3D kinetics before rounding
       const alphaQ = Math.max(5.0, alpha * p);
       rawR_cms = Math.max(0.01, vMs * 100.0 * 0.72);
-      rawCoolingRate = Math.max(1.0, (thermalAccum * 2 * Math.PI * K * vMs * Math.pow(deltaTm, 2)) / alphaQ);
+      rawCoolingRate = Math.max(1.0, (thermalAccum * TWO_PI_K * vMs * deltaTm * deltaTm) / alphaQ);
       rawG_Kcm = Math.max(1.0, rawCoolingRate / rawR_cms);
       depthProfile = res3d.profile.map(({ _raw, ...rest }) => rest);
     }

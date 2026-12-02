@@ -631,13 +631,8 @@ function sanitizeHttpUrl(rawUrl) {
 
   function setStrategy(strat, btnEl) {
     plannerState.strategy = strat === 'ei' || strat === 'pareto' ? strat : 'uncertainty';
-    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('matsci:themechange', () => {
-      if (plannerState.lastResult) renderAcquisitionSvg(plannerState.lastResult);
-    });
-  }
 
-  if (typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       const track = document.getElementById('alStrategyTrack');
       if (track) {
         track.querySelectorAll('.al-strategy-btn').forEach((b) => {
@@ -766,7 +761,8 @@ function sanitizeHttpUrl(rawUrl) {
     }
   }
 
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !(window as unknown as { __alThemeBound?: boolean }).__alThemeBound) {
+    (window as unknown as { __alThemeBound?: boolean }).__alThemeBound = true;
     window.addEventListener('matsci:themechange', () => {
       if (plannerState.lastResult) renderAcquisitionSvg(plannerState.lastResult);
     });

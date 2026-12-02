@@ -18,14 +18,38 @@ const T_SOLIDUS = 1604.0;       // Solidus temperature Ts (°C) [1877.15 K]
 const T_LIQUIDUS = 1660.0;      // Liquidus temperature Tl (°C) [1933.15 K]
 const T_BOIL = 3287.0;          // Evaporation / boiling point Tv (°C)
 const LATENT_FUSION = 286000.0; // Latent heat of fusion Lf (J/kg)
+const RHO_CP = RHO * CP;
+const RHO_LF = RHO * LATENT_FUSION;
+const TWO_POW_075 = Math.pow(2.0, 0.75);
+
+const _mpCache = new Map();
+function _mpLruGet(key) {
+  const hit = _mpCache.get(key);
+  if (hit !== undefined) {
+    _mpCache.delete(key);
+    _mpCache.set(key, hit);
+  }
+  return hit;
+}
+function _mpLruSet(key, val) {
+  if (_mpCache.size >= 256) {
+    const oldest = _mpCache.keys().next().value;
+    if (oldest !== undefined) _mpCache.delete(oldest);
+  }
+  _mpCache.set(key, val);
+  return val;
+}
 
 /**
  * 1. Rosenthal (1946) Moving Point Source Analytical Model
  * Classical closed-form conduction solution in a semi-infinite solid.
  */
 function calculateRosenthal(p, v, spot, preheat, proc) {
+  const cKey = `ros|${proc}|${p}|${v}|${spot}|${preheat}`;
+  const cached = _mpLruGet(cKey);
+  if (cached) return cached;
   if (proc === 'binder-jetting') {
-    return {
+    return _mpLruSet(cKey, {
       model_name: "Solid-State Vacuum Sintering Baseline (Binder Jetting)",
       citation: "ASTM B962 / Bai & Williams (2015) — Binder jetting solid-state sintering exhibits zero laser melt pool.",
       governing_equation: "Solid-state neck growth & surface diffusion (no liquid melt pool)",
@@ -51,7 +75,7 @@ function calculateRosenthal(p, v, spot, preheat, proc) {
       },
       peak_temperature_c: preheat >= 800 ? Math.round(preheat) : 1250,
       limitations: "Solid-state sintering process does not form a molten pool; melt pool geometry is identically zero."
-    };
+    });
   }
   const isWaam = proc === 'waam';
   const isDed = proc === 'ded-laser';
@@ -76,7 +100,7 @@ function calculateRosenthal(p, v, spot, preheat, proc) {
   // Peak temperature at laser beam footprint center
   const peakTemp = Math.min(3200, Math.round(preheat + (absorbedP * 1e6) / Math.max(1.0, Math.PI * K * (spot * 0.5))));
 
-  return {
+  return _mpLruSet(cKey, {
     model_name: "Rosenthal (1946) 3D Moving Point Source Analytical Model",
     citation: "Rosenthal, D. (1946). The theory of moving sources of heat and its application to metal treatments. Trans. ASME, 68, 849-866.",
     governing_equation: "T(x,y,z) - T_0 = (η·P) / (2·π·k·R) · exp(-v·(R - x) / (2·α))",
@@ -105,7 +129,7 @@ function calculateRosenthal(p, v, spot, preheat, proc) {
     },
     peak_temperature_c: peakTemp,
     limitations: "Underpredicts penetration in high-power regimes because it omits vapor recoil pressure and keyhole formation."
-  };
+  });
 }
 
 /**
@@ -113,8 +137,11 @@ function calculateRosenthal(p, v, spot, preheat, proc) {
  * Normalized enthalpy + Péclet number scaling with Fabbro recoil pressure depression.
  */
 function calculateCoenHybrid(p, v, spot, preheat, proc) {
+  const cKey = `coen|${proc}|${p}|${v}|${spot}|${preheat}`;
+  const cached = _mpLruGet(cKey);
+  if (cached) return cached;
   if (proc === 'binder-jetting') {
-    return {
+    return _mpLruSet(cKey, {
       model_name: "Solid-State Vacuum Sintering Baseline (Binder Jetting)",
       citation: "ASTM B962 / Bai & Williams (2015) — Binder jetting solid-state sintering exhibits zero laser melt pool.",
       governing_equation: "Solid-state neck growth & surface diffusion (no liquid melt pool)",
@@ -146,7 +173,7 @@ function calculateCoenHybrid(p, v, spot, preheat, proc) {
       },
       peak_temperature_c: preheat >= 800 ? Math.round(preheat) : 1250,
       advantages: "Accurately distinguishes solid-state binder jetting sintering from fusion-based PBF/DED melt pool physics."
-    };
+    });
   }
   const isWaam = proc === 'waam';
   const isDed = proc === 'ded-laser';
@@ -157,13 +184,13 @@ function calculateCoenHybrid(p, v, spot, preheat, proc) {
   const r0 = Math.max(1e-6, ((spot || 80) / 2.0) * 1e-6); // Beam radius (m)
 
   // Melting enthalpy including latent heat of fusion: hs = ρ·cp·ΔT + ρ·Lf (Lf = 286,000 J/kg)
-  const hs = RHO * CP * deltaT + RHO * LATENT_FUSION;
+  const hs = RHO_CP * deltaT + RHO_LF;
 
   // Dimensionless Péclet number: Pe = v·r0 / α (α = 7.38e-6 m²/s)
   const pe = (vMs * r0) / Math.max(1e-10, DIFFUSIVITY);
 
   // Normalized Enthalpy: ΔH/hs = [2^0.75 · η·P] / [hs · √(π · α · v · r0³)]
-  const normEnthalpy = (Math.pow(2.0, 0.75) * absorbedP) / Math.max(1e-6, (hs * Math.sqrt(Math.PI * DIFFUSIVITY * vMs * Math.pow(r0, 3))));
+  const normEnthalpy = (TWO_POW_075 * absorbedP) / Math.max(1e-6, (hs * Math.sqrt(Math.PI * DIFFUSIVITY * vMs * r0 * r0 * r0)));
 
   // Dimensionless Width: W* = 0.6536 · (ΔH/hs)^0.42 · Pe^(-0.18)
   const dimW = 0.6536 * Math.pow(Math.max(0.1, normEnthalpy), 0.42) * Math.pow(Math.max(0.01, pe), -0.18);
@@ -203,7 +230,7 @@ function calculateCoenHybrid(p, v, spot, preheat, proc) {
     ? Math.min(2950, Math.round(preheat + (absorbedP * 1e6) / (Math.PI * K * (spot * 0.5) * 2.5)))
     : Math.min(3200, Math.round(preheat + (absorbedP * 1e6) / Math.max(1, (Math.PI * K * (spot * 0.5)))));
 
-  return {
+  return _mpLruSet(cKey, {
     model_name: "KU Leuven Semi-Analytical Hybrid Model (Coen et al. 2022)",
     citation: "Coen, T., et al. (2022). Semi-analytical model for melt pool dimensions and keyhole transition in laser powder bed fusion of Ti-6Al-4V. J. Mater. Process. Technol., 304, 117547.",
     governing_equation: "W* = 0.6536 · (ΔH/hs)^0.42 · Pe^(-0.18); aspect = Y_recoil · B_fabbro",
@@ -237,7 +264,7 @@ function calculateCoenHybrid(p, v, spot, preheat, proc) {
     },
     peak_temperature_c: peakTemp,
     advantages: "Accurately predicts keyhole depth onset and agrees with high-speed synchrotron X-ray imaging (SSX) benchmarks within ±8% error."
-  };
+  });
 }
 
 export default function handler(req, res) {

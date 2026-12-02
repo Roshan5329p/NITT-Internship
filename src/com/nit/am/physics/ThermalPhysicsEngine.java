@@ -54,6 +54,9 @@ public class ThermalPhysicsEngine {
 
     // Derived thermal diffusivity D = k / (rho * Cp) (~7.38e-6 m^2/s)
     public static final double THERMAL_DIFFUSIVITY = THERMAL_CONDUCTIVITY / (DENSITY * SPECIFIC_HEAT);
+    private static final double TWO_POW_075 = Math.pow(2.0, 0.75);
+    private static final double RHO_CP = DENSITY * SPECIFIC_HEAT;
+    private static final double RHO_LF = DENSITY * LATENT_HEAT_FUSION;
 
     public static class PhysicsResult {
         public double volumetricEnergyDensity;
@@ -176,15 +179,15 @@ public class ThermalPhysicsEngine {
         res.pecletNumber = (vMs * aBeamRadiusM) / THERMAL_DIFFUSIVITY;
 
         // Specific melt enthalpy: hs = rho * Cp * (Tm - T0) + rho * Lf
-        double meltEnthalpyHs = (DENSITY * SPECIFIC_HEAT * deltaTm) + (DENSITY * LATENT_HEAT_FUSION);
+        double meltEnthalpyHs = (RHO_CP * deltaTm) + RHO_LF;
 
         // Normalized enthalpy: DeltaH / hs = (2^(3/4) * eta * P) / (hs * sqrt(pi * D * v * a^3))
-        double denom = meltEnthalpyHs * Math.sqrt(Math.PI * THERMAL_DIFFUSIVITY * vMs * Math.pow(aBeamRadiusM, 3));
-        res.normalizedEnthalpy = (Math.pow(2.0, 0.75) * absorbedPower) / Math.max(1e-12, denom);
+        double denom = meltEnthalpyHs * Math.sqrt(Math.PI * THERMAL_DIFFUSIVITY * vMs * aBeamRadiusM * aBeamRadiusM * aBeamRadiusM);
+        res.normalizedEnthalpy = (TWO_POW_075 * absorbedPower) / Math.max(1e-12, denom);
 
         // 3. Absolute Melt Pool Dimensions
         // Conduction width w from Rubenchik / Eagar-Tsai / Rosenthal moving heat source
-        double widthConductionM = Math.sqrt((8.0 * absorbedPower) / (Math.PI * Math.E * DENSITY * SPECIFIC_HEAT * deltaTm * vMs));
+        double widthConductionM = Math.sqrt((8.0 * absorbedPower) / (Math.PI * Math.E * RHO_CP * deltaTm * vMs));
         res.estimatedMeltPoolWidthUm = Math.max(spotDiameterUm * 0.6, widthConductionM * 1e6 * 0.75 + spotDiameterUm * 0.4);
 
         // Keyhole aspect ratio R = d / w vs. broad-beam conduction-dilution mode (Coen et al. 2022 / Fabbro)
@@ -220,7 +223,7 @@ public class ThermalPhysicsEngine {
         // 4. Solidification Kinetics & Bontha et al. (2009) Solidification Map
         // Solidus cooling rate dT/dt (K/s); aligned with frontend thermalAccum: WAAM 0.55, L-DED 0.85, LPBF 1.0
         double thermalAccumFactor = isWaam ? 0.55 : (isDed ? 0.85 : 1.0);
-        res.estimatedCoolingRateKs = thermalAccumFactor * (2.0 * Math.PI * THERMAL_CONDUCTIVITY * vMs * Math.pow(deltaTm, 2)) / Math.max(5.0, absorbedPower);
+        res.estimatedCoolingRateKs = thermalAccumFactor * (2.0 * Math.PI * THERMAL_CONDUCTIVITY * vMs * deltaTm * deltaTm) / Math.max(5.0, absorbedPower);
         double minCooling = (isDed || isWaam) ? 1.0 : 1e2;
         res.estimatedCoolingRateKs = Math.max(minCooling, Math.min(5e7, res.estimatedCoolingRateKs));
 

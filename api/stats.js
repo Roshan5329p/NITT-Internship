@@ -65,6 +65,7 @@ export default async function handler(req, res) {
     dbError = 'SUPABASE_URL or SUPABASE_ANON_KEY environment variables not set in deployment.';
   }
 
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
   res.status(200).json({
     platform: APP_METADATA.name,
     version: APP_METADATA.version,

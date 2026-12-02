@@ -172,6 +172,17 @@ export function forwardSubNetWithJacobian(
   return { outputs, jacobian };
 }
 
+const _pinnCache = new Map<string, Ti64PinnPrediction>();
+function _clonePinnPred(p: Ti64PinnPrediction): Ti64PinnPrediction {
+  return {
+    modelVersion: p.modelVersion,
+    meltPool: { ...p.meltPool },
+    metallurgy: { ...p.metallurgy },
+    derivatives: { ...p.derivatives },
+    physicsAudit: { ...p.physicsAudit, checks: { ...p.physicsAudit.checks } }
+  };
+}
+
 /**
  * Runs the cascaded dual-MLP Ti-6Al-4V PINN for any LPBF / L-DED / WAAM operating point.
  */
@@ -193,6 +204,14 @@ export function evaluateTi64Pinn(input: Ti64PinnInput): Ti64PinnPrediction {
   const oriDeg = normalizeBuildOrientation(input.buildOrientationDeg);
   const oriCos = Math.cos((oriDeg * Math.PI) / 180);
   const { post, htTempC, isSta } = resolveHeatTreatmentParams(input.postProcessing, input.heatTreatmentTempC);
+
+  const cacheKey = `${isWaam ? 2 : (isDed ? 1 : 0)}|${P}|${v}|${h}|${t}|${T0}|${db}|${o2}|${rho}|${oriDeg}|${htTempC}|${isSta}|${post}`;
+  const hit = _pinnCache.get(cacheKey);
+  if (hit !== undefined) {
+    _pinnCache.delete(cacheKey);
+    _pinnCache.set(cacheKey, hit);
+    return _clonePinnPred(hit);
+  }
 
   const thermalIn = [
     Math.log10(P),
@@ -277,7 +296,7 @@ export function evaluateTi64Pinn(input: Ti64PinnInput): Ti64PinnPrediction {
     utsAboveYs: utsMpa > yieldStrengthMpa
   };
 
-  return {
+  const outPred: Ti64PinnPrediction = {
     modelVersion: TI64_PINN_WEIGHTS.model_version,
     meltPool: {
       widthUm,
@@ -312,6 +331,12 @@ export function evaluateTi64Pinn(input: Ti64PinnInput): Ti64PinnPrediction {
       checks
     }
   };
+  if (_pinnCache.size >= 256) {
+    const oldest = _pinnCache.keys().next().value;
+    if (oldest !== undefined) _pinnCache.delete(oldest);
+  }
+  _pinnCache.set(cacheKey, outPred);
+  return _clonePinnPred(outPred);
 }
 
 /**

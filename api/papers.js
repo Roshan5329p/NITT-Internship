@@ -55,7 +55,7 @@ export default async function handler(req, res) {
     const limit = Math.max(1, Math.min(Number.isFinite(parsedLimit) ? parsedLimit : 300, 500));
     const offset = Math.max(0, Number.isFinite(parsedOffset) ? parsedOffset : 0);
 
-    let endpoint = `${supabaseUrl}/rest/v1/papers?select=*&order=paper_number.asc&limit=${limit}&offset=${offset}`;
+    let endpoint = `${supabaseUrl}/rest/v1/papers?select=id,paper_number,title,authors,year,am_process,abstract&order=paper_number.asc&limit=${limit}&offset=${offset}`;
     if (mappedFilter) {
       if (mappedFilter.type === 'ded') {
         endpoint += `&or=(am_process.ilike.*DED*,am_process.ilike.*LMD*,am_process.ilike.*LENS*)`;
@@ -100,6 +100,7 @@ export default async function handler(req, res) {
         }
       }
     }
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
     res.status(200).json({
       status: 'success',
       source: 'Supabase PostgreSQL Cloud',

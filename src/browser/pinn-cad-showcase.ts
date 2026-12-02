@@ -347,12 +347,30 @@ function getSlice(sim, idx) {
     cache.geoRef = cadGeometryReport;
   }
 
+  const _insetWidthCache = typeof WeakMap !== 'undefined' ? new WeakMap<HTMLCanvasElement, number>() : null;
+  const _insetRo = typeof ResizeObserver !== 'undefined'
+    ? new ResizeObserver((entries) => {
+        for (const ent of entries) {
+          const w = Math.round(ent.contentRect?.width || 0);
+          if (w > 0 && _insetWidthCache) _insetWidthCache.set(ent.target as HTMLCanvasElement, w);
+        }
+      })
+    : null;
+
   function renderPinnMeltPoolInset(canvas, lpbfLayer, ldedLayer, geo, activeToolhead, mode) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const rect = canvas.getBoundingClientRect();
-    const W = Math.max(300, Math.round((rect && rect.width) ? rect.width : (canvas.width || 420)));
+    let measuredW = _insetWidthCache ? (_insetWidthCache.get(canvas) || 0) : 0;
+    if (!measuredW) {
+      const rect = canvas.getBoundingClientRect();
+      measuredW = (rect && rect.width) ? Math.round(rect.width) : 0;
+      if (measuredW > 0 && _insetWidthCache) {
+        _insetWidthCache.set(canvas, measuredW);
+        if (_insetRo) _insetRo.observe(canvas);
+      }
+    }
+    const W = Math.max(300, measuredW || canvas.width || 420);
     const H = 148;
     const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -676,7 +694,8 @@ function getSlice(sim, idx) {
     ctx.restore();
   }
 
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !(window as unknown as { __cadShowcaseThemeBound?: boolean }).__cadShowcaseThemeBound) {
+    (window as unknown as { __cadShowcaseThemeBound?: boolean }).__cadShowcaseThemeBound = true;
     window.addEventListener('matsci:themechange', () => {
       renderShowcaseNarratorUi();
       if (typeof renderCadViewer === 'function') renderCadViewer();

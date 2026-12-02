@@ -24,6 +24,8 @@ public class PropertyPredictor {
 
     // Synced fallback condition residual offsets (from scripts/train_ti64_models.mjs)
     private static volatile Map<String, Double> cachedConditionOffsets = null;
+    private static final Pattern KV_PATTERN = Pattern.compile("\"([a-z_]+)\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)");
+    private static final Pattern TEMP_C_PATTERN = Pattern.compile("(\\d{3,4})\\s*°?\\s*c");
 
     /**
      * Extracts the balanced `{ ... }` JSON object substring immediately following `"key": {`,
@@ -84,7 +86,7 @@ public class PropertyPredictor {
                         for (String cond : new String[]{"As-Built", "Stress-Relieved", "Annealed", "HIP", "Solution-Aged"}) {
                             String condObj = extractJsonObject(procObj, cond);
                             if (condObj == null) continue;
-                            Matcher kv = Pattern.compile("\"([a-z_]+)\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)").matcher(condObj);
+                            Matcher kv = KV_PATTERN.matcher(condObj);
                             while (kv.find()) {
                                 map.put(proc + "|" + cond + "|" + kv.group(1), Double.parseDouble(kv.group(2)));
                             }
@@ -191,7 +193,7 @@ public class PropertyPredictor {
         boolean isHighPreheat = cond.contains("preheat") || cond.contains("bed temp");
         boolean isLsp = cond.contains("lsp") || cond.contains("peen");
         double parsedTempC = Double.NaN;
-        Matcher tempMatcher = Pattern.compile("(\\d{3,4})\\s*°?\\s*c").matcher(cond);
+        Matcher tempMatcher = TEMP_C_PATTERN.matcher(cond);
         if (tempMatcher.find()) {
             parsedTempC = Double.parseDouble(tempMatcher.group(1));
         }

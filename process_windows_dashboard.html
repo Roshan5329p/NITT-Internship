@@ -2559,6 +2559,7 @@ function _setP3Txt(id, val) {
   if (el) el.innerText = val;
 }
 
+let _cctStaticCacheKey = '';
 function renderTi64Phase3Curves(physInput) {
   const st = physInput || window.latestPhysicsState || {};
   const post = st.post || 'HIP';
@@ -2566,7 +2567,7 @@ function renderTi64Phase3Curves(physInput) {
   const betaTransusC = Number.isFinite(Number(st.betaTransusC)) ? Number(st.betaTransusC) : 995.0;
   const preheat = Number.isFinite(Number(st.preheat)) ? Number(st.preheat) : (parseFloat(document.getElementById('sl_preheat')?.value) || 200);
 
-  // 1. Render CCT Diagram
+  // 1. Render CCT Diagram (cache static grid, axes, and α+β nose per theme/Tβ; update only live trajectory on slider drag)
   const cct = computeCctDiagramData({ coolingRateKs: coolingRate, betaTransusC, preheatTempC: preheat, postProcessing: post });
   const cctSvg = document.getElementById('cctSvg');
   if (cctSvg) {
@@ -2575,41 +2576,55 @@ function renderTi64Phase3Curves(physInput) {
     const toCctX = (lg) => padL + _clampFiniteP3((lg - (-3)) / 7.0, 0, 1, 0) * pW;
     const toCctY = (tC) => padT + (1.0 - _clampFiniteP3((tC - 200) / 900.0, 0, 1, 0)) * pH;
     const toPath = (pts) => pts.map((pt, i) => `${i === 0 ? 'M' : 'L'}${toCctX(pt.logTime).toFixed(1)},${toCctY(pt.tempC).toFixed(1)}`).join(' ');
-    const tbY = toCctY(cct.betaTransusC), msY = toCctY(cct.msTempC), mfY = toCctY(cct.mfTempC);
-    const noseFillPts = cct.alphaStartNose.map(pt => `${toCctX(pt.logTime).toFixed(1)},${toCctY(pt.tempC).toFixed(1)}`).concat(
-      cct.alphaFinishNose.slice().reverse().map(pt => `${toCctX(pt.logTime).toFixed(1)},${toCctY(pt.tempC).toFixed(1)}`)
-    ).join(' ');
-    let gridHtml = '';
     const th = getChartThemeTokens();
-    [-3, -2, -1, 0, 1, 2, 3, 4].forEach(lg => {
-      const gx = toCctX(lg).toFixed(1);
-      gridHtml += `<line class="gridline" x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + pH}" stroke="${th.grid}" stroke-width="${th.gridWidth}"/><text class="chart-axis-label" x="${gx}" y="${padT + pH + 15}" text-anchor="middle">10^${lg}</text>`;
-    });
-    [300, 500, 700, 900, 1050].forEach(tC => {
-      const gy = toCctY(tC).toFixed(1);
-      gridHtml += `<line class="gridline" x1="${padL}" y1="${gy}" x2="${padL + pW}" y2="${gy}" stroke="${th.grid}" stroke-width="${th.gridWidth}"/><text class="chart-axis-label" x="${padL - 6}" y="${Number(gy) + 4}" text-anchor="end">${tC}°</text>`;
-    });
     const trajCol = cct.phases.exceedsCritical410Ks ? th.red : th.emerald;
-    cctSvg.innerHTML = `
-      ${gridHtml}
-      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + pH}" stroke="${th.axis}" stroke-width="${th.axisWidth}"/>
-      <line x1="${padL}" y1="${padT + pH}" x2="${padL + pW}" y2="${padT + pH}" stroke="${th.axis}" stroke-width="${th.axisWidth}"/>
-      <polygon points="${noseFillPts}" fill="${th.isLight ? 'rgba(3,105,161,0.14)' : 'rgba(56,189,248,0.14)'}" stroke="none"/>
-      <polygon class="fx-hatch-area" points="${noseFillPts}" fill="url(#fxDiagonalHatch)" stroke="none"/>
-      <path d="${toPath(cct.alphaStartNose)}" fill="none" stroke="${th.cyan}" stroke-width="${th.curveWidth}"/>
-      <path d="${toPath(cct.alphaFinishNose)}" fill="none" stroke="${th.isLight ? '#075985' : '#0284c7'}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 3"/>
-      <line x1="${padL}" y1="${tbY.toFixed(1)}" x2="${padL + pW}" y2="${tbY.toFixed(1)}" stroke="${th.amber}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 3"/>
-      <text x="${padL + 6}" y="${(tbY - 5).toFixed(1)}" fill="${th.amber}" font-size="11" font-weight="800" font-family="monospace">Tβ(O₂) ${cct.betaTransusC.toFixed(0)}°C</text>
-      <line x1="${padL}" y1="${msY.toFixed(1)}" x2="${padL + pW}" y2="${msY.toFixed(1)}" stroke="${th.red}" stroke-width="${th.thresholdWidth}" stroke-dasharray="4 3"/>
-      <text x="${padL + pW - 4}" y="${(msY - 5).toFixed(1)}" fill="${th.red}" font-size="11" font-weight="800" text-anchor="end" font-family="monospace">Ms 780°C (α')</text>
-      <line x1="${padL}" y1="${mfY.toFixed(1)}" x2="${padL + pW}" y2="${mfY.toFixed(1)}" stroke="${th.violet}" stroke-width="${th.thresholdWidth}" stroke-dasharray="3 3"/>
-      <text x="${padL + pW - 4}" y="${(mfY - 5).toFixed(1)}" fill="${th.violet}" font-size="11" font-weight="800" text-anchor="end" font-family="monospace">Mf 575°C</text>
-      <path d="${toPath(cct.critical410Trajectory)}" fill="none" stroke="${th.secondary}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 4"/>
-      <text x="${toCctX(-0.05).toFixed(1)}" y="${(padT + pH - 12).toFixed(1)}" fill="${th.secondary}" font-size="10.5" font-weight="700" font-family="monospace">410 K/s crit.</text>
-      <text x="${toCctX(1.3).toFixed(1)}" y="${toCctY(830).toFixed(1)}" fill="${th.cyan}" font-size="11" font-weight="800" font-family="monospace">α + β</text>
-      <path class="fx-svg-draw" d="${toPath(cct.trajectory)}" fill="none" stroke="${trajCol}" stroke-width="${Math.max(3.5, th.curveWidth)}"/>
-      <text class="chart-axis-label" x="${padL + pW / 2}" y="${256}" text-anchor="middle">Log Cooling Time (s)</text>
-    `;
+    const trajPath = toPath(cct.trajectory);
+    const staticKey = `${th.theme}|${cct.betaTransusC.toFixed(1)}|${cct.msTempC}|${cct.mfTempC}`;
+
+    if (_cctStaticCacheKey !== staticKey || !document.getElementById('cctLiveTrajectory')) {
+      _cctStaticCacheKey = staticKey;
+      const tbY = toCctY(cct.betaTransusC), msY = toCctY(cct.msTempC), mfY = toCctY(cct.mfTempC);
+      const noseFillPts = cct.alphaStartNose.map(pt => `${toCctX(pt.logTime).toFixed(1)},${toCctY(pt.tempC).toFixed(1)}`).concat(
+        cct.alphaFinishNose.slice().reverse().map(pt => `${toCctX(pt.logTime).toFixed(1)},${toCctY(pt.tempC).toFixed(1)}`)
+      ).join(' ');
+      let gridHtml = '';
+      [-3, -2, -1, 0, 1, 2, 3, 4].forEach(lg => {
+        const gx = toCctX(lg).toFixed(1);
+        gridHtml += `<line class="gridline" x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + pH}" stroke="${th.grid}" stroke-width="${th.gridWidth}"/><text class="chart-axis-label" x="${gx}" y="${padT + pH + 15}" text-anchor="middle">10^${lg}</text>`;
+      });
+      [300, 500, 700, 900, 1050].forEach(tC => {
+        const gy = toCctY(tC).toFixed(1);
+        gridHtml += `<line class="gridline" x1="${padL}" y1="${gy}" x2="${padL + pW}" y2="${gy}" stroke="${th.grid}" stroke-width="${th.gridWidth}"/><text class="chart-axis-label" x="${padL - 6}" y="${Number(gy) + 4}" text-anchor="end">${tC}°</text>`;
+      });
+      cctSvg.innerHTML = `
+        <g id="cctStaticLayer">
+          ${gridHtml}
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + pH}" stroke="${th.axis}" stroke-width="${th.axisWidth}"/>
+          <line x1="${padL}" y1="${padT + pH}" x2="${padL + pW}" y2="${padT + pH}" stroke="${th.axis}" stroke-width="${th.axisWidth}"/>
+          <polygon points="${noseFillPts}" fill="${th.isLight ? 'rgba(3,105,161,0.14)' : 'rgba(56,189,248,0.14)'}" stroke="none"/>
+          <polygon class="fx-hatch-area" points="${noseFillPts}" fill="url(#fxDiagonalHatch)" stroke="none"/>
+          <path d="${toPath(cct.alphaStartNose)}" fill="none" stroke="${th.cyan}" stroke-width="${th.curveWidth}"/>
+          <path d="${toPath(cct.alphaFinishNose)}" fill="none" stroke="${th.isLight ? '#075985' : '#0284c7'}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 3"/>
+          <line x1="${padL}" y1="${tbY.toFixed(1)}" x2="${padL + pW}" y2="${tbY.toFixed(1)}" stroke="${th.amber}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 3"/>
+          <text x="${padL + 6}" y="${(tbY - 5).toFixed(1)}" fill="${th.amber}" font-size="11" font-weight="800" font-family="monospace">Tβ(O₂) ${cct.betaTransusC.toFixed(0)}°C</text>
+          <line x1="${padL}" y1="${msY.toFixed(1)}" x2="${padL + pW}" y2="${msY.toFixed(1)}" stroke="${th.red}" stroke-width="${th.thresholdWidth}" stroke-dasharray="4 3"/>
+          <text x="${padL + pW - 4}" y="${(msY - 5).toFixed(1)}" fill="${th.red}" font-size="11" font-weight="800" text-anchor="end" font-family="monospace">Ms 780°C (α')</text>
+          <line x1="${padL}" y1="${mfY.toFixed(1)}" x2="${padL + pW}" y2="${mfY.toFixed(1)}" stroke="${th.violet}" stroke-width="${th.thresholdWidth}" stroke-dasharray="3 3"/>
+          <text x="${padL + pW - 4}" y="${(mfY - 5).toFixed(1)}" fill="${th.violet}" font-size="11" font-weight="800" text-anchor="end" font-family="monospace">Mf 575°C</text>
+          <path d="${toPath(cct.critical410Trajectory)}" fill="none" stroke="${th.secondary}" stroke-width="${th.thresholdWidth}" stroke-dasharray="5 4"/>
+          <text x="${toCctX(-0.05).toFixed(1)}" y="${(padT + pH - 12).toFixed(1)}" fill="${th.secondary}" font-size="10.5" font-weight="700" font-family="monospace">410 K/s crit.</text>
+          <text x="${toCctX(1.3).toFixed(1)}" y="${toCctY(830).toFixed(1)}" fill="${th.cyan}" font-size="11" font-weight="800" font-family="monospace">α + β</text>
+          <text class="chart-axis-label" x="${padL + pW / 2}" y="${256}" text-anchor="middle">Log Cooling Time (s)</text>
+        </g>
+        <path id="cctLiveTrajectory" class="fx-svg-draw" d="${trajPath}" fill="none" stroke="${trajCol}" stroke-width="${Math.max(3.5, th.curveWidth)}"/>
+      `;
+    } else {
+      const livePathEl = document.getElementById('cctLiveTrajectory');
+      if (livePathEl) {
+        livePathEl.setAttribute('d', trajPath);
+        livePathEl.setAttribute('stroke', trajCol);
+      }
+    }
   }
   _setP3Txt('cctRegimeBadge', cct.phases.regimeDescription);
   _setP3Txt('cctAlphaPrimeBadge', `α': ${cct.phases.alphaPrimePct.toFixed(1)}%`);
@@ -5835,7 +5850,7 @@ window.addEventListener('click', function(e) {
             <div class="process-map-img-frame" role="button" tabindex="0" aria-label="Zoom LPBF Defect Process Window" onclick="openProcessMapLightbox('plots/ti64_lpbf_defect_processing_window.png', 'LPBF Defect Process Window (P vs. v)', 'Laser Power vs. Scan Speed showing Safe Conduction Zone, Keyholing, Lack of Fusion, and Balling thresholds (h = 100 µm, t = 40 µm)')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProcessMapLightbox('plots/ti64_lpbf_defect_processing_window.png', 'LPBF Defect Process Window (P vs. v)', 'Laser Power vs. Scan Speed showing Safe Conduction Zone, Keyholing, Lack of Fusion, and Balling thresholds (h = 100 µm, t = 40 µm)');}">
               <picture>
                 <source srcset="plots/ti64_lpbf_defect_processing_window.webp" type="image/webp">
-                <img src="plots/ti64_lpbf_defect_processing_window.png" width="1800" height="1200" decoding="async" style="width: 100%; height: auto; display: block;" alt="LPBF Defect Process Window (Laser Power vs Scan Speed)">
+                <img src="plots/ti64_lpbf_defect_processing_window.png" width="1800" height="1200" loading="lazy" decoding="async" style="width: 100%; height: auto; display: block;" alt="LPBF Defect Process Window (Laser Power vs Scan Speed)">
               </picture>
               <span class="process-map-zoom-chip" aria-hidden="true">Click to zoom ⤢</span>
             </div>
@@ -5855,7 +5870,7 @@ window.addEventListener('click', function(e) {
             <div class="process-map-img-frame" role="button" tabindex="0" aria-label="Zoom DED and WAAM Linear Heat Input Window" onclick="openProcessMapLightbox('plots/ti64_ded_waam_process_window.png', 'DED & WAAM Linear Heat Input Window', 'Power vs. Travel Speed mapping Linear Heat Input (J/mm), High-Integrity Deposition Zone, Coarsening, and LOF boundaries')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProcessMapLightbox('plots/ti64_ded_waam_process_window.png', 'DED & WAAM Linear Heat Input Window', 'Power vs. Travel Speed mapping Linear Heat Input (J/mm), High-Integrity Deposition Zone, Coarsening, and LOF boundaries');}">
               <picture>
                 <source srcset="plots/ti64_ded_waam_process_window.webp" type="image/webp">
-                <img src="plots/ti64_ded_waam_process_window.png" width="1800" height="1200" decoding="async" style="width: 100%; height: auto; display: block;" alt="DED and WAAM Linear Heat Input Process Window">
+                <img src="plots/ti64_ded_waam_process_window.png" width="1800" height="1200" loading="lazy" decoding="async" style="width: 100%; height: auto; display: block;" alt="DED and WAAM Linear Heat Input Process Window">
               </picture>
               <span class="process-map-zoom-chip" aria-hidden="true">Click to zoom ⤢</span>
             </div>
@@ -5879,7 +5894,7 @@ window.addEventListener('click', function(e) {
             </div>
           </div>
           <div class="process-map-lightbox-stage">
-            <img id="pmLightboxImg" src="plots/ti64_lpbf_defect_processing_window.png" alt="Expanded Process Window Map">
+            <img id="pmLightboxImg" src="plots/ti64_lpbf_defect_processing_window.png" loading="lazy" decoding="async" alt="Expanded Process Window Map">
           </div>
         </div>
         <!-- Bontha Solidification Map (Bontha et al. 2006, 2009) -->
@@ -7914,7 +7929,7 @@ window.addEventListener('click', function(e) {
             </button>
             <div class="snow-search-box" style="width: 290px; height: 34px; padding: 0 12px; border-radius: 10px;" onclick="document.getElementById('paperSearchInput')?.focus()">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--text-muted); flex-shrink: 0;" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input type="text" id="paperSearchInput" aria-label="Search literature publications by author, process, or title" class="snow-search-input" placeholder="Search author, process, or title..." oninput="filterPapersTable()" style="font-size: 12px;">
+              <input type="text" id="paperSearchInput" aria-label="Search literature publications by author, process, or title" class="snow-search-input" placeholder="Search author, process, or title..." oninput="debouncedFilterPapers()" style="font-size: 12px;">
             </div>
           </div>
         </div>
@@ -10009,16 +10024,31 @@ function calculatePhysics() {
     const isExtrap = checkDomainOfApplicability(p, v, h, t, currentProcess);
     window.__lastCalcIsExtrap = isExtrap;
     _lastCalcSnapshot.isExtrap = isExtrap;
-    if (typeof updateLiteratureComparison === 'function') updateLiteratureComparison(true, true);
-    if (isTabActive('predictions')) {
-      renderParityAndResidualPlots(primaryHv, isExtrap, window.currentSelectedComparisonBenchmark || null);
-      updateShapAttribution(p, v, h, t, spot, preheat);
-      updateLiteratureTraceability(p, v, h, t);
-      updateSensitivityCurves(p, v, h, t);
-      updateScenarioComparison();
-      if (typeof renderMicrostructureSvg === 'function') renderMicrostructureSvg(activeMicroPhase);
+    const runSecondaryPred = () => {
+      if (typeof updateLiteratureComparison === 'function') updateLiteratureComparison(true, true);
+      if (isTabActive('predictions')) {
+        renderParityAndResidualPlots(primaryHv, isExtrap, window.currentSelectedComparisonBenchmark || null);
+        updateShapAttribution(p, v, h, t, spot, preheat);
+        updateLiteratureTraceability(p, v, h, t);
+        updateSensitivityCurves(p, v, h, t);
+        updateScenarioComparison();
+        if (typeof renderMicrostructureSvg === 'function') renderMicrostructureSvg(activeMicroPhase);
+      } else {
+        dirtyTabs.add('predictions');
+      }
+    };
+    if (_isCoalescedSliderPhysics) {
+      if (window._heavyPredTimer) clearTimeout(window._heavyPredTimer);
+      window._heavyPredTimer = setTimeout(() => {
+        window._heavyPredTimer = null;
+        runSecondaryPred();
+      }, 65);
     } else {
-      dirtyTabs.add('predictions');
+      if (window._heavyPredTimer) {
+        clearTimeout(window._heavyPredTimer);
+        window._heavyPredTimer = null;
+      }
+      runSecondaryPred();
     }
     if (isTabActive('economics')) {
       updateIndustrialEconomics();
@@ -12210,8 +12240,10 @@ const _endPointer = () => {
 window.addEventListener('mouseup', _endPointer);
 window.addEventListener('touchend', _endPointer);
 
+let _twinNeedsResize = true;
 function _syncTwinCanvasSize() {
   if (!canvas || typeof canvas.getBoundingClientRect !== 'function' || _twinPreserveBackdrop) return false;
+  if (!_twinNeedsResize && canvas.width > 0 && canvas.height > 0) return false;
   const rect = canvas.getBoundingClientRect();
   if (!rect || rect.width < 120) return false;
   const targetW = Math.max(240, Math.round(rect.width));
@@ -12223,11 +12255,13 @@ function _syncTwinCanvasSize() {
     canvas.style.height = targetH + 'px';
     changed = true;
   }
+  _twinNeedsResize = false;
   return changed;
 }
 
 if (typeof ResizeObserver === 'function' && wrapper && canvas) {
   const _twinResizeObserver = new ResizeObserver(() => {
+    _twinNeedsResize = true;
     if (_syncTwinCanvasSize()) {
       requestTwinFrame();
     }
@@ -12295,26 +12329,54 @@ function buildDogboneMesh() {
 const dogboneMesh = buildDogboneMesh();
 window.dogboneMesh = dogboneMesh;
 
-function project(x, y, z, w, h) {
-  // Rotate around Y (yaw)
-  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+let _twinProjSlotPool = [];
+let _twinProjSlotCursor = 0;
+let _twinProjFloatBuf = new Float32Array(0);
+
+function _allocTwinProjSlot(px, py, rx, ry, rz, zDepth) {
+  let slot = _twinProjSlotPool[_twinProjSlotCursor];
+  if (!slot) {
+    slot = { px: 0, py: 0, rx: 0, ry: 0, rz: 0, zDepth: 0 };
+    _twinProjSlotPool[_twinProjSlotCursor] = slot;
+  }
+  const fIdx = _twinProjSlotCursor * 6;
+  if (_twinProjFloatBuf.length < fIdx + 6) {
+    const nextCap = Math.max(2048 * 6, (_twinProjFloatBuf.length || 1024 * 6) * 2);
+    const nextBuf = new Float32Array(nextCap);
+    if (_twinProjFloatBuf.length > 0) nextBuf.set(_twinProjFloatBuf);
+    _twinProjFloatBuf = nextBuf;
+  }
+  _twinProjFloatBuf[fIdx] = px;
+  _twinProjFloatBuf[fIdx + 1] = py;
+  _twinProjFloatBuf[fIdx + 2] = rx;
+  _twinProjFloatBuf[fIdx + 3] = ry;
+  _twinProjFloatBuf[fIdx + 4] = rz;
+  _twinProjFloatBuf[fIdx + 5] = zDepth;
+  slot.px = px;
+  slot.py = py;
+  slot.rx = rx;
+  slot.ry = ry;
+  slot.rz = rz;
+  slot.zDepth = zDepth;
+  _twinProjSlotCursor++;
+  return slot;
+}
+
+function projectInto(x, y, z, w, h, cosY, sinY, cosP, sinP, factorBase, halfW, halfH) {
   const x1 = x * cosY - z * sinY;
   const z1 = x * sinY + z * cosY;
-
-  // Rotate around X (pitch)
-  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
   const y2 = y * cosP - z1 * sinP;
   const z2 = y * sinP + z1 * cosP;
+  const factor = factorBase / (450.0 + z2);
+  return _allocTwinProjSlot(halfW + x1 * factor, halfH - y2 * factor, x1, y2, z2, z2);
+}
 
-  // Perspective projection (responsive framing on narrow mobile widths)
-  const fov = 420;
-  const cameraDist = 450;
+function project(x, y, z, w, h) {
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
   const viewScale = Math.min(1.0, Math.max(0.55, w / 520.0));
-  const factor = (fov / (cameraDist + z2)) * scale * viewScale;
-  const px = w / 2 + x1 * factor;
-  const py = h / 2 - y2 * factor;
-
-  return { px, py, rx: x1, ry: y2, rz: z2, zDepth: z2 };
+  const factorBase = 420.0 * scale * viewScale;
+  return projectInto(x, y, z, w, h, cosY, sinY, cosP, sinP, factorBase, w * 0.5, h * 0.5);
 }
 
 // Continuous Turbo/Jet-Style 5-Stop Colormap:
@@ -13596,6 +13658,8 @@ function renderTwin() {
   const lMag = Math.sqrt(lx * lx + ly * ly + lz * lz);
   const nlx = lx / lMag, nly = ly / lMag, nlz = lz / lMag;
 
+  _twinProjSlotCursor = 0;
+
   if (isTwinUsingCad()) {
     try {
       renderTwinCadMesh(w, h, sf, aPrimeVal, warpageAmp, nlx, nly, nlz);
@@ -13606,9 +13670,15 @@ function renderTwin() {
     return;
   }
 
+  const _cosY = Math.cos(yaw), _sinY = Math.sin(yaw);
+  const _cosP = Math.cos(pitch), _sinP = Math.sin(pitch);
+  const _viewScale = Math.min(1.0, Math.max(0.55, w / 520.0));
+  const _factorBase = 420.0 * scale * _viewScale;
+  const _halfW = w * 0.5, _halfH = h * 0.5;
+  _twinProjSlotCursor = 0;
   const projectWithWarp = (x, y, z, zNorm) => {
     const yW = warpageAmp > 0 ? (y + warpageAmp * (1.0 - zNorm * zNorm)) : y;
-    return project(x, yW, z, w, h);
+    return projectInto(x, yW, z, w, h, _cosY, _sinY, _cosP, _sinP, _factorBase, _halfW, _halfH);
   };
 
   // Determine active axial slices from Slice Penetration Depth slider (10%..100%)
@@ -14078,6 +14148,38 @@ function changeLitPage(delta) {
   populatePapersTable(sourceList);
 }
 
+let _litSearchDebounceTimer = null;
+function debouncedFilterPapers() {
+  if (_litSearchDebounceTimer) clearTimeout(_litSearchDebounceTimer);
+  _litSearchDebounceTimer = setTimeout(() => {
+    _litSearchDebounceTimer = null;
+    filterPapersTable(true);
+  }, 150);
+}
+window.debouncedFilterPapers = debouncedFilterPapers;
+
+function ensurePapersIndexed(list) {
+  if (!Array.isArray(list)) return;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (!p || p._idxReady) continue;
+    const procUpper = String(p.process || '').toUpperCase();
+    const topicLower = String(p.topic || '').toLowerCase();
+    const descLower = String(p.desc || '').toLowerCase();
+    p._idxReady = true;
+    p._procUpper = procUpper;
+    p._textUpper = (descLower + ' ' + procUpper + ' ' + topicLower).toUpperCase();
+    p._typeUpper = String(p.type || 'EXP').toUpperCase();
+    p._topicLower = topicLower;
+    p._descLower = descLower;
+    p._searchLower = (
+      String(p.author || '') + ' ' + procUpper + ' ' + topicLower + ' ' + String(p.doi || '') + ' ' + descLower
+    ).toLowerCase();
+  }
+}
+
+const _papersRowTpl = (typeof document !== 'undefined') ? document.createElement('template') : null;
+
 function populatePapersTable(papers) {
   const tbody = document.getElementById('papersTableBody');
   if (!tbody) return;
@@ -14085,7 +14187,7 @@ function populatePapersTable(papers) {
   updateLitPaginationControls(rows.length);
   const startIdx = (litCurrentPage - 1) * LIT_PAGE_SIZE;
   const pageRows = rows.slice(startIdx, startIdx + LIT_PAGE_SIZE);
-  let html = '';
+  const frag = document.createDocumentFragment();
   pageRows.forEach(p => {
     const typeBadge = p.type === 'EXP'
       ? '<span class="res-tag res-tag-exp" title="Original Experimental Evidence">EXP</span>'
@@ -14117,7 +14219,7 @@ function populatePapersTable(papers) {
       ? `${hasDensity ? escapeHtml(p.density) : '—'} • ${hasYs ? 'YS ' + escapeHtml(Math.round(ysNum)) + ' MPa' : 'YS —'}`
       : '— • Pending extraction';
 
-    html += `
+    const rowMarkup = `
       <tr>
         <td style="font-family: monospace; font-weight: bold; color: var(--accent-cyan);">${escapeHtml(p.id)}</td>
         <td>
@@ -14133,8 +14235,12 @@ function populatePapersTable(papers) {
         <td style="${propCellStyle}">${propCellText}</td>
       </tr>
     `;
+    if (_papersRowTpl) {
+      _papersRowTpl.innerHTML = rowMarkup;
+      if (_papersRowTpl.content.firstElementChild) frag.appendChild(_papersRowTpl.content.firstElementChild);
+    }
   });
-  tbody.innerHTML = html;
+  tbody.replaceChildren(frag);
 }
 
 function exportLiteratureCsv() {
@@ -14188,20 +14294,17 @@ function filterByProcess(proc, btn) {
 
 function filterPapersTable(resetPage = true) {
   if (resetPage) litCurrentPage = 1;
-  const q = (document.getElementById('paperSearchInput')?.value || '').toLowerCase();
+  const q = (document.getElementById('paperSearchInput')?.value || '').trim().toLowerCase();
   const typeSel = (document.getElementById('paperTypeFilter')?.value || 'ALL').toUpperCase();
   const sourceList = (livePapersCatalog && livePapersCatalog.length > 0) ? livePapersCatalog : PAPERS_DATABASE;
+  ensurePapersIndexed(sourceList);
   const fUpper = (currentProcessFilter || 'ALL').toUpperCase();
   const tFilter = currentTopicFilter || 'ALL';
   filteredPapers = sourceList.filter(p => {
-    const procUpper = (p.process || '').toUpperCase();
-    const textUpper = ((p.desc || '') + ' ' + procUpper + ' ' + (p.topic || '')).toUpperCase();
-    const matchesText = !q || p.author.toLowerCase().includes(q) ||
-      (p.process || '').toLowerCase().includes(q) ||
-      (p.topic || '').toLowerCase().includes(q) ||
-      (p.doi || '').toLowerCase().includes(q) ||
-      (p.desc || '').toLowerCase().includes(q);
-    const matchesType = typeSel === 'ALL' || (p.type || 'EXP').toUpperCase() === typeSel;
+    const procUpper = p._procUpper || '';
+    const textUpper = p._textUpper || '';
+    const matchesText = !q || (p._searchLower && p._searchLower.includes(q));
+    const matchesType = typeSel === 'ALL' || (p._typeUpper || 'EXP') === typeSel;
     let matchesProcess = (fUpper === 'ALL');
     if (!matchesProcess) {
       if (fUpper.includes('DED')) {
@@ -14218,8 +14321,8 @@ function filterPapersTable(resetPage = true) {
     }
     let matchesTopic = (tFilter === 'ALL');
     if (!matchesTopic) {
-      const top = (p.topic || '').toLowerCase();
-      const descLow = (p.desc || '').toLowerCase();
+      const top = p._topicLower || '';
+      const descLow = p._descLower || '';
       if (tFilter === 'Stress-Strain') matchesTopic = (top.includes('stress-strain') && !top.includes('eng.')) || descLow.includes('stress-strain') || descLow.includes('stress strain curve');
       else if (tFilter === 'Eng. Stress-Strain') matchesTopic = top.includes('eng. stress-strain') || descLow.includes('engineering stress') || descLow.includes('hot tensile') || descLow.includes('strain hardening');
       else if (tFilter === 'Compression') matchesTopic = top.includes('compression') || descLow.includes('compress');
@@ -16899,6 +17002,55 @@ function showCloudSyncFallbackNotice() {
   if (notice) notice.style.display = 'flex';
 }
 
+let _papersFetchPromise = null;
+let _papersMemCache = null;
+const _PAPERS_CACHE_KEY = 'matsci_papers_cache_v1';
+const _PAPERS_CACHE_TTL_MS = 300000;
+
+function _fetchLivePapersOnce() {
+  const now = Date.now();
+  if (_papersMemCache && (now - _papersMemCache.ts) < _PAPERS_CACHE_TTL_MS && Array.isArray(_papersMemCache.list)) {
+    return Promise.resolve(_papersMemCache.list);
+  }
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const rawCached = sessionStorage.getItem(_PAPERS_CACHE_KEY);
+      if (rawCached) {
+        const parsed = JSON.parse(rawCached);
+        if (parsed && (now - parsed.ts) < _PAPERS_CACHE_TTL_MS && Array.isArray(parsed.list) && parsed.list.length > 0) {
+          _papersMemCache = parsed;
+          return Promise.resolve(parsed.list);
+        }
+      }
+    }
+  } catch (_) {}
+
+  if (_papersFetchPromise) return _papersFetchPromise;
+  _papersFetchPromise = (async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    try {
+      const localRes = await fetch('/api/papers?limit=450', { signal: controller.signal });
+      if (!localRes.ok) throw new Error(`Papers API returned HTTP ${localRes.status}.`);
+      const payload = await localRes.json();
+      const list = Array.isArray(payload) ? payload : (payload && (payload.papers || payload.data));
+      if (!Array.isArray(list)) throw new Error('Papers API returned an invalid catalog response.');
+      if (list.length > 0) {
+        const entry = { ts: Date.now(), list };
+        _papersMemCache = entry;
+        try {
+          if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(_PAPERS_CACHE_KEY, JSON.stringify(entry));
+        } catch (_) {}
+      }
+      return list;
+    } finally {
+      clearTimeout(timeoutId);
+      _papersFetchPromise = null;
+    }
+  })();
+  return _papersFetchPromise;
+}
+
 async function initSupabaseCloudSync() {
   const badge = document.getElementById('supabaseStatusBadge');
   try {
@@ -16906,20 +17058,12 @@ async function initSupabaseCloudSync() {
     let rawPapers = null;
     let sourceLabel = 'API Synced';
     if (window.location.protocol !== 'file:') {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
       try {
-        const localRes = await fetch('/api/papers?limit=450', { signal: controller.signal });
-        if (!localRes.ok) throw new Error(`Papers API returned HTTP ${localRes.status}.`);
-        const payload = await localRes.json();
-        const list = Array.isArray(payload) ? payload : (payload && (payload.papers || payload.data));
-        if (!Array.isArray(list)) throw new Error('Papers API returned an invalid catalog response.');
-        if (list.length > 0) rawPapers = list;
+        const list = await _fetchLivePapersOnce();
+        if (Array.isArray(list) && list.length > 0) rawPapers = list;
       } catch (error) {
         console.warn('[papers] Live catalog sync unavailable; using local snapshot.', error);
         showCloudSyncFallbackNotice();
-      } finally {
-        clearTimeout(timeoutId);
       }
     }
 
@@ -16999,9 +17143,13 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
   }
   const W = Math.max(460, measuredW || 820);
   const H = cssHeight;
-  const dpr = Math.min(2.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
+  const dpr = Math.min(2, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+  const targetW = Math.round(W * dpr);
+  const targetH = Math.round(H * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round';
@@ -17298,6 +17446,11 @@ function renderPredMechCurves(physInput) {
   const setLeg = (items) => setLegend(legEl, items);
 
   const isAsBuilt = (post === 'None' || post === 'As-Built');
+  const setCtrlOnce = (ctrlKey, html) => {
+    if (!ctrlBox || ctrlBox.dataset.ctrlKey === ctrlKey) return;
+    ctrlBox.dataset.ctrlKey = ctrlKey;
+    ctrlBox.innerHTML = html;
+  };
   const compPost = isAsBuilt ? 'HIP' : 'None';
   const compMet = typeof evaluateTi64Metallurgy === 'function'
     ? evaluateTi64Metallurgy({ alloyId: st.alloyId || 'ti64_gr5', processId: (st.process || 'lpbf'), coolingRateKs: coolingRate, postProcessing: compPost, oxygenWtPct: o2, buildOrientationDeg: st.buildOrientationDeg, scanRotationDeg: st.scanRotationDeg, lofIndex, densityPct })
@@ -17307,13 +17460,13 @@ function renderPredMechCurves(physInput) {
   const compEl = isAsBuilt ? 14.5 : 6.8;
 
   if (activePredMechTopic === 'Stress-Strain') {
-    if (ctrlBox) ctrlBox.innerHTML = `
+    setCtrlOnce(`ss|${predMechState.tempC}|${predMechState.showOverlay}|${isAsBuilt}`, `
       <select aria-label="Select tensile test temperature" onchange="setPredMechCtrl('tempC',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;">
         <option value="25" ${predMechState.tempC==='25'?'selected':''}>Test Temp: 25 °C (RT)</option>
         <option value="400" ${predMechState.tempC==='400'?'selected':''}>Test Temp: 400 °C</option>
         <option value="600" ${predMechState.tempC==='600'?'selected':''}>Test Temp: 600 °C</option>
       </select>
-      <label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Toggle post-processing reference overlay" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Ref Overlay (${isAsBuilt?'HIP':'As-Built'})</label>`;
+      <label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Toggle post-processing reference overlay" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Ref Overlay (${isAsBuilt?'HIP':'As-Built'})</label>`);
     const tc = Number(predMechState.tempC), tf = tc===25?1:(tc===400?0.74:0.48), ef = tc===25?1:(tc===400?1.25:1.65);
     const curTrue = generateStressStrainCurve({ yieldStrengthMpa: ys * tf, utsMpa: uts * tf, elongationPct: elong * ef });
     const cmpTrue = generateStressStrainCurve({ yieldStrengthMpa: compYs * tf, utsMpa: compUts * tf, elongationPct: compEl * ef });
@@ -17328,7 +17481,7 @@ function renderPredMechCurves(physInput) {
     setLeg([['#38bdf8', `Active [${proc} · ${post}] @ ${tc}°C (YS ${Math.round(ys*tf)}, UTS ${Math.round(uts*tf)} MPa)`], ...(predMechState.showOverlay ? [['#fbbf24', `Same build params w/ ${compPost} reference`, true]] : [])]);
     if (noteEl) noteEl.innerText = `True stress–strain coupled to active ${proc} parameters (cooling rate ${coolingRate.toExponential(1)} K/s, α-lath ${lath.toFixed(2)} µm, O₂ ${o2.toFixed(3)} wt%). Strain-hardening exponent n=${curTrue.strainHardeningN.toFixed(3)}.`;
   } else if (activePredMechTopic === 'Eng. Stress-Strain') {
-    if (ctrlBox) ctrlBox.innerHTML = `<label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Overlay true stress-strain curve" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Overlay True σ_T &amp; Ref</label>`;
+    setCtrlOnce(`ess|${predMechState.showOverlay}|${compPost}`, `<label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Overlay true stress-strain curve" ${predMechState.showOverlay?'checked':''} onchange="setPredMechCtrl('showOverlay',this.checked)"> Overlay True σ_T &amp; Ref</label>`);
     const curSs = generateStressStrainCurve({ yieldStrengthMpa: ys, utsMpa: uts, elongationPct: elong });
     const cmpSs = generateStressStrainCurve({ yieldStrengthMpa: compYs, utsMpa: compUts, elongationPct: compEl });
     const maxEps = Math.max(18, Math.ceil(Math.max(elong, predMechState.showOverlay ? compEl : 0) + 3));
@@ -17345,7 +17498,7 @@ function renderPredMechCurves(physInput) {
     setLeg([['#38bdf8', `Engineering σ_e–ε_e (${proc} · ${post}: YS ${ys}, UTS ${uts}, El ${elong.toFixed(1)}%)`], ...(predMechState.showOverlay ? [['#34d399', 'True σ_T up to Considère necking', true], ['#fbbf24', `${compPost} Ref`, true]] : [])]);
     if (noteEl) noteEl.innerText = `Live Engineering tensile curve: linear elastic modulus 113.8 GPa -> 0.2% yield at ${ys} MPa -> Considère UTS peak at ${uts} MPa -> post-necking drop to fracture (${elong.toFixed(1)}% total elongation).`;
   } else if (activePredMechTopic === 'Compression') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select compression regime" onchange="setPredMechCtrl('compMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="rate" ${predMechState.compMode==='rate'?'selected':''}>Room Temp + SHPB Strain Rate</option><option value="hot" ${predMechState.compMode==='hot'?'selected':''}>Hot-Working (650–950°C Softening)</option></select>`;
+    setCtrlOnce(`comp|${predMechState.compMode}`, `<select aria-label="Select compression regime" onchange="setPredMechCtrl('compMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="rate" ${predMechState.compMode==='rate'?'selected':''}>Room Temp + SHPB Strain Rate</option><option value="hot" ${predMechState.compMode==='hot'?'selected':''}>Hot-Working (650–950°C Softening)</option></select>`);
     const ysComp = ys * 1.06; // Ti-6Al-4V HCP tension-compression SD effect (~+6%)
     const hardSpan = Math.max(120, (uts - ys) * 3.8);
     if (predMechState.compMode === 'rate') {
@@ -17366,7 +17519,7 @@ function renderPredMechCurves(physInput) {
       if (noteEl) noteEl.innerText = `Hot-compression softening driven by initial α-lath width (λ_α=${lath.toFixed(2)} µm from ${proc} cooling rate + ${post}) and dynamic O₂-shifted β-transus (${(st.betaTransusC||995).toFixed(1)}°C).`;
     }
   } else if (activePredMechTopic === 'Fatigue HCF/LCF') {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select fatigue life model" onchange="setPredMechCtrl('fatigueMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="hcf" ${predMechState.fatigueMode==='hcf'?'selected':''}>HCF: Murakami S–N (10⁴–10⁸)</option><option value="lcf" ${predMechState.fatigueMode==='lcf'?'selected':''}>LCF: Coffin-Manson ε_a–2N_f</option></select>`;
+    setCtrlOnce(`fat|${predMechState.fatigueMode}`, `<select aria-label="Select fatigue life model" onchange="setPredMechCtrl('fatigueMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="hcf" ${predMechState.fatigueMode==='hcf'?'selected':''}>HCF: Murakami S–N (10⁴–10⁸)</option><option value="lcf" ${predMechState.fatigueMode==='lcf'?'selected':''}>LCF: Coffin-Manson ε_a–2N_f</option></select>`);
     if (predMechState.fatigueMode === 'hcf') {
       const defectProf = inferActiveDefectProfile({ postProcessing: post, densityPct, lofIndex, keyholeRatio });
       const curSn = computeMurakamiSnFatigueCurve({ hv, utsMpa: uts, surfaceResidualStressMpa: surfStress, defectType: defectProf.defectType, maxDefectSizeUm: defectProf.maxDefectSizeUm });
@@ -17389,7 +17542,7 @@ function renderPredMechCurves(physInput) {
       if (noteEl) noteEl.innerText = `Live Coffin-Manson + Basquin LCF model coupled to UTS (${uts} MPa) and ductility (${elong.toFixed(1)}%). Lower ductility (as-built/high O₂) drops transition life 2N_t.`;
     }
   } else if (activePredMechTopic === 'Creep') {
-    if (ctrlBox) ctrlBox.innerHTML = `
+    setCtrlOnce(`crp|${predMechState.creepTemp}|${predMechState.creepView}`, `
       <select aria-label="Select creep exposure temperature" onchange="setPredMechCtrl('creepTemp',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;">
         <option value="450" ${predMechState.creepTemp==='450'?'selected':''}>450 °C</option>
         <option value="500" ${predMechState.creepTemp==='500'?'selected':''}>500 °C</option>
@@ -17399,7 +17552,7 @@ function renderPredMechCurves(physInput) {
       <select aria-label="Select creep curve view" onchange="setPredMechCtrl('creepView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;">
         <option value="strain-time" ${predMechState.creepView==='strain-time'?'selected':''}>Creep ε vs t</option>
         <option value="norton" ${predMechState.creepView==='norton'?'selected':''}>Norton Power-Law</option>
-      </select>`;
+      </select>`);
     const Tc = Number(predMechState.creepTemp), TK = Tc + 273.15;
     const microMult = (post === 'HIP' || post === 'Bi-modal' ? 0.72 : (post === 'Annealed' ? 0.85 : (post === 'Stress-relieved' ? 1.15 : 1.75))) * (1 + Math.max(0, 99.6 - densityPct) * 0.45);
     const arrh = Math.exp((-265000 / 8.314) * (1 / TK - 1 / 823.15)); // ref 550C = 823.15K
@@ -17423,7 +17576,7 @@ function renderPredMechCurves(physInput) {
       if (noteEl) noteEl.innerText = `Log-log Norton power-law rate (n ≈ 4.8): lamellar α+β coarsening from HIP/Annealing lowers dislocation-climb creep rate compared to fine as-built α' LPBF.`;
     }
   } else {
-    if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select hardness relationship view" onchange="setPredMechCtrl('hvView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="temp" ${predMechState.hvView==='temp'?'selected':''}>Heat-Treatment Curve vs HV</option><option value="hallpetch" ${predMechState.hvView==='hallpetch'?'selected':''}>Hall-Petch λ_α⁻½ vs HV</option></select>`;
+    setCtrlOnce(`hv|${predMechState.hvView}`, `<select aria-label="Select hardness relationship view" onchange="setPredMechCtrl('hvView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 7px;"><option value="temp" ${predMechState.hvView==='temp'?'selected':''}>Heat-Treatment Curve vs HV</option><option value="hallpetch" ${predMechState.hvView==='hallpetch'?'selected':''}>Hall-Petch λ_α⁻½ vs HV</option></select>`);
     const stateTempMap = { 'None': 25, 'As-Built': 25, 'Stress-relieved': 650, 'Annealed': 730, 'HIP': 920, 'Bi-modal': 940, 'Solution-Aged': 540 };
     const actT = stateTempMap[post] ?? 920;
     const statesSeq = [['None',25], ['Solution-Aged',540], ['Stress-relieved',650], ['Annealed',730], ['HIP',920]];
@@ -18502,6 +18655,9 @@ function updateLiteratureComparison(preserveSelection = true, skipParityReRender
     renderParityAndResidualPlots(window.__lastCalcPrimaryHv, Boolean(window.__lastCalcIsExtrap), window.currentSelectedComparisonBenchmark);
   }
 }
+let _parityStaticThemeKey = '';
+let _residualSvgThemeKey = '';
+
 function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchmark) {
   const paritySvg = document.getElementById('paritySvg');
   const residualSvg = document.getElementById('residualSvg');
@@ -18517,38 +18673,41 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
   const toX = (val) => padL + ((val - minV) / (maxV - minV)) * graphW;
   const toY = (val) => padT + graphH - ((val - minV) / (maxV - minV)) * graphH;
 
-  // Render Parity SVG
-  let pSvg = '';
-  // Grid Lines
-  for (let v = 300; v <= 450; v += 30) {
-    const x = toX(v);
-    const y = toY(v);
-    pSvg += '<line class="gridline" x1="' + x.toFixed(1) + '" y1="' + padT + '" x2="' + x.toFixed(1) + '" y2="' + (padT + graphH) + '" stroke="' + th.grid + '" stroke-width="' + th.gridWidth + '"/>';
-    pSvg += '<line class="gridline" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + graphW) + '" y2="' + y.toFixed(1) + '" stroke="' + th.grid + '" stroke-width="' + th.gridWidth + '"/>';
-    pSvg += '<text class="chart-axis-label" x="' + x.toFixed(1) + '" y="' + (h - 16) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="middle">' + v + '</text>';
-    pSvg += '<text class="chart-axis-label" x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="end">' + v + '</text>';
-  }
-  pSvg += '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + graphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
-  pSvg += '<line x1="' + padL + '" y1="' + (padT + graphH) + '" x2="' + (padL + graphW) + '" y2="' + (padT + graphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
-
-  // Tolerance Shaded Bands
-  const p10_top_x2 = maxV / 1.10, p10_top_y2 = maxV;
-  const p10_bot_x1 = minV / 0.90, p10_bot_y1 = minV;
-
-  pSvg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(p10_top_x2) + ',' + toY(p10_top_y2) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.90) + ' ' + toX(p10_bot_x1) + ',' + toY(p10_bot_y1) + '" fill="' + (th.isLight ? 'rgba(180, 83, 9, 0.10)' : 'rgba(245, 158, 11, 0.09)') + '"/>';
-  pSvg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(maxV / 1.05) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.95) + ' ' + toX(minV / 0.95) + ',' + toY(minV) + '" fill="' + (th.isLight ? 'rgba(4, 120, 87, 0.12)' : 'rgba(16, 185, 129, 0.14)') + '"/>';
-  pSvg += '<polygon class="fx-hatch-area" points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(maxV / 1.05) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.95) + ' ' + toX(minV / 0.95) + ',' + toY(minV) + '" fill="url(#fxDiagonalHatch)"/>';
-  pSvg += '<line class="fx-svg-draw" x1="' + toX(minV) + '" y1="' + toY(minV) + '" x2="' + toX(maxV) + '" y2="' + toY(maxV) + '" stroke="' + th.cyan + '" stroke-width="' + th.curveWidth + '" stroke-dasharray="6 4"/>';
-
-  // Plot Benchmark Points
-  ML_BENCHMARK_POINTS.forEach(pt => {
-    const cx = toX(pt.actualHv);
-    const cy = toY(pt.predHv);
-    if (cx >= padL && cx <= padL + graphW && cy >= padT && cy <= padT + graphH) {
-      pSvg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="' + th.cyan + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '" opacity="0.92" aria-label="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')" data-tooltip="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')"/>';
+  // Build static Parity background (grid, axes, tolerance bands, static 54 benchmark points) once per theme
+  if (_parityStaticThemeKey !== th.theme || !document.getElementById('parityDynLayer')) {
+    _parityStaticThemeKey = th.theme;
+    let pBg = '';
+    for (let v = 300; v <= 450; v += 30) {
+      const x = toX(v);
+      const y = toY(v);
+      pBg += '<line class="gridline" x1="' + x.toFixed(1) + '" y1="' + padT + '" x2="' + x.toFixed(1) + '" y2="' + (padT + graphH) + '" stroke="' + th.grid + '" stroke-width="' + th.gridWidth + '"/>';
+      pBg += '<line class="gridline" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (padL + graphW) + '" y2="' + y.toFixed(1) + '" stroke="' + th.grid + '" stroke-width="' + th.gridWidth + '"/>';
+      pBg += '<text class="chart-axis-label" x="' + x.toFixed(1) + '" y="' + (h - 16) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="middle">' + v + '</text>';
+      pBg += '<text class="chart-axis-label" x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" fill="' + th.axis + '" font-size="12" font-family="monospace" text-anchor="end">' + v + '</text>';
     }
-  });
+    pBg += '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + graphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
+    pBg += '<line x1="' + padL + '" y1="' + (padT + graphH) + '" x2="' + (padL + graphW) + '" y2="' + (padT + graphH) + '" stroke="' + th.axis + '" stroke-width="' + th.axisWidth + '"/>';
 
+    const p10_top_x2 = maxV / 1.10, p10_top_y2 = maxV;
+    const p10_bot_x1 = minV / 0.90, p10_bot_y1 = minV;
+    pBg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(p10_top_x2) + ',' + toY(p10_top_y2) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.90) + ' ' + toX(p10_bot_x1) + ',' + toY(p10_bot_y1) + '" fill="' + (th.isLight ? 'rgba(180, 83, 9, 0.10)' : 'rgba(245, 158, 11, 0.09)') + '"/>';
+    pBg += '<polygon points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(maxV / 1.05) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.95) + ' ' + toX(minV / 0.95) + ',' + toY(minV) + '" fill="' + (th.isLight ? 'rgba(4, 120, 87, 0.12)' : 'rgba(16, 185, 129, 0.14)') + '"/>';
+    pBg += '<polygon class="fx-hatch-area" points="' + toX(minV) + ',' + toY(minV) + ' ' + toX(maxV / 1.05) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV) + ' ' + toX(maxV) + ',' + toY(maxV * 0.95) + ' ' + toX(minV / 0.95) + ',' + toY(minV) + '" fill="url(#fxDiagonalHatch)"/>';
+    pBg += '<line class="fx-svg-draw" x1="' + toX(minV) + '" y1="' + toY(minV) + '" x2="' + toX(maxV) + '" y2="' + toY(maxV) + '" stroke="' + th.cyan + '" stroke-width="' + th.curveWidth + '" stroke-dasharray="6 4"/>';
+
+    ML_BENCHMARK_POINTS.forEach(pt => {
+      const cx = toX(pt.actualHv);
+      const cy = toY(pt.predHv);
+      if (cx >= padL && cx <= padL + graphW && cy >= padT && cy <= padT + graphH) {
+        pBg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="' + th.cyan + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '" opacity="0.92" aria-label="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')" data-tooltip="' + pt.author + ' [EXP]: ' + pt.actualHv + ' HV, Pred [ML]: ' + pt.predHv + ' HV (DOI: ' + pt.doi + ')"/>';
+      }
+    });
+    pBg += '<text class="axis-label" x="' + (w/2) + '" y="' + (h - 2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" font-weight="800">Experimental Vickers Hardness [EXP] (HV₀.₃)</text>';
+    pBg += '<text class="axis-label" x="14" y="' + (h/2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" transform="rotate(-90 14 ' + (h/2) + ')" font-weight="800">Predicted Hardness [ML] (HV)</text>';
+    paritySvg.innerHTML = '<g id="parityStaticBg">' + pBg + '</g><g id="parityDynLayer"></g>';
+  }
+
+  let pDyn = '';
   // Highlight Selected Literature Benchmark Study if available
   const selBench = (selectedBenchmark !== undefined) ? selectedBenchmark : (window.currentSelectedComparisonBenchmark || null);
   if (selBench && Number.isFinite(selBench.actualHv) && selBench.actualHv > 0 && Number.isFinite(selBench.predHv) && selBench.predHv > 0) {
@@ -18556,9 +18715,9 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
     const by = toY(Math.min(446, Math.max(304, selBench.predHv)));
     const shortAuth = (typeof escapeHtml === 'function') ? escapeHtml(String(selBench.author || selBench.id || 'Study').split(' ')[0] + ' (' + selBench.id + ')') : String(selBench.id || 'Study');
     const alignRight = bx > (w - 145);
-    pSvg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="11" fill="' + (th.isLight ? 'rgba(4, 120, 87, 0.16)' : 'rgba(16, 185, 129, 0.18)') + '" stroke="' + th.emerald + '" stroke-width="' + th.thresholdWidth + '" stroke-dasharray="4 2"/>';
-    pSvg += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="5" fill="' + th.emerald + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '" aria-label="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV" data-tooltip="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV"/>';
-    pSvg += '<text x="' + (alignRight ? (bx - 13) : (bx + 13)).toFixed(1) + '" y="' + (by + 4).toFixed(1) + '" fill="' + th.emerald + '" font-size="11" font-family="monospace" font-weight="bold" text-anchor="' + (alignRight ? 'end' : 'start') + '">Selected: ' + shortAuth + '</text>';
+    pDyn += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="11" fill="' + (th.isLight ? 'rgba(4, 120, 87, 0.16)' : 'rgba(16, 185, 129, 0.18)') + '" stroke="' + th.emerald + '" stroke-width="' + th.thresholdWidth + '" stroke-dasharray="4 2"/>';
+    pDyn += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="5" fill="' + th.emerald + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '" aria-label="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV" data-tooltip="Selected Benchmark ' + shortAuth + ' | Exp: ' + selBench.actualHv + ' HV | ML: ' + selBench.predHv + ' HV"/>';
+    pDyn += '<text x="' + (alignRight ? (bx - 13) : (bx + 13)).toFixed(1) + '" y="' + (by + 4).toFixed(1) + '" fill="' + th.emerald + '" font-size="11" font-family="monospace" font-weight="bold" text-anchor="' + (alignRight ? 'end' : 'start') + '">Selected: ' + shortAuth + '</text>';
   }
 
   // Plot Live Current Operating Prediction Marker
@@ -18566,12 +18725,15 @@ function renderParityAndResidualPlots(currentHv, isExtrapolating, selectedBenchm
   const liveX = toX(Math.min(445, Math.max(305, liveActualEst)));
   const liveY = toY(Math.min(445, Math.max(305, currentHv)));
   const liveCol = isExtrapolating ? th.amber : th.red;
-  pSvg += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="10.5" fill="none" stroke="' + liveCol + '" stroke-width="' + th.markerStroke + '" opacity="0.85"><animate attributeName="r" values="7;12;7" dur="2s" repeatCount="indefinite"/></circle>';
-  pSvg += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="5" fill="' + liveCol + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '"/>';
-  pSvg += '<text x="' + (liveX + 12).toFixed(1) + '" y="' + (liveY - 4).toFixed(1) + '" fill="' + liveCol + '" font-size="11" font-family="monospace" font-weight="bold">' + currentHv + ' HV ' + (isExtrapolating ? '(Extrap.)' : '') + '</text>';
-  pSvg += '<text class="axis-label" x="' + (w/2) + '" y="' + (h - 2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" font-weight="800">Experimental Vickers Hardness [EXP] (HV₀.₃)</text>';
-  pSvg += '<text class="axis-label" x="14" y="' + (h/2) + '" fill="' + th.text + '" font-size="13.5" text-anchor="middle" transform="rotate(-90 14 ' + (h/2) + ')" font-weight="800">Predicted Hardness [ML] (HV)</text>';
-  paritySvg.innerHTML = pSvg;
+  pDyn += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="10.5" fill="none" stroke="' + liveCol + '" stroke-width="' + th.markerStroke + '" opacity="0.85"><animate attributeName="r" values="7;12;7" dur="2s" repeatCount="indefinite"/></circle>';
+  pDyn += '<circle cx="' + liveX.toFixed(1) + '" cy="' + liveY.toFixed(1) + '" r="5" fill="' + liveCol + '" stroke="' + th.active + '" stroke-width="' + th.markerStroke + '"/>';
+  pDyn += '<text x="' + (liveX + 12).toFixed(1) + '" y="' + (liveY - 4).toFixed(1) + '" fill="' + liveCol + '" font-size="11" font-family="monospace" font-weight="bold">' + currentHv + ' HV ' + (isExtrapolating ? '(Extrap.)' : '') + '</text>';
+  const dynLayer = document.getElementById('parityDynLayer');
+  if (dynLayer) dynLayer.innerHTML = pDyn;
+
+  // Residual Histogram depends only on static ML_BENCHMARK_POINTS + theme; skip rebuilding on slider drag
+  if (_residualSvgThemeKey === th.theme && residualSvg.childElementCount > 0) return;
+  _residualSvgThemeKey = th.theme;
 
   // Render Residual Histogram dynamically from live ML_BENCHMARK_POINTS residuals e = actualHv - predHv
   let rSvg = '';
@@ -18852,6 +19014,9 @@ function renderMicrostructureSvg(phaseKey) {
   const svg = document.getElementById('micrographSvg');
   if (!svg) return;
   const th = getChartThemeTokens();
+  const mKey = `${phaseKey}|${th.theme}`;
+  if (svg.dataset.renderKey === mKey && svg.childElementCount > 0) return;
+  svg.dataset.renderKey = mKey;
 
   let s = '<defs>' +
     '<pattern id="grainBg" width="80" height="80" patternUnits="userSpaceOnUse">' +

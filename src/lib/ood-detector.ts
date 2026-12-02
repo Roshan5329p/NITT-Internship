@@ -428,6 +428,8 @@ export function getProcessCovarianceModel(processId: string = 'lpbf'): ProcessCo
   return buildRegularizedCovarianceModel(resolveProcessEnvelope(processId));
 }
 
+const OOD_RESULT_CACHE = new Map<string, OodEvaluationResult>();
+
 /**
  * Evaluates the current parameter vector x = [P, v, h, t, T0, ved]^T against the
  * process-specific full 6x6 regularized covariance model:
@@ -450,6 +452,14 @@ export function evaluateOodRisk(
   const computedVed = (P * 1e6) / denomMm3;
   const vedRaw = Number.isFinite(params?.ved) ? Number(params.ved) : computedVed;
   const ved = Number.isFinite(vedRaw) ? Number(vedRaw.toFixed(1)) : env.parameters.ved.centroid;
+
+  const oodKey = `${env.processId}|${P}|${v}|${h}|${t}|${T0}|${ved}`;
+  const cachedOod = OOD_RESULT_CACHE.get(oodKey);
+  if (cachedOod !== undefined) {
+    OOD_RESULT_CACHE.delete(oodKey);
+    OOD_RESULT_CACHE.set(oodKey, cachedOod);
+    return { ...cachedOod, violations: [...cachedOod.violations] };
+  }
 
   const vectorMap: Record<FeatureKey, number> = { P, v, h, t, T0, ved };
   const diffVec = OOD_FEATURE_ORDER.map((k) => vectorMap[k] - env.parameters[k].centroid);
@@ -499,7 +509,7 @@ export function evaluateOodRisk(
     piMultiplier = Math.max(piMultiplier, Number((1.0 + progress * 1.2).toFixed(2)));
   }
 
-  return {
+  const outOod: OodEvaluationResult = {
     status,
     mahalanobisDistance,
     piMultiplier,
@@ -509,4 +519,10 @@ export function evaluateOodRisk(
     studyCount: env.studyCount,
     covarianceMode: 'full_6x6_regularized'
   };
+  if (OOD_RESULT_CACHE.size >= 256) {
+    const oldest = OOD_RESULT_CACHE.keys().next().value;
+    if (oldest !== undefined) OOD_RESULT_CACHE.delete(oldest);
+  }
+  OOD_RESULT_CACHE.set(oodKey, outOod);
+  return { ...outOod, violations: [...outOod.violations] };
 }
