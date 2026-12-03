@@ -1310,6 +1310,107 @@
   .lit-comp-pill { background: var(--bg-subcard); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 999px; padding: 4px 11px; font-size: 11px; cursor: pointer; transition: all 0.15s ease; }
   .lit-comp-pill:hover { border-color: var(--accent-indigo); color: var(--text-primary); }
   .lit-comp-pill.active { background: rgba(190, 194, 255, 0.14); color: var(--accent-indigo); border-color: var(--accent-indigo); font-weight: 700; }
+  .lit-comp-meta-strip {
+    background: var(--bg-subcard);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    padding: 10px 14px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .lit-comp-meta-left { min-width: 220px; flex: 1 1 320px; }
+  .lit-comp-meta-title { color: var(--text-primary); font-weight: 700; }
+  .lit-comp-meta-cond { color: var(--text-muted); }
+  .lit-comp-meta-desc { color: var(--text-secondary); font-size: 11px; margin-top: 3px; line-height: 1.45; }
+  .lit-comp-meta-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+  }
+  .lit-comp-meta-params { color: var(--text-secondary); }
+  .lit-comp-doi-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+  .lit-comp-doi-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(80, 216, 233, 0.12);
+    border: 1px solid rgba(80, 216, 233, 0.42);
+    color: var(--accent-cyan);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-decoration: none;
+    word-break: break-all;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .lit-comp-doi-link:hover {
+    background: rgba(80, 216, 233, 0.22);
+    border-color: var(--accent-cyan);
+    color: var(--text-primary);
+  }
+  .lit-comp-doi-link:focus-visible,
+  .lit-comp-doi-copy:focus-visible,
+  .lit-comp-doi-fallback:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .lit-comp-doi-copy {
+    appearance: none;
+    background: var(--bg-card-hover);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    border-radius: var(--radius-control);
+    padding: 3px 8px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .lit-comp-doi-copy:hover { border-color: var(--accent-indigo); color: var(--text-primary); }
+  .lit-comp-doi-copy.is-copied { border-color: var(--status-optimal); color: var(--status-optimal); }
+  .lit-comp-doi-fallback {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(190, 194, 255, 0.10);
+    border: 1px solid rgba(190, 194, 255, 0.34);
+    color: var(--accent-indigo);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+  .lit-comp-doi-fallback:hover {
+    background: rgba(190, 194, 255, 0.20);
+    border-color: var(--accent-indigo);
+  }
+  html.light .lit-comp-doi-link {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0c4a6e;
+  }
+  html.light .lit-comp-doi-fallback {
+    background: #eef2ff;
+    border-color: #4f46e5;
+    color: #312e81;
+  }
+  @media (max-width: 768px) {
+    .lit-comp-meta-right { align-items: flex-start; width: 100%; }
+  }
   .lit-comp-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 12px; }
   .lit-comp-table th { text-align: left; padding: 7px 10px; color: var(--text-muted); font-size: 10px; font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid var(--border-color); background: var(--table-header-bg); }
   .lit-comp-table td { padding: 8px 10px; border-bottom: 1px solid var(--table-border); font-family: "JetBrains Mono", monospace; color: var(--text-secondary); }

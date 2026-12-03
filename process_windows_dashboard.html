@@ -4724,7 +4724,7 @@ window.addEventListener('click', function(e) {
 
         <div class="lit-comp-pills" id="litCompQuickPills"></div>
 
-        <div id="litCompMetaStrip" style="background: rgba(7,12,22,0.75); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 12px; font-size: 11px; color: #cbd5e1; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;"></div>
+        <div id="litCompMetaStrip" class="lit-comp-meta-strip"></div>
 
         <div style="overflow-x: auto;">
           <table class="lit-comp-table">
@@ -18235,6 +18235,69 @@ function _formatCompPaperOptionLabel(item) {
   return `[${p.id}] ${p.author} — ${paramStr} • ${cond} (${item.similarityPct}% match)`;
 }
 
+const VERIFIED_DOI_REGEX = /^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i;
+
+function normalizeVerifiedDoi(raw) {
+  if (typeof raw !== 'string') return '';
+  let s = raw.trim();
+  s = s.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '').trim();
+  s = s.replace(/[.,;)\]]+$/, '');
+  return VERIFIED_DOI_REGEX.test(s) ? s : '';
+}
+
+function extractPaperDoi(paper) {
+  if (!paper || typeof paper !== 'object') return '';
+  const candidates = [paper.doi, paper.DOI, paper.doi_id, paper.doiUrl];
+  for (const cand of candidates) {
+    const clean = normalizeVerifiedDoi(typeof cand === 'string' ? cand : '');
+    if (clean) return clean;
+  }
+  return '';
+}
+
+function sanitizeHttpsOnlyUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function buildVerifiedDoiUrl(cleanDoi) {
+  const valid = normalizeVerifiedDoi(cleanDoi);
+  if (!valid) return '';
+  return sanitizeHttpsOnlyUrl(`https://doi.org/${encodeURIComponent(valid).replace(/%2F/gi, '/')}`);
+}
+
+function buildScholarFallbackUrl(paper) {
+  const rawDesc = String(paper?.title || paper?.desc || '').replace(/\s*\(\d+\s+citations\)\.?$/i, '').trim();
+  const q = [rawDesc, paper?.author || ''].filter(Boolean).join(' ').trim() || 'Ti-6Al-4V additive manufacturing';
+  return sanitizeHttpsOnlyUrl(`https://scholar.google.com/scholar?q=${encodeURIComponent(q)}`);
+}
+
+function copyComparatorDoi(btn, doi) {
+  const clean = normalizeVerifiedDoi(doi);
+  if (!clean || !btn) return;
+  const markCopied = () => {
+    const prev = btn.textContent;
+    btn.textContent = '✓ Copied';
+    btn.classList.add('is-copied');
+    setTimeout(() => {
+      if (btn.isConnected) {
+        btn.textContent = prev;
+        btn.classList.remove('is-copied');
+      }
+    }, 1600);
+  };
+  if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(clean).then(markCopied).catch(() => {});
+  }
+}
+
 function evaluateProcessBenchmarkSuite(processId, currentState) {
   const cur = Object.assign({}, currentState || readCurrentDashboardState(), processId ? { processId } : {});
   const normProc = _normCompProcKey(cur.processId);
@@ -18256,9 +18319,13 @@ function evaluateProcessBenchmarkSuite(processId, currentState) {
       accCnt++;
       if (studyMeanAcc >= 90.0) passStudies++;
     }
+    const rowDoi = extractPaperDoi(p);
+    const rowDoiUrl = rowDoi ? buildVerifiedDoiUrl(rowDoi) : '';
     rows.push({
       paper_id: p.id,
       authors: p.author,
+      doi: rowDoi,
+      doi_url: rowDoiUrl,
       process: procLabel,
       condition: p.treatment || p.postProc || 'As-Built',
       P_W: _posMetricOrNull(p.P ?? p.p),
@@ -18296,11 +18363,11 @@ window.evaluateProcessBenchmarkSuite = evaluateProcessBenchmarkSuite;
 
 function exportComparatorBenchmarkCsv() {
   const suite = evaluateProcessBenchmarkSuite(currentProcess, readCurrentDashboardState());
-  const lines = ['Paper_ID,Authors,Process,Condition,P_W,v_mm_s,h_um,t_um,sinter_temp_c,Property,Experimental,Active_Pred,Ensemble_Pred,Signed_Delta,APE_Pct,Accuracy_Pct,Within_PI95'];
+  const lines = ['Paper_ID,Authors,DOI,DOI_URL,Process,Condition,P_W,v_mm_s,h_um,t_um,sinter_temp_c,Property,Experimental,Active_Pred,Ensemble_Pred,Signed_Delta,APE_Pct,Accuracy_Pct,Within_PI95'];
   for (const r of suite.rows) {
     for (const m of r.metrics) {
       lines.push([
-        r.paper_id, r.authors, r.process, r.condition,
+        r.paper_id, r.authors, r.doi || '', r.doi_url || '', r.process, r.condition,
         r.P_W ?? '', r.v_mm_s ?? '', r.h_um ?? '', r.t_um ?? '', r.sinter_temp_c ?? '',
         m.property, m.experimental, m.active_pred, m.ensemble_pred,
         m.delta, m.ape_pct, m.accuracy_pct, m.within_pi95 ?? ''
@@ -18557,14 +18624,90 @@ function updateLiteratureComparison(preserveSelection = true, skipParityReRender
   const arcV = _posMetricOrNull(p.arc_voltage_v);
   const effP = _posMetricOrNull(p.P ?? p.p) || (arcI && arcV ? arcI * arcV : null);
   const metaEl = document.getElementById('litCompMetaStrip');
+  const cleanDoi = extractPaperDoi(p);
+  const verifiedDoiUrl = cleanDoi ? buildVerifiedDoiUrl(cleanDoi) : '';
   if (metaEl) {
     const paramTxt = isBjPaper && sinterT
       ? `T_sinter=${sinterT}°C${sinterH ? ` · Hold=${sinterH} min` : ''}${p.t ? ` · t=${p.t}µm` : ''}`
       : `P=${effP}W · v=${p.v}mm/s · h=${p.h || '—'}µm · t=${p.t || '—'}µm${p.t0 ? ` · T0=${p.t0}°C` : ''}`;
     const condTxt = p.treatment || p.postProc || 'Condition Unreported';
     const alloyTxt = p.alloy === 'ti64_eli' ? 'Ti-6Al-4V ELI (Gr 23)' : 'Ti-6Al-4V (Gr 5)';
-    const doiHtml = p.doi ? `<a href="https://doi.org/${encodeURIComponent(p.doi)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:underline; font-family:'JetBrains Mono', monospace;">doi:${escapeHtml(p.doi)} ↗</a>` : '<span style="color:var(--text-muted);">DOI N/A</span>';
-    metaEl.innerHTML = `<div style="min-width:240px; flex:1;"><strong style="color:#f8fafc;">${escapeHtml(p.id)} — ${escapeHtml(p.author)}</strong> <span style="color:#94a3b8;">(${escapeHtml(condTxt)} · ${escapeHtml(alloyTxt)})</span><div style="color:#94a3b8; font-size:10.5px; margin-top:2px;">${escapeHtml(p.desc || '')}</div></div><div style="text-align:right; font-family:'JetBrains Mono', monospace; font-size:10.5px;"><div>${escapeHtml(paramTxt)}</div><div style="margin-top:2px;">${doiHtml}</div></div>`;
+
+    metaEl.replaceChildren();
+    const leftDiv = document.createElement('div');
+    leftDiv.className = 'lit-comp-meta-left';
+    const titleStrong = document.createElement('strong');
+    titleStrong.className = 'lit-comp-meta-title';
+    titleStrong.textContent = `${p.id} — ${p.author}`;
+    const condSpan = document.createElement('span');
+    condSpan.className = 'lit-comp-meta-cond';
+    condSpan.textContent = ` (${condTxt} · ${alloyTxt})`;
+    const descDiv = document.createElement('div');
+    descDiv.className = 'lit-comp-meta-desc';
+    descDiv.textContent = String(p.desc || '');
+    leftDiv.appendChild(titleStrong);
+    leftDiv.appendChild(condSpan);
+    leftDiv.appendChild(descDiv);
+
+    const rightDiv = document.createElement('div');
+    rightDiv.className = 'lit-comp-meta-right';
+    const paramsDiv = document.createElement('div');
+    paramsDiv.className = 'lit-comp-meta-params';
+    paramsDiv.textContent = paramTxt;
+    rightDiv.appendChild(paramsDiv);
+
+    const doiWrap = document.createElement('div');
+    doiWrap.className = 'lit-comp-doi-wrap';
+    if (cleanDoi && verifiedDoiUrl) {
+      const doiLink = document.createElement('a');
+      doiLink.className = 'lit-comp-doi-link';
+      doiLink.href = verifiedDoiUrl;
+      doiLink.target = '_blank';
+      doiLink.rel = 'noopener noreferrer';
+      doiLink.title = 'Open original paper via DOI.org';
+      doiLink.setAttribute('aria-label', `Open source paper DOI ${cleanDoi} in a new tab`);
+      doiLink.textContent = `DOI: ${cleanDoi} ↗`;
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'lit-comp-doi-copy';
+      copyBtn.title = 'Copy DOI to clipboard';
+      copyBtn.setAttribute('aria-label', `Copy DOI ${cleanDoi}`);
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', () => copyComparatorDoi(copyBtn, cleanDoi));
+
+      doiWrap.appendChild(doiLink);
+      doiWrap.appendChild(copyBtn);
+    } else {
+      const altUrl = sanitizeHttpsOnlyUrl(p.scopusUrl || p.oaUrl || '');
+      if (altUrl) {
+        const altLink = document.createElement('a');
+        altLink.className = 'lit-comp-doi-link';
+        altLink.href = altUrl;
+        altLink.target = '_blank';
+        altLink.rel = 'noopener noreferrer';
+        altLink.title = 'Open verified source record in a new tab';
+        altLink.setAttribute('aria-label', `Open verified source for ${p.id} in a new tab`);
+        altLink.textContent = 'Open Source ↗';
+        doiWrap.appendChild(altLink);
+      } else {
+        const scholarUrl = buildScholarFallbackUrl(p);
+        if (scholarUrl) {
+          const fallbackLink = document.createElement('a');
+          fallbackLink.className = 'lit-comp-doi-fallback';
+          fallbackLink.href = scholarUrl;
+          fallbackLink.target = '_blank';
+          fallbackLink.rel = 'noopener noreferrer';
+          fallbackLink.title = 'Search source paper on Google Scholar';
+          fallbackLink.setAttribute('aria-label', `Find ${p.author} paper on Google Scholar in a new tab`);
+          fallbackLink.textContent = 'Find Paper (Scholar) ↗';
+          doiWrap.appendChild(fallbackLink);
+        }
+      }
+    }
+    rightDiv.appendChild(doiWrap);
+    metaEl.appendChild(leftDiv);
+    metaEl.appendChild(rightDiv);
   }
 
   const btnLoad = document.getElementById('btnLoadPaperSliders');
@@ -18612,7 +18755,7 @@ function updateLiteratureComparison(preserveSelection = true, skipParityReRender
 
   const hvRow = cmp.metrics.find(r => r.key === 'hardness_hv');
   window.currentSelectedComparisonBenchmark = (hvRow && hvRow.exp !== null && hvRow.activePred > 0)
-    ? { id: p.id, author: p.author, doi: p.doi || '', actualHv: hvRow.exp, predHv: hvRow.activePred }
+    ? { id: p.id, author: p.author, doi: cleanDoi, actualHv: hvRow.exp, predHv: hvRow.activePred }
     : null;
 
   if (!skipParityReRender && typeof renderParityAndResidualPlots === 'function' && Number.isFinite(window.__lastCalcPrimaryHv)) {

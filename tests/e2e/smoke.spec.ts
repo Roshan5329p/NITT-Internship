@@ -114,6 +114,29 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     );
     expect(compNaCount).toBe(0);
 
+    // Verify clickable DOI link in #litCompMetaStrip updates dynamically and never shows "DOI N/A"
+    await page.locator('#litCompPaperSelect').selectOption('P-02');
+    const doiLink = page.locator('#litCompMetaStrip a[href^="https://doi.org/"]');
+    await expect(doiLink).toBeVisible();
+    await expect(doiLink).toHaveAttribute('target', '_blank');
+    await expect(doiLink).toHaveAttribute('rel', /noopener/);
+    await expect(doiLink).toHaveAttribute('rel', /noreferrer/);
+    const firstHref = await doiLink.getAttribute('href');
+    const firstText = await doiLink.innerText();
+    expect(firstHref).toBe('https://doi.org/10.1016/j.jmatprotec.2022.117547');
+    expect(firstText).toContain('DOI: 10.1016/j.jmatprotec.2022.117547');
+
+    await page.locator('#litCompPaperSelect').selectOption('P-10');
+    await expect(doiLink).toHaveAttribute('href', 'https://doi.org/10.3390/ma13153348');
+    await expect(doiLink).toContainText('DOI: 10.3390/ma13153348');
+    expect(await doiLink.innerText()).not.toContain('10.1016/j.jmatprotec.2022.117547');
+    await expect(page.locator('#litCompMetaStrip')).not.toContainText('DOI N/A');
+
+    // Paper without verified DOI falls back to a safe https:// Scholar link instead of "DOI N/A"
+    await page.locator('#litCompPaperSelect').selectOption('P-38');
+    await expect(page.locator('#litCompMetaStrip a[href^="https://scholar.google.com/"]')).toBeVisible();
+    await expect(page.locator('#litCompMetaStrip')).not.toContainText('DOI N/A');
+
     // Click Defect Process Window tab -> inspect filter bar, callout, clickable zones & Binder Jetting axes
     await page.locator('#navBtnDefectMap').click();
     await expect(page.locator('#view_defect-map')).toHaveClass(/active/);
