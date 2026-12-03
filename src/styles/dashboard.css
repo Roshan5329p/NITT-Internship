@@ -2441,6 +2441,21 @@
   :is(#cctSvg, #paritySvg, #residualSvg, #micrographSvg, #sensitivitySvg, #bonthaSvg, #bonthaLargeSvg, #bonthaDimRateSvg, #bonthaDimGradSvg, #defectMapSvg) {
     background-color: var(--chart-bg) !important;
   }
+  #cctSvg {
+    width: 80%;
+    max-width: 80%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  @media (max-width: 640px) {
+    #cctSvg {
+      width: 80%;
+      max-width: 80%;
+      height: auto;
+      margin: 0 auto;
+    }
+  }
   :is(#paritySvg, #residualSvg, #sensitivitySvg, #defectMapSvg, #alAcquisitionSvg) circle[stroke] {
     stroke-width: var(--chart-marker-stroke) !important;
   }
