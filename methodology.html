@@ -6,6 +6,10 @@
   <title>Physics &amp; LOPO-CV Methodology | MatSci Navigator</title>
   <meta name="description" content="Scientific methodology for MatSci Navigator Ti-6Al-4V additive manufacturing predictions: Rosenthal thermal kinetics, KU Leuven melt pool, Bontha CET, and LOPO-CV validation.">
   <link rel="canonical" href="https://nit-titanium-am-platform.vercel.app/methodology.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
   <script>
     (function () {
       try {
@@ -23,27 +27,31 @@
   <style>
     :root {
       color-scheme: dark;
-      --surface-base: #141416;
-      --surface-card: #1c1c1e;
-      --surface-elevated: #232326;
-      --border-subtle: #64748b;
-      --border-strong: #cbd5e1;
-      --radius-card: 16px;
-      --radius-control: 10px;
+      --surface-base: #070708;
+      --surface-inset: #050505;
+      --surface-card: #101112;
+      --surface-elevated: #0a0a0b;
+      --surface-hover: #1a1b1d;
+      --border-subtle: #232426;
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --radius-card: 10px;
+      --radius-control: 6px;
       --radius-pill: 999px;
-      --pad-card: 18px;
+      --pad-card: 20px;
       --gap-section: 16px;
-      --text-primary: #f8fafc;
-      --text-secondary: #cbd5e1;
-      --text-muted: #9ca3af;
-      --accent-link: #7dd3fc;
+      --text-primary: #e5e2e3;
+      --text-secondary: #c6c5d8;
+      --text-muted: #9a9da3;
+      --accent-link: #bec2ff;
+      --accent-cyan: #50d8e9;
       --status-pass: #34d399;
       --status-optimal: #34d399;
       --status-warning: #fbbf24;
-      --status-defect: #fb7185;
-      --status-fail: #fb7185;
-      --status-ood: #60a5fa;
-      --chart-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --status-defect: #ffb4ab;
+      --status-fail: #ffb4ab;
+      --status-ood: #bec2ff;
+      --font-display: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --chart-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --chart-bg: #070b14;
       --chart-axis: #e2e8f0;
       --chart-text: #f8fafc;
@@ -54,19 +62,22 @@
       --chart-curve-width: 3.25px;
       --chart-label-size: 12px;
       --chart-legend-size: 12px;
-      --focus-ring: #95a4fc;
+      --focus-ring: #bec2ff;
     }
     [data-theme="light"] {
       color-scheme: light;
-      --surface-base: #f7f9fb;
+      --surface-base: #f5f6f8;
+      --surface-inset: #eef0f3;
       --surface-card: #ffffff;
-      --surface-elevated: #f1f5f9;
-      --border-subtle: #64748b;
-      --border-strong: #334155;
-      --text-primary: #1c1c1c;
-      --text-secondary: #334155;
-      --text-muted: #475569;
-      --accent-link: #005b8f;
+      --surface-elevated: #f6f7f9;
+      --surface-hover: #eceef2;
+      --border-subtle: #dfe2e6;
+      --border-strong: rgba(13, 14, 17, 0.24);
+      --text-primary: #0d0e11;
+      --text-secondary: #333742;
+      --text-muted: #525766;
+      --accent-link: #4338ca;
+      --accent-cyan: #0369a1;
       --status-pass: #047857;
       --status-optimal: #047857;
       --status-warning: #854d0e;
@@ -83,25 +94,33 @@
       --chart-curve-width: 3.25px;
       --chart-label-size: 12px;
       --chart-legend-size: 12px;
-      --focus-ring: #005fcc;
+      --focus-ring: #4f46e5;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: #5E6BFF; color: #ffffff; }
     body {
       font-family: var(--chart-font);
       background: var(--surface-base);
       color: var(--text-primary);
       line-height: 1.6;
       padding: 28px 18px;
+      letter-spacing: -0.011em;
     }
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 980px; margin: 0 auto; }
     header {
       margin-bottom: 24px;
-      padding: 20px 22px;
-      border: 1px solid var(--border-strong);
+      padding: 24px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-card);
       position: relative;
       overflow: hidden;
       isolation: isolate;
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="light"] header {
+      background: var(--surface-card);
+      box-shadow: 0 1px 2px rgba(13, 14, 17, 0.04);
     }
     header > * { position: relative; z-index: 2; }
     .fx-aurora-fluted::before {
@@ -111,10 +130,9 @@
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 46% 52% at 24% 34%, rgba(29, 78, 216, 0.48), transparent 68%),
-        radial-gradient(ellipse 36% 40% at 54% 48%, rgba(147, 197, 253, 0.34), transparent 64%),
-        radial-gradient(ellipse 44% 50% at 76% 32%, rgba(124, 58, 237, 0.38), transparent 66%),
-        radial-gradient(ellipse 68% 62% at 50% 72%, rgba(30, 27, 75, 0.62), transparent 72%);
+        radial-gradient(ellipse 46% 52% at 22% 34%, rgba(94, 107, 255, 0.16), transparent 68%),
+        radial-gradient(ellipse 36% 40% at 58% 48%, rgba(80, 216, 233, 0.14), transparent 64%),
+        radial-gradient(ellipse 44% 50% at 80% 30%, rgba(190, 194, 255, 0.10), transparent 66%);
       transform: translate3d(-4%, -2%, 0) scale(1);
       animation: fxAuroraDrift 14s ease-in-out infinite alternate;
       will-change: transform;
@@ -126,15 +144,33 @@
       z-index: 1;
       pointer-events: none;
       background-image:
-        linear-gradient(135deg, rgba(6, 11, 24, 0.78) 0%, rgba(10, 16, 32, 0.74) 100%),
-        repeating-linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.06) 0px,
-          rgba(255, 255, 255, 0.06) 1px,
-          rgba(15, 23, 42, 0.22) 1px,
-          rgba(15, 23, 42, 0.03) 18px,
-          rgba(255, 255, 255, 0.04) 36px
-        );
+        radial-gradient(#232426 1px, transparent 1px),
+        linear-gradient(to right, rgba(143, 143, 161, 0.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(143, 143, 161, 0.55) 1px, transparent 1px),
+        linear-gradient(to left, rgba(143, 143, 161, 0.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(143, 143, 161, 0.55) 1px, transparent 1px),
+        linear-gradient(to right, rgba(143, 143, 161, 0.55) 1px, transparent 1px),
+        linear-gradient(to top, rgba(143, 143, 161, 0.55) 1px, transparent 1px),
+        linear-gradient(to left, rgba(143, 143, 161, 0.55) 1px, transparent 1px),
+        linear-gradient(to top, rgba(143, 143, 161, 0.55) 1px, transparent 1px);
+      background-size:
+        16px 16px,
+        8px 8px, 8px 8px,
+        8px 8px, 8px 8px,
+        8px 8px, 8px 8px,
+        8px 8px, 8px 8px;
+      background-position:
+        0 0,
+        10px 10px, 10px 10px,
+        calc(100% - 10px) 10px, calc(100% - 10px) 10px,
+        10px calc(100% - 10px), 10px calc(100% - 10px),
+        calc(100% - 10px) calc(100% - 10px), calc(100% - 10px) calc(100% - 10px);
+      background-repeat:
+        repeat,
+        no-repeat, no-repeat,
+        no-repeat, no-repeat,
+        no-repeat, no-repeat,
+        no-repeat, no-repeat;
     }
     .fx-aurora-paused::before { animation-play-state: paused !important; }
     @keyframes fxAuroraDrift {
@@ -145,61 +181,82 @@
     nav.crumb {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-      font-size: 13px;
-      padding: 4px;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: var(--radius-pill);
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 18px;
+      font-size: 12.5px;
+      padding: 6px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-control);
     }
     nav.crumb a {
-      color: var(--accent-link);
+      color: var(--text-secondary);
       text-decoration: none;
-      font-weight: 600;
-      padding: 5px 11px;
-      border-radius: var(--radius-pill);
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: var(--radius-control);
       position: relative;
       z-index: 2;
-      transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 180ms ease;
+      transition: color 180ms ease, background-color 180ms ease;
     }
-    nav.crumb a:hover { background: rgba(56, 189, 248, 0.16); transform: scale(1.03); }
+    nav.crumb a:hover { background: var(--surface-hover); color: var(--text-primary); }
     html.light nav.crumb, [data-theme="light"] nav.crumb {
-      background: rgba(255, 255, 255, 0.94);
+      background: var(--surface-elevated);
       border-color: var(--border-subtle);
     }
     html.light .fx-aurora-fluted::after, [data-theme="light"] .fx-aurora-fluted::after {
       background-image:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(241, 245, 249, 0.90) 100%),
-        repeating-linear-gradient(
-          90deg,
-          rgba(15, 23, 42, 0.03) 0px,
-          rgba(15, 23, 42, 0.03) 1px,
-          rgba(255, 255, 255, 0.25) 1px,
-          rgba(255, 255, 255, 0.04) 36px
-        );
+        radial-gradient(#d5d9e0 1px, transparent 1px),
+        linear-gradient(to right, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
+        linear-gradient(to left, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
+        linear-gradient(to right, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
+        linear-gradient(to top, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
+        linear-gradient(to left, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
+        linear-gradient(to top, rgba(79, 70, 229, 0.45) 1px, transparent 1px);
     }
     .theme-toggle-btn {
       margin-left: auto;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-strong);
+      background: var(--surface-hover);
+      border: 1px solid var(--border-subtle);
       color: var(--text-primary);
-      border-radius: var(--radius-pill);
+      border-radius: var(--radius-control);
       padding: 5px 12px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .theme-toggle-btn:hover { background: rgba(56, 189, 248, 0.16); }
-    h1 { color: #f8fafc; font-size: 26px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
-    .sub { color: #e2e8f0; font-size: 14px; }
-    html.light h1, [data-theme="light"] h1 { color: var(--text-primary); }
-    html.light .sub, [data-theme="light"] .sub { color: var(--text-secondary); }
-    h2 { font-size: 18px; font-weight: 700; color: var(--accent-link); margin: 22px 0 8px 0; }
-    section { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--pad-card); margin-bottom: var(--gap-section); }
+    .theme-toggle-btn:hover { border-color: var(--border-strong); }
+    .eyebrow-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .beacon-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(80, 216, 233, 0.6);
+      display: inline-block;
+    }
+    h1 { font-family: var(--font-display); color: var(--text-primary); font-size: clamp(1.55rem, 2.8vw, 2.15rem); font-weight: 500; letter-spacing: -0.045em; line-height: 1.15; margin-bottom: 10px; }
+    .sub { color: var(--text-secondary); font-size: 14px; max-width: 70ch; }
+    h2 { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.03em; color: var(--accent-link); margin: 0 0 10px 0; }
+    section { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--pad-card); margin-bottom: var(--gap-section); box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06); }
+    [data-theme="light"] section { box-shadow: 0 1px 2px rgba(13, 14, 17, 0.04); }
     p, li { color: var(--text-secondary); font-size: 14px; }
     ul { margin: 8px 0 4px 20px; }
     li { margin-bottom: 6px; }
@@ -207,25 +264,26 @@
     .pill-link {
       display: inline-block;
       background: var(--surface-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--accent-link);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
       text-decoration: none;
-      padding: 7px 12px;
+      padding: 8px 14px;
       border-radius: var(--radius-control);
       font-size: 13px;
       font-weight: 600;
-      transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 180ms ease;
+      transition: transform 200ms ease, background-color 180ms ease, border-color 180ms ease;
     }
-    .pill-link:hover { background: rgba(56, 189, 248, 0.24); transform: translateY(-1px); }
+    .pill-link:hover { background: var(--surface-hover); border-color: var(--accent-link); transform: translateY(-1px); }
     .ref-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; list-style: none; margin-left: 0; }
-    .ref-card { background: var(--surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); padding: 12px 14px; }
-    .ref-title { color: var(--text-primary); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .ref-card { background: var(--surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); padding: 13px 15px; }
+    .ref-title { font-family: var(--font-display); color: var(--text-primary); font-weight: 600; letter-spacing: -0.02em; font-size: 14.5px; margin-bottom: 5px; }
     .ref-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; color: var(--text-secondary); }
-    .cite-badge { display: inline-block; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--surface-elevated); border: 1px solid var(--status-pass); color: var(--status-pass); font-size: 11.5px; font-weight: 700; }
-    .doi-link { color: var(--accent-link); text-decoration: none; font-weight: 600; }
+    .cite-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; background: var(--surface-card); border: 1px solid var(--status-pass); color: var(--status-pass); font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; }
+    .doi-link { color: var(--accent-link); text-decoration: none; font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
     .doi-link--oa { color: var(--status-pass); }
     .doi-link:hover { text-decoration: underline; }
-    footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 12.5px; }
+    footer { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .footer-status { display: inline-flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
     :where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
       outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
@@ -256,6 +314,7 @@
         <a href="/?proc=binder-jetting">Binder Jetting Preset</a>
         <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle dark and light mode" aria-pressed="false" onclick="toggleMethodologyTheme()">Light</button>
       </nav>
+      <div class="eyebrow-meta"><span class="beacon-dot" aria-hidden="true"></span><span>METHODOLOGY // TRACEABLE PHYSICS &amp; LOPO-CV ARCHIVE</span></div>
       <h1>Ti-6Al-4V Additive Manufacturing Physics &amp; Validation Methodology</h1>
       <p class="sub">Traceable thermal physics, Bontha solidification mapping, Leave-One-Paper-Out (LOPO-CV) calibration, and ASTM F2924 / F3001 qualification guardrails.</p>
     </header>
@@ -335,7 +394,8 @@
     </section>
 
     <footer>
-      MatSci Navigator • NIT Tiruchirappalli Additive Manufacturing Division • Free Open-Access Engineering Tool
+      <span>MatSci Navigator • NIT Tiruchirappalli Additive Manufacturing Division • Free Open-Access Engineering Tool</span>
+      <span class="footer-status">SYSTEM STATUS: OPTIMAL <span class="beacon-dot" aria-hidden="true"></span></span>
     </footer>
   </div>
   <script>

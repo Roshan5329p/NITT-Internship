@@ -25,6 +25,8 @@
   let visibilityBound = false;
   let sliderListenersBound = false;
   let dialogKeyboardBound = false;
+  let scrollProgressBound = false;
+  let scrollProgressRaf = null;
   let resizeObservers = [];
   const hatchPatternCache = new WeakMap();
   const dialogTriggers = new WeakMap();
@@ -688,6 +690,35 @@
   }
 
   // -------------------------------------------------------
+  // 5. Passive Scroll Progress Bar (#romerScrollProgress)
+  // -------------------------------------------------------
+  function _updateScrollProgress() {
+    scrollProgressRaf = null;
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const bar = document.getElementById('romerScrollProgress');
+    if (!bar) return;
+    const docEl = document.documentElement;
+    const scrollMax = Math.max(0, (docEl ? docEl.scrollHeight : 0) - window.innerHeight);
+    const ratio = scrollMax > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollMax)) : 0;
+    bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }
+
+  function initScrollProgress() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    if (!document.getElementById('romerScrollProgress')) return;
+    if (!scrollProgressBound) {
+      scrollProgressBound = true;
+      const schedule = () => {
+        if (scrollProgressRaf !== null) return;
+        scrollProgressRaf = requestAnimationFrame(_updateScrollProgress);
+      };
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule, { passive: true });
+    }
+    _updateScrollProgress();
+  }
+
+  // -------------------------------------------------------
   // Global Sync & Boot
   // -------------------------------------------------------
   function syncAll() {
@@ -696,6 +727,7 @@
     document.querySelectorAll('.fx-pill-dock').forEach((d) => syncDock(d, false));
     document.querySelectorAll('.fx-kpi-glide-grid').forEach(syncKpiGlider);
     _syncAuroraVisibility();
+    _updateScrollProgress();
   }
 
   function refreshAll() {
@@ -704,6 +736,7 @@
     initAccessibleKeyboardGroups();
     initDialogKeyboardSupport();
     initFlutedAuroraObservers();
+    initScrollProgress();
     document.querySelectorAll('.fx-segmented-track').forEach(initSegmentedTrack);
     document.querySelectorAll('.fx-pill-dock').forEach(initPillDock);
     document.querySelectorAll('.fx-kpi-glide-grid').forEach(initKpiGlider);

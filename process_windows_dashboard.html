@@ -29,8 +29,8 @@
 <meta name="twitter:description" content="Ti-6Al-4V additive manufacturing physics and ML predictor for LPBF, L-DED, WAAM, and Binder Jetting with 3D Digital Twin and ASTM F2924/F3001 qualification.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <script>
 window.__LAZY_TAB_BUNDLES = {
   'cad-analyzer': 'js/pinn-cad-showcase.js',
@@ -3954,6 +3954,7 @@ window.addEventListener('click', function(e) {
 <header class="top-nav">
   <div class="header-inner">
     <div class="brand-group">
+      <span class="romer-brand-mark" aria-hidden="true">M</span>
       <div>
         <div class="snow-breadcrumbs">
           <span class="bc-crumb">Dashboards</span>
@@ -3975,14 +3976,14 @@ window.addEventListener('click', function(e) {
 
     <!-- SnowUI Header Actions -->
     <div class="snow-header-actions">
-        <button type="button" class="step-btn" style="background: transparent; color: var(--text-secondary); border-color: var(--border-color); font-size: 11.5px; font-weight: 600; padding: 6px 11px;" onclick="openEngineeringReportModal()">
+        <button type="button" class="step-btn header-action-btn" onclick="openEngineeringReportModal()">
           📄 Export Technical Report (PDF)
         </button>
-        <button type="button" class="step-btn" id="shareRunBtn" style="background: transparent; color: var(--text-secondary); border-color: var(--border-color); font-size: 11.5px; font-weight: 600; padding: 6px 11px;" onclick="shareCurrentRun()" title="Copy shareable URL with current parameters">
+        <button type="button" class="step-btn header-action-btn" id="shareRunBtn" onclick="shareCurrentRun()" title="Copy shareable URL with current parameters">
           🔗 Copy Shareable URL
         </button>
-      <span class="counter-pill" id="liveStatusBadge">● Platform Online</span>
-      <span class="counter-pill" id="supabaseStatusBadge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">⚡ Cloud Synced</span>
+      <span class="counter-pill status-pill-online" id="liveStatusBadge"><span class="romer-beacon" aria-hidden="true"></span>Platform Online</span>
+      <span class="counter-pill status-pill-synced" id="supabaseStatusBadge">⚡ Cloud Synced</span>
 
       <!-- SnowUI Theme Switcher (Dark / Light) -->
       <button type="button" class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle dark and light mode" aria-label="Toggle dark and light mode" aria-pressed="false" id="themeToggleBtn">
@@ -3992,6 +3993,7 @@ window.addEventListener('click', function(e) {
       </button>
     </div>
   </div>
+  <div class="romer-scroll-progress" id="romerScrollProgress" aria-hidden="true"></div>
 </header>
 
 <div id="cloudSyncFallbackNotice" role="status" aria-live="polite" style="display:none; align-items:center; justify-content:space-between; gap:12px; margin:8px 18px; padding:9px 12px; border:1px solid rgba(245,158,11,0.4); border-radius:8px; background:rgba(245,158,11,0.10); color:var(--status-warning); font-size:12px;">
@@ -4335,6 +4337,7 @@ window.addEventListener('click', function(e) {
     <!-- HERO H1 & PRIMARY ACTION STRIP -->
     <section class="hero-strip fx-aurora-fluted" aria-label="Platform Overview">
       <div>
+        <div class="romer-eyebrow"><span class="romer-beacon" aria-hidden="true"></span><span>LIVE OPERATING LAYER // TI-6AL-4V AM PHYSICS ENGINE</span></div>
         <h1 class="hero-h1">MatSci Navigator — Ti-6Al-4V Additive Manufacturing Physics &amp; ML Predictor</h1>
         <p class="hero-subtitle">Real-time Rosenthal thermal kinetics, hybrid melt pool &amp; Bontha CET solidification, 3D residual stress digital twin, and ASTM F2924/F3001 compliance across LPBF, L-DED, WAAM, and Binder Jetting.</p>
         <nav class="crawl-links-bar" aria-label="Process Routes and Methodology">
@@ -8476,20 +8479,24 @@ window.addEventListener('click', function(e) {
 <footer class="app-footer">
   <div class="footer-inner" style="flex-direction: column; align-items: stretch; gap: 14px;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-      <div>
-        <strong>NIT Internship Project</strong> &bull; Ti-6Al-4V Additive Manufacturing Intelligence Platform &bull; Pure Java 21 Desktop Engine &amp; Vercel Node.js Serverless Mirror &bull; 60 FPS WebGL Digital Twin
-        <nav class="crawl-links-bar" aria-label="Footer Quick Navigation">
-          <a href="/methodology.html">Scientific Methodology &amp; Validation</a>
-          <a href="/?proc=lpbf">LPBF Ti-6Al-4V Predictor</a>
-          <a href="/?proc=ded-laser">L-DED Laser Predictor</a>
-          <a href="/?proc=waam">WAAM Wire-Arc Predictor</a>
-          <a href="/?proc=binder-jetting">Binder Jetting Predictor</a>
-        </nav>
+      <div style="display: flex; align-items: flex-start; gap: 12px;">
+        <span class="romer-brand-mark romer-brand-mark--sm" aria-hidden="true">M</span>
+        <div>
+          <strong>NIT Internship Project</strong> &bull; Ti-6Al-4V Additive Manufacturing Intelligence Platform &bull; Pure Java 21 Desktop Engine &amp; Vercel Node.js Serverless Mirror &bull; 60 FPS WebGL Digital Twin
+          <nav class="crawl-links-bar" aria-label="Footer Quick Navigation">
+            <a href="/methodology.html">Scientific Methodology &amp; Validation</a>
+            <a href="/?proc=lpbf">LPBF Ti-6Al-4V Predictor</a>
+            <a href="/?proc=ded-laser">L-DED Laser Predictor</a>
+            <a href="/?proc=waam">WAAM Wire-Arc Predictor</a>
+            <a href="/?proc=binder-jetting">Binder Jetting Predictor</a>
+          </nav>
+        </div>
       </div>
-      <div class="counter-pills">
+      <div class="counter-pills" style="align-items: center;">
         <span class="counter-pill">001366 Total visits</span>
         <span class="counter-pill">000054 Visits today</span>
         <span class="counter-pill">002692 Predictions made</span>
+        <span class="romer-system-status">SYSTEM STATUS: OPTIMAL <span class="romer-beacon" aria-hidden="true"></span></span>
       </div>
     </div>
   </div>
