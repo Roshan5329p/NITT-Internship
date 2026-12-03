@@ -329,4 +329,94 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     expect(cspViolations).toEqual([]);
     expect(guards.pageErrors).toEqual([]);
   });
+
+  test('literature mechanical curve chart: live ML overlay, benchmark paper selector, creep guard, and CSV upload/error safety', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const guards = await attachErrorGuards(page);
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#kpi_hv');
+
+    await page.locator('#navBtnLit').click();
+    await expect(page.locator('#view_literature')).toHaveClass(/active/);
+
+    // Compare with ML ON by default + live telemetry visible
+    await expect(page.locator('#btnLitCompareMl')).toHaveAttribute('aria-pressed', 'true');
+    const initialStrip = await page.locator('#litTopicTelemetryStrip').innerText();
+    expect(initialStrip).toMatch(/RMSE|ΔYS/);
+
+    // Adjusting laser power slider updates the telemetry strip live while literature tab is active
+    await page.locator('#sl_p').evaluate((el: HTMLInputElement) => {
+      el.value = '410';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(page.locator('#litTopicTelemetryStrip')).not.toHaveText(initialStrip, { timeout: 5000 });
+
+    // Select benchmark paper P-38 in comparator source dropdown -> parameter toggle & DOI link render
+    await page.locator('#litCompareSourceSelect').selectOption('P-38');
+    await expect(page.locator('#litCompareParamModeWrap')).toBeVisible();
+    const doiLink = page.locator('#litTopicTelemetryStrip .lit-telem-doi-link');
+    if (await doiLink.count()) {
+      await expect(doiLink).toHaveAttribute('href', /^https:\/\/doi\.org\/10\./);
+      await expect(doiLink).toHaveAttribute('target', '_blank');
+    }
+
+    // Topic 5. Creep must display honest surrogate boundary notice
+    await page.locator('#litTopicPills button', { hasText: '5. Creep' }).click();
+    await expect(page.locator('#litTopicTelemetryStrip')).toContainText('Literature Reference Only — No ML Creep Surrogate');
+
+    const uploadCsvToInput = async (name: string, content: string) => {
+      await page.locator('#litExpCsvInput').evaluate(
+        (el: HTMLInputElement, payload: { name: string; content: string }) => {
+          const dt = new DataTransfer();
+          dt.items.add(new File([payload.content], payload.name, { type: 'text/csv' }));
+          el.files = dt.files;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+        { name, content }
+      );
+    };
+
+    // Return to 1. Stress vs Strain and upload valid experimental tensile CSV
+    await page.locator('#litTopicPills button', { hasText: '1. Stress vs Strain' }).click();
+    const validCsv = [
+      'strain,stress_mpa',
+      '0.000,0',
+      '0.008,905',
+      '0.020,1045',
+      '0.050,1105',
+      '0.085,1120'
+    ].join('\n');
+    await uploadCsvToInput('my_tensile_test.csv', validCsv);
+    await expect(page.locator('#litCsvFileBadge')).toBeVisible();
+    await expect(page.locator('#litCsvFileBadge')).toContainText('my_tensile_test.csv');
+    await expect(page.locator('#btnLitClearCsv')).toBeVisible();
+    await expect(page.locator('#litTopicTelemetryStrip')).toContainText('Curve RMSE');
+    await expect(page.locator('#litCsvErrorBox')).toBeHidden();
+
+    // Malformed CSV must trigger role="alert" AND preserve existing valid uploaded curve
+    await uploadCsvToInput('<img src=x>.csv', 'strain,stress\n0.01,NaN\n0.02,invalid_text');
+    await expect(page.locator('#litCsvErrorBox')).toBeVisible();
+    await expect(page.locator('#litCsvFileBadge')).toContainText('my_tensile_test.csv');
+
+    // Clear CSV hides badges & removes uploaded curve cleanly
+    await page.locator('#btnLitClearCsv').click();
+    await expect(page.locator('#litCsvFileBadge')).toBeHidden();
+    await expect(page.locator('#btnLitClearCsv')).toBeHidden();
+
+    // Responsive check at mobile 375x812 inside Literature tab
+    await page.setViewportSize({ width: 375, height: 812 });
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(mobileOverflow).toBe(false);
+
+    expect(await page.evaluate(() => document.querySelectorAll('title').length)).toBe(1);
+    const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
+    expect(cspViolations).toEqual([]);
+    expect(guards.consoleErrors).toEqual([]);
+    expect(guards.pageErrors).toEqual([]);
+  });
 });

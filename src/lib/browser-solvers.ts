@@ -32,3 +32,16 @@ export {
   type ChartThemeTokens,
   type ThemeMode
 } from './chart-theme';
+export {
+  synthesizeMlMechanicalCurve,
+  parseExperimentalCurveCsv,
+  computeCurveResiduals,
+  MAX_EXP_CSV_BYTES,
+  MAX_EXP_CSV_ROWS,
+  type MechanicalCurveTopic,
+  type MechanicalCurvePoint,
+  type MlMechanicalCurveInput,
+  type MlMechanicalCurveResult,
+  type ParsedExperimentalCsvResult,
+  type CurveResidualSummary
+} from './mechanical-curve-model';

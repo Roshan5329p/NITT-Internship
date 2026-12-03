@@ -7888,10 +7888,31 @@ window.addEventListener('click', function(e) {
           <button type="button" class="mp-pill-btn" onclick="selectLitTopic('Creep', this)">5. Creep</button>
           <button type="button" class="mp-pill-btn" onclick="selectLitTopic('Hardness', this)">6. Hardness (HV)</button>
         </div>
-        <div style="background: rgba(4,8,16,0.65); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
+        <div class="lit-mech-toolbar" id="litMechCompareToolbar">
+          <button type="button" class="lit-mech-toggle active" id="btnLitCompareMl" aria-pressed="true" onclick="toggleLitMlComparison()">Compare with ML</button>
+          <label class="lit-mech-source-label" for="litCompareSourceSelect">Compare Against:</label>
+          <select id="litCompareSourceSelect" class="lit-mech-select" aria-label="Select mechanical curve comparison source" onchange="setLitCompareSource(this.value)">
+            <option value="live_ref">Live Sliders vs. RT Reference Curves</option>
+          </select>
+          <div class="lit-mech-param-mode" id="litCompareParamModeWrap" hidden>
+            <button type="button" class="mp-toggle-btn active" id="btnLitCompareExact" onclick="setLitCompareParamMode('paper_params')">Paper's Exact Parameters</button>
+            <button type="button" class="mp-toggle-btn" id="btnLitCompareLive" onclick="setLitCompareParamMode('slider_params')">Current Live Sliders</button>
+          </div>
+          <div class="lit-mech-csv-group">
+            <button type="button" class="step-btn lit-csv-btn" id="btnLitUploadCsv" onclick="triggerLitExpCsvUpload()">Upload Exp. CSV</button>
+            <input type="file" id="litExpCsvInput" accept=".csv,text/csv" aria-label="Upload experimental mechanical curve CSV" hidden onchange="handleLitExpCsvSelected(event)">
+            <button type="button" class="step-btn" id="btnLitSampleCsv" onclick="downloadSampleMechanicalCsv()">Sample CSV</button>
+            <span class="lit-csv-badge" id="litCsvFileBadge" hidden></span>
+            <span class="lit-csv-unit-badge" id="litCsvUnitBadge" hidden></span>
+            <button type="button" class="step-btn lit-csv-clear-btn" id="btnLitClearCsv" onclick="clearLitExpCsv()" hidden>Clear CSV</button>
+          </div>
+        </div>
+        <div id="litCsvErrorBox" class="lit-csv-alert" role="alert" hidden></div>
+        <div class="lit-topic-canvas-shell">
           <canvas id="litTopicCanvas" width="900" height="270" style="width: 100%; height: 270px; display: block;"></canvas>
-          <div id="litTopicLegend" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; font-size: 11px; color: #94a3b8;"></div>
-          <div id="litTopicNote" style="margin-top: 6px; font-size: 11px; color: #cbd5e1; line-height: 1.45;"></div>
+          <div id="litTopicLegend" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; font-size: 11px; color: var(--text-secondary);"></div>
+          <div id="litTopicTelemetryStrip" class="lit-topic-telemetry-strip"></div>
+          <div id="litTopicNote" style="margin-top: 6px; font-size: 11px; color: var(--text-secondary); line-height: 1.45;"></div>
         </div>
       </div>
 
@@ -9209,6 +9230,11 @@ function calculatePhysics() {
       dirtyTabs.add('melt-pool');
     }
     if (typeof updateLiteratureComparison === 'function') updateLiteratureComparison(true);
+    if (isTabActive('literature')) {
+      if (typeof drawLitTopicGraph === 'function') drawLitTopicGraph();
+    } else {
+      dirtyTabs.add('literature');
+    }
     if (typeof scheduleUrlStateSync === 'function') scheduleUrlStateSync();
     renderBaselineComparison();
     return;
@@ -10023,6 +10049,11 @@ function calculatePhysics() {
     _lastCalcSnapshot.isExtrap = isExtrap;
     const runSecondaryPred = () => {
       if (typeof updateLiteratureComparison === 'function') updateLiteratureComparison(true, true);
+      if (isTabActive('literature')) {
+        if (typeof drawLitTopicGraph === 'function') drawLitTopicGraph();
+      } else {
+        dirtyTabs.add('literature');
+      }
       if (isTabActive('predictions')) {
         renderParityAndResidualPlots(primaryHv, isExtrap, window.currentSelectedComparisonBenchmark || null);
         updateShapAttribution(p, v, h, t, spot, preheat);
@@ -11688,6 +11719,7 @@ function flushDirtyTab(tabId) {
     if (typeof drawMpAnimationFrame === 'function') drawMpAnimationFrame();
     if (typeof renderBonthaProfileTable === 'function') renderBonthaProfileTable();
   } else if (tabId === 'literature') {
+    if (typeof populateLitCompareSources === 'function') populateLitCompareSources();
     if (typeof drawLitTopicGraph === 'function') drawLitTopicGraph();
   } else if (tabId === 'predictions') {
     if (typeof renderTi64Phase3Curves === 'function') renderTi64Phase3Curves(window.latestPhysicsState);
@@ -17095,11 +17127,280 @@ async function initSupabaseCloudSync() {
     if (typeof renderThermalMeltpoolProofCard === 'function') renderThermalMeltpoolProofCard();
     if (typeof renderDefectProofStrip === 'function') renderDefectProofStrip();
   }
+  if (typeof populateLitCompareSources === 'function') populateLitCompareSources();
   drawLitTopicGraph();
 }
 
 let activeLitPlotTopic = 'Stress-Strain';
 const litPlotState = { tempC: '25', showTrue: true, compMode: 'rate', fatigueMode: 'hcf', creepView: 'strain-time', hvView: 'temp' };
+let litMlCompareEnabled = true;
+let litCompareSourceId = 'live_ref';
+let litCompareParamMode = 'paper_params';
+let _litUploadedCsv = null;
+
+function _getLitCatalogList() {
+  if (typeof livePapersCatalog !== 'undefined' && Array.isArray(livePapersCatalog) && livePapersCatalog.length > 0) {
+    return livePapersCatalog;
+  }
+  return (typeof PAPERS_DATABASE !== 'undefined' && Array.isArray(PAPERS_DATABASE)) ? PAPERS_DATABASE : [];
+}
+
+function _normLitProcCode(proc) {
+  if (typeof _normCompProcKey === 'function') return _normCompProcKey(proc);
+  const s = String(proc || '').toLowerCase();
+  if (s.includes('binder')) return 'binder-jetting';
+  if (s.includes('waam')) return 'waam';
+  if (s.includes('ded')) return 'ded-laser';
+  return 'lpbf';
+}
+
+function _getLitProcDisplayLabel(code) {
+  if (code === 'ded-laser') return 'L-DED';
+  if (code === 'waam') return 'WAAM';
+  if (code === 'binder-jetting') return 'Binder Jetting';
+  return 'LPBF';
+}
+
+function populateLitCompareSources() {
+  const sel = document.getElementById('litCompareSourceSelect');
+  if (!sel) return;
+  const curProc = (typeof currentProcess !== 'undefined' && currentProcess) ? _normLitProcCode(currentProcess) : 'lpbf';
+  const catalog = _getLitCatalogList();
+  const eligible = [];
+  for (let i = 0; i < catalog.length; i++) {
+    const p = catalog[i];
+    if (!p || !p.id) continue;
+    if (p.active_learning_proof || /active learning/i.test(p.topic || '')) continue;
+    if (p.thermal_meltpool_proof || /thermal gradients\s*&\s*melt pool/i.test(p.topic || '')) continue;
+    const pCode = _normLitProcCode(p.process);
+    if (typeof hasValidProcessInputs === 'function' && !hasValidProcessInputs(p, pCode)) continue;
+    eligible.push({ paper: p, procCode: pCode });
+  }
+  eligible.sort((a, b) => {
+    const aMatch = a.procCode === curProc ? 0 : 1;
+    const bMatch = b.procCode === curProc ? 0 : 1;
+    if (aMatch !== bMatch) return aMatch - bMatch;
+    return String(a.paper.id).localeCompare(String(b.paper.id), undefined, { numeric: true });
+  });
+
+  const prevVal = sel.value || litCompareSourceId || 'live_ref';
+  sel.textContent = '';
+  const defOpt = document.createElement('option');
+  defOpt.value = 'live_ref';
+  defOpt.textContent = 'Live Sliders vs. RT Reference Curves';
+  sel.appendChild(defOpt);
+
+  let foundPrev = prevVal === 'live_ref';
+  for (let i = 0; i < eligible.length; i++) {
+    const { paper: p, procCode } = eligible[i];
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    const cond = p.treatment || p.postProc || 'As-Built';
+    opt.textContent = `${p.id} — ${p.author} [${_getLitProcDisplayLabel(procCode)} · ${cond}]`;
+    sel.appendChild(opt);
+    if (p.id === prevVal) foundPrev = true;
+  }
+
+  litCompareSourceId = foundPrev ? prevVal : 'live_ref';
+  sel.value = litCompareSourceId;
+  _syncLitCompareToolbarUi();
+}
+window.populateLitCompareSources = populateLitCompareSources;
+
+function _syncLitCompareToolbarUi() {
+  const btnToggle = document.getElementById('btnLitCompareMl');
+  if (btnToggle) {
+    btnToggle.classList.toggle('active', litMlCompareEnabled);
+    btnToggle.setAttribute('aria-pressed', litMlCompareEnabled ? 'true' : 'false');
+  }
+  const wrap = document.getElementById('litCompareParamModeWrap');
+  if (wrap) wrap.hidden = (litCompareSourceId === 'live_ref');
+  const btnExact = document.getElementById('btnLitCompareExact');
+  const btnLive = document.getElementById('btnLitCompareLive');
+  if (btnExact) btnExact.classList.toggle('active', litCompareParamMode !== 'slider_params');
+  if (btnLive) btnLive.classList.toggle('active', litCompareParamMode === 'slider_params');
+
+  const fileBadge = document.getElementById('litCsvFileBadge');
+  const unitBadge = document.getElementById('litCsvUnitBadge');
+  const clearBtn = document.getElementById('btnLitClearCsv');
+  if (_litUploadedCsv && _litUploadedCsv.parsed && _litUploadedCsv.parsed.valid) {
+    if (fileBadge) {
+      fileBadge.textContent = `${_litUploadedCsv.name} (${_litUploadedCsv.parsed.rowCount} pts)`;
+      fileBadge.hidden = false;
+    }
+    if (unitBadge) {
+      const note = _litUploadedCsv.parsed.unitNote || '';
+      unitBadge.textContent = note;
+      unitBadge.hidden = !note;
+    }
+    if (clearBtn) clearBtn.hidden = false;
+  } else {
+    if (fileBadge) { fileBadge.textContent = ''; fileBadge.hidden = true; }
+    if (unitBadge) { unitBadge.textContent = ''; unitBadge.hidden = true; }
+    if (clearBtn) clearBtn.hidden = true;
+  }
+}
+
+function _showLitCsvError(msg) {
+  const box = document.getElementById('litCsvErrorBox');
+  if (!box) return;
+  box.textContent = String(msg || 'Invalid experimental CSV file.');
+  box.hidden = false;
+}
+
+function _clearLitCsvError() {
+  const box = document.getElementById('litCsvErrorBox');
+  if (!box) return;
+  box.textContent = '';
+  box.hidden = true;
+}
+
+function toggleLitMlComparison() {
+  litMlCompareEnabled = !litMlCompareEnabled;
+  _syncLitCompareToolbarUi();
+  drawLitTopicGraph();
+}
+window.toggleLitMlComparison = toggleLitMlComparison;
+
+function setLitCompareSource(sourceId) {
+  litCompareSourceId = sourceId || 'live_ref';
+  _syncLitCompareToolbarUi();
+  drawLitTopicGraph();
+}
+window.setLitCompareSource = setLitCompareSource;
+
+function setLitCompareParamMode(mode) {
+  litCompareParamMode = (mode === 'slider_params') ? 'slider_params' : 'paper_params';
+  _syncLitCompareToolbarUi();
+  drawLitTopicGraph();
+}
+window.setLitCompareParamMode = setLitCompareParamMode;
+
+function triggerLitExpCsvUpload() {
+  const inp = document.getElementById('litExpCsvInput');
+  if (inp) inp.click();
+}
+window.triggerLitExpCsvUpload = triggerLitExpCsvUpload;
+
+async function handleLitExpCsvSelected(evt) {
+  const inp = evt && evt.target ? evt.target : document.getElementById('litExpCsvInput');
+  const file = inp && inp.files ? inp.files[0] : null;
+  if (!file) return;
+  const maxBytes = (window.Ti64Solvers && window.Ti64Solvers.MAX_EXP_CSV_BYTES) || (2 * 1024 * 1024);
+  if (file.size > maxBytes) {
+    _showLitCsvError(`CSV file "${file.name}" exceeds the 2 MB limit (${(file.size / (1024 * 1024)).toFixed(2)} MB). Preserving current chart.`);
+    if (inp) inp.value = '';
+    return;
+  }
+  const parser = window.Ti64Solvers && window.Ti64Solvers.parseExperimentalCurveCsv;
+  if (typeof parser !== 'function') {
+    _showLitCsvError('Experimental CSV parser bundle is not loaded.');
+    if (inp) inp.value = '';
+    return;
+  }
+  try {
+    const rawText = await file.text();
+    const parsed = parser(rawText, { topic: activeLitPlotTopic || 'Stress-Strain', fileBytes: file.size });
+    if (!parsed.valid) {
+      _showLitCsvError(parsed.error || `Could not parse "${file.name}". Preserving current chart.`);
+      if (inp) inp.value = '';
+      return;
+    }
+    _litUploadedCsv = {
+      name: file.name,
+      rawText,
+      fileBytes: file.size,
+      topicAtParse: activeLitPlotTopic || 'Stress-Strain',
+      parsed
+    };
+    _clearLitCsvError();
+    _syncLitCompareToolbarUi();
+    drawLitTopicGraph();
+  } catch (err) {
+    _showLitCsvError(`Failed to read CSV file "${file.name}": ${(err && err.message) ? err.message : 'Read error'}`);
+  } finally {
+    if (inp) inp.value = '';
+  }
+}
+window.handleLitExpCsvSelected = handleLitExpCsvSelected;
+
+function clearLitExpCsv() {
+  _litUploadedCsv = null;
+  const inp = document.getElementById('litExpCsvInput');
+  if (inp) inp.value = '';
+  _clearLitCsvError();
+  _syncLitCompareToolbarUi();
+  drawLitTopicGraph();
+}
+window.clearLitExpCsv = clearLitExpCsv;
+
+function downloadSampleMechanicalCsv() {
+  const topic = activeLitPlotTopic || 'Stress-Strain';
+  let filename = 'ti64_sample_tensile_curve.csv';
+  let content = [
+    '# Ti-6Al-4V Experimental Tensile Stress-Strain Sample Template',
+    'strain,stress_mpa',
+    '0.000,0',
+    '0.004,456',
+    '0.008,912',
+    '0.011,1025',
+    '0.020,1072',
+    '0.035,1104',
+    '0.055,1124',
+    '0.075,1132',
+    '0.095,1118',
+    '0.112,1078'
+  ].join('\n');
+
+  if (topic === 'Compression') {
+    filename = 'ti64_sample_compression_curve.csv';
+    content = [
+      '# Ti-6Al-4V Experimental Compression Flow Curve Sample',
+      'comp_strain,stress_mpa',
+      '0.000,0',
+      '0.008,920',
+      '0.012,1035',
+      '0.040,1150',
+      '0.100,1260',
+      '0.180,1315',
+      '0.260,1340'
+    ].join('\n');
+  } else if (topic === 'Fatigue HCF/LCF') {
+    filename = 'ti64_sample_fatigue_sn.csv';
+    content = [
+      '# Ti-6Al-4V Experimental S-N Fatigue Curve Sample (cycles_nf or log10_nf)',
+      'cycles_nf,stress_amp_mpa',
+      '20000,695',
+      '50000,635',
+      '150000,565',
+      '500000,505',
+      '2000000,455',
+      '10000000,430'
+    ].join('\n');
+  } else if (topic === 'Hardness') {
+    filename = 'ti64_sample_hardness_ht.csv';
+    content = [
+      '# Ti-6Al-4V Post-Heat-Treatment Vickers Hardness Sample',
+      'ht_temp_c,hardness_hv',
+      '25,396',
+      '500,408',
+      '650,362',
+      '750,344',
+      '920,331'
+    ].join('\n');
+  }
+
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+window.downloadSampleMechanicalCsv = downloadSampleMechanicalCsv;
 
 function selectLitTopic(topic, btn) {
   currentTopicFilter = topic;
@@ -17214,7 +17515,7 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
     return { sx, sy };
   };
 
-  const plot = (ax, pts, rawCol, dash = false, fillArea = false) => {
+  const plot = (ax, pts, rawCol, dash = false, fillArea = false, lineWidthOverride = null, lineDashOverride = null) => {
     if (!pts || !pts.length) return;
     const col = mapCol(rawCol);
     if (fillArea && !dash) {
@@ -17240,11 +17541,33 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
     }
     ctx.save();
     ctx.strokeStyle = col;
-    ctx.lineWidth = dash ? th.thresholdWidth : th.curveWidth;
-    if (dash) ctx.setLineDash([7, 4]);
+    ctx.lineWidth = lineWidthOverride || (dash ? th.thresholdWidth : th.curveWidth);
+    if (Array.isArray(lineDashOverride)) ctx.setLineDash(lineDashOverride);
+    else if (dash) ctx.setLineDash([7, 4]);
     else if (!th.isLight) { ctx.shadowColor = col + '66'; ctx.shadowBlur = 7; }
     ctx.beginPath();
     pts.forEach(([x, y], i) => i ? ctx.lineTo(ax.sx(x), ax.sy(y)) : ctx.moveTo(ax.sx(x), ax.sy(y)));
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const band = (ax, upperPts, lowerPts, rawCol, opacity = 0.2) => {
+    if (!upperPts || !upperPts.length || !lowerPts || !lowerPts.length) return;
+    const col = mapCol(rawCol);
+    ctx.save();
+    ctx.beginPath();
+    upperPts.forEach(([x, y], i) => (i ? ctx.lineTo(ax.sx(x), ax.sy(y)) : ctx.moveTo(ax.sx(x), ax.sy(y))));
+    for (let i = lowerPts.length - 1; i >= 0; i--) {
+      ctx.lineTo(ax.sx(lowerPts[i][0]), ax.sy(lowerPts[i][1]));
+    }
+    ctx.closePath();
+    ctx.globalAlpha = th.isLight ? Math.min(0.28, opacity * 0.9) : opacity;
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.globalAlpha = th.isLight ? 0.42 : 0.34;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
     ctx.stroke();
     ctx.restore();
   };
@@ -17277,108 +17600,503 @@ function _setupCrispCanvasChart(canvas, cssHeight = 320) {
     ctx.restore();
   };
 
+  const hollowDots = (ax, pts, rawCol, r = 3.8) => {
+    if (!pts || !pts.length) return;
+    const col = mapCol(rawCol);
+    const stride = pts.length > 26 ? Math.max(1, Math.floor(pts.length / 20)) : 1;
+    ctx.save();
+    ctx.fillStyle = th.bg;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < pts.length; i++) {
+      if (i !== 0 && i !== pts.length - 1 && i % stride !== 0) continue;
+      const px = ax.sx(pts[i][0]);
+      const py = ax.sy(pts[i][1]);
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const diamondMarker = (ax, x, y, rawCol, lbl = '', d = 6.2) => {
+    const col = mapCol(rawCol);
+    const px = ax.sx(x), py = ax.sy(y);
+    ctx.save();
+    ctx.fillStyle = col;
+    if (!th.isLight) { ctx.shadowColor = col; ctx.shadowBlur = 9; }
+    ctx.beginPath();
+    ctx.moveTo(px, py - d);
+    ctx.lineTo(px + d, py);
+    ctx.lineTo(px, py + d);
+    ctx.lineTo(px - d, py);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = th.bg;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    if (lbl) {
+      ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+      const tw = ctx.measureText(lbl).width;
+      const bw = tw + 12, bh = 19;
+      const bx = Math.max(pad.l + 4, Math.min(W - pad.r - bw - 4, px + 9));
+      const by = Math.max(pad.t + 4, Math.min(pad.t + ph - bh - 4, py - 24));
+      ctx.fillStyle = th.isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(11, 18, 32, 0.94)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4); else ctx.rect(bx, by, bw, bh);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = th.text; ctx.textAlign = 'left';
+      ctx.fillText(lbl, bx + 6, by + 13);
+    }
+    ctx.restore();
+  };
+
+  const _escLeg = (s) => (typeof escapeHtml === 'function'
+    ? escapeHtml(String(s ?? ''))
+    : String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])));
+
   const setLegend = (legEl, items) => {
     if (!legEl) return;
     legEl.innerHTML = items.map(([c, t, d]) => {
       const col = mapCol(c);
-      return `<span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;"><span style="display:inline-block;width:18px;height:3.5px;border-radius:2px;background:${d ? 'transparent' : col};${d ? 'border-top:2.5px dashed ' + col + ';' : ''}"></span><span>${t}</span></span>`;
+      return `<span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;"><span style="display:inline-block;width:18px;height:3.5px;border-radius:2px;background:${d ? 'transparent' : col};${d ? 'border-top:2.5px dashed ' + col + ';' : ''}"></span><span>${_escLeg(t)}</span></span>`;
     }).join('');
   };
 
-  return { ctx, W, H, pad, pw, ph, drawAxes, plot, dot, setLegend };
+  return { ctx, W, H, pad, pw, ph, drawAxes, plot, band, dot, hollowDots, diamondMarker, setLegend };
+}
+
+function _resolveLitMlCurveContext(topic) {
+  const cur = (typeof readCurrentDashboardState === 'function') ? readCurrentDashboardState() : {};
+  const activeId = cur.activeModelId || (typeof activeModelId !== 'undefined' ? activeModelId : 'ensemble');
+  const catalog = _getLitCatalogList();
+  const selectedPaper = (litCompareSourceId && litCompareSourceId !== 'live_ref')
+    ? (catalog.find(p => p && p.id === litCompareSourceId) || null)
+    : null;
+
+  let hv = 370;
+  let ys = 980;
+  let uts = 1090;
+  let elongationPct = 8.5;
+  let densityPct = 99.6;
+  let condition = cur.postProcessing || 'As-Built';
+  let alphaLathWidthUm;
+  let htTempC;
+  let procCode = _normLitProcCode(cur.processId || (typeof currentProcess !== 'undefined' ? currentProcess : 'lpbf'));
+  let sourceTitle = 'RT Literature Reference Curves';
+  let mlLabel = 'ML-Predicted Constitutive Curve (Live Sliders)';
+
+  const ls = (typeof window !== 'undefined' && window.latestPhysicsState) ? window.latestPhysicsState : null;
+  if (selectedPaper && litCompareParamMode !== 'slider_params' && typeof comparePaperWithMlModels === 'function') {
+    const paperProc = _normLitProcCode(selectedPaper.process) || procCode;
+    procCode = paperProc;
+    const cmp = comparePaperWithMlModels(selectedPaper, Object.assign({}, cur, { processId: paperProc }));
+    const ev = cmp.evalAtPaper || {};
+    hv = (ev.hvModels && ev.hvModels[activeId] !== undefined) ? ev.hvModels[activeId] : (ev.hvEnsemble ?? hv);
+    ys = (ev.ysModels && ev.ysModels[activeId] !== undefined) ? ev.ysModels[activeId] : (ev.yieldStrength ?? ys);
+    uts = (ev.utsModels && ev.utsModels[activeId] !== undefined) ? ev.utsModels[activeId] : (ev.utsTabor ?? uts);
+    elongationPct = (ev.elModels && ev.elModels[activeId] !== undefined) ? ev.elModels[activeId] : (ev.elongationPct ?? elongationPct);
+    densityPct = ev.densityPct ?? densityPct;
+    condition = selectedPaper.postProc || selectedPaper.treatment || condition;
+    alphaLathWidthUm = ev.met && ev.met.lath ? ev.met.lath.alphaLathWidthUm : undefined;
+    htTempC = Number.isFinite(Number(selectedPaper.htTempC)) ? Number(selectedPaper.htTempC) : undefined;
+    sourceTitle = `${selectedPaper.id} — ${selectedPaper.author}`;
+    mlLabel = 'ML-Predicted Constitutive Curve (Paper Exact Params)';
+  } else {
+    if (ls && Number.isFinite(Number(ls.yieldStrength))) {
+      ys = Number(ls.yieldStrength);
+      uts = Number(ls.tensileStrength || Math.round(ys * 1.1));
+      elongationPct = Number(ls.elongationPct || 8.5);
+      densityPct = Number(ls.densityPct || 99.5);
+      condition = ls.post || condition;
+      alphaLathWidthUm = Number.isFinite(Number(ls.alphaLathWidthUm)) ? Number(ls.alphaLathWidthUm) : undefined;
+      hv = Number.isFinite(Number(ls.primaryHv))
+        ? Number(ls.primaryHv)
+        : ((typeof _lastCalcSnapshot !== 'undefined' && _lastCalcSnapshot && Number.isFinite(_lastCalcSnapshot.primaryHv))
+          ? Number(_lastCalcSnapshot.primaryHv)
+          : Math.round(uts / 2.95));
+    } else if (typeof computeDashboardModelPredictions === 'function') {
+      const ev = computeDashboardModelPredictions(cur);
+      hv = ev.hvModels?.[activeId] ?? ev.hvEnsemble ?? hv;
+      ys = ev.ysModels?.[activeId] ?? ev.yieldStrength ?? ys;
+      uts = ev.utsModels?.[activeId] ?? ev.utsTabor ?? uts;
+      elongationPct = ev.elModels?.[activeId] ?? ev.elongationPct ?? elongationPct;
+      densityPct = ev.densityPct ?? densityPct;
+      condition = ev.post || condition;
+      alphaLathWidthUm = ev.met && ev.met.lath ? ev.met.lath.alphaLathWidthUm : undefined;
+    }
+    if (selectedPaper) sourceTitle = `${selectedPaper.id} — ${selectedPaper.author} (vs. Live Sliders)`;
+  }
+
+  let piHalfWidthHv = (typeof _getModelPi95Hv === 'function') ? _getModelPi95Hv(activeId) : 17.2;
+  if (typeof CALIBRATED_VALIDATION_MATRIX !== 'undefined' && CALIBRATED_VALIDATION_MATRIX[activeId]) {
+    const vm = CALIBRATED_VALIDATION_MATRIX[activeId][procCode];
+    if (vm && vm.hardness_hv && Number.isFinite(vm.hardness_hv.pi95HalfWidth)) {
+      piHalfWidthHv = vm.hardness_hv.pi95HalfWidth;
+    }
+  }
+
+  const subMode = topic === 'Compression'
+    ? litPlotState.compMode
+    : (topic === 'Fatigue HCF/LCF' ? litPlotState.fatigueMode : (topic === 'Hardness' ? litPlotState.hvView : undefined));
+  const synth = window.Ti64Solvers && window.Ti64Solvers.synthesizeMlMechanicalCurve;
+  const mlCurve = (typeof synth === 'function')
+    ? synth({
+        hv, ys, uts, elongationPct, densityPct, piHalfWidthHv, condition,
+        testTempC: topic === 'Stress-Strain' ? Number(litPlotState.tempC || 25) : 25,
+        topic, subMode, alphaLathWidthUm, htTempC, label: mlLabel
+      })
+    : { supported: false, topic, label: mlLabel, points: [], upperPi: [], lowerPi: [], summary: { ysMpa: ys, utsMpa: uts, elongationPct, modulusMpa: 114000, relPiPct: 8 } };
+
+  return { selectedPaper, hv, ys, uts, elongationPct, densityPct, condition, alphaLathWidthUm, htTempC, piHalfWidthHv, sourceTitle, mlCurve };
+}
+
+function _renderLitTelemetryStrip(chips, doiPaper) {
+  const strip = document.getElementById('litTopicTelemetryStrip');
+  if (!strip) return;
+  strip.textContent = '';
+  for (let i = 0; i < chips.length; i++) {
+    const c = chips[i];
+    const el = document.createElement('span');
+    el.className = 'lit-telem-chip' + (c.tone ? ` is-${c.tone}` : '');
+    const kEl = document.createElement('span');
+    kEl.className = 'lit-telem-k';
+    kEl.textContent = c.k + ':';
+    const vEl = document.createElement('span');
+    vEl.className = 'lit-telem-v';
+    vEl.textContent = c.v;
+    el.appendChild(kEl);
+    el.appendChild(vEl);
+    strip.appendChild(el);
+  }
+  if (doiPaper && typeof extractPaperDoi === 'function' && typeof buildVerifiedDoiUrl === 'function') {
+    const cleanDoi = extractPaperDoi(doiPaper);
+    const doiUrl = cleanDoi ? buildVerifiedDoiUrl(cleanDoi) : '';
+    if (doiUrl) {
+      const a = document.createElement('a');
+      a.className = 'lit-telem-doi-link';
+      a.href = doiUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', `Open source paper DOI ${cleanDoi} in a new tab`);
+      a.textContent = `DOI: ${cleanDoi} ↗`;
+      strip.appendChild(a);
+    }
+  }
+}
+
+function _fmtSignedDelta(val, unit, decimals = 0) {
+  if (val === null || val === undefined || !Number.isFinite(val)) return 'N/A';
+  const sign = val > 0 ? '+' : '';
+  return `${sign}${val.toFixed(decimals)}${unit ? ' ' + unit : ''}`;
 }
 
 function drawLitTopicGraph() {
   const canvas = document.getElementById('litTopicCanvas');
   if (!canvas) return;
+  const selSource = document.getElementById('litCompareSourceSelect');
+  if (selSource && selSource.options.length <= 1 && _getLitCatalogList().length > 0) {
+    populateLitCompareSources();
+  }
+  _syncLitCompareToolbarUi();
+
   const topic = activeLitPlotTopic || 'Stress-Strain';
   const ctrlBox = document.getElementById('litTopicControlBox');
   const noteEl = document.getElementById('litTopicNote');
   const legEl = document.getElementById('litTopicLegend');
 
-  const ch = _setupCrispCanvasChart(canvas, 270);
-  const { ctx, drawAxes, plot, setLegend } = ch;
+  const ch = _setupCrispCanvasChart(canvas, 285);
+  const { ctx, drawAxes, plot, band, dot, hollowDots, diamondMarker, setLegend } = ch;
   const setLeg = (arr) => setLegend(legEl, arr);
+
+  const ctxMl = _resolveLitMlCurveContext(topic);
+  const mlCurve = ctxMl.mlCurve;
+  const showMl = Boolean(litMlCompareEnabled && mlCurve && mlCurve.supported);
+
+  // Re-evaluate uploaded CSV against currently active topic so axis units always match
+  let activeCsv = null;
+  let csvTopicWarning = null;
+  if (_litUploadedCsv && _litUploadedCsv.rawText) {
+    const parser = window.Ti64Solvers && window.Ti64Solvers.parseExperimentalCurveCsv;
+    if (typeof parser === 'function') {
+      const reParsed = parser(_litUploadedCsv.rawText, { topic, fileBytes: _litUploadedCsv.fileBytes });
+      if (reParsed.valid) activeCsv = reParsed;
+      else csvTopicWarning = reParsed.error;
+    }
+  }
+
+  let legendItems = [];
+  let matchedRefCurve = null; // { name, points, meta }
+  let activeAx = null;
+  let scalarRefHv = null;
+  let paperAnchorsCount = 0;
+
+  const isHipCond = /hip/i.test(ctxMl.condition || '');
 
   if (topic === 'Stress-Strain') {
     if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select tensile test temperature" onchange="setLitTopicSubMode('tempC',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="25" ${litPlotState.tempC==='25'?'selected':''}>25 °C (RT)</option><option value="400" ${litPlotState.tempC==='400'?'selected':''}>400 °C</option><option value="600" ${litPlotState.tempC==='600'?'selected':''}>600 °C</option></select>`;
     const tc = Number(litPlotState.tempC), tf = tc===25?1:(tc===400?0.72:0.46), ef = tc===25?1:(tc===400?1.3:1.8), Ef = tc===25?114000:(tc===400?94000:78000);
-    const ax = drawAxes(0, 0.22, 0, 1400, 'True Strain (ε_T)', 'True Stress σ_T (MPa)', [0,0.05,0.1,0.15,0.2], [0,350,700,1050,1400], v => v.toFixed(2));
+    const maxDataY = Math.max(
+      1400,
+      showMl ? Math.max(...mlCurve.upperPi.map(p => p[1]), 1400) : 1400,
+      activeCsv ? Math.max(...activeCsv.points.map(p => p[1]), 1400) : 1400
+    );
+    const yMax = Math.ceil(maxDataY / 100) * 100;
+    const xMax = Math.max(0.22, activeCsv ? Math.min(0.4, Math.ceil(Math.max(...activeCsv.points.map(p => p[0])) * 20) / 20 + 0.02) : 0.22);
+    const ax = drawAxes(0, xMax, 0, yMax, 'True Strain (ε_T)', 'True Stress σ_T (MPa)', [0, 0.05, 0.1, 0.15, 0.2], [0, Math.round(yMax*0.25), Math.round(yMax*0.5), Math.round(yMax*0.75), yMax], v => v.toFixed(2));
+    activeAx = ax;
     const gen = (ys0, K, n, eMax) => Array.from({length:70}, (_,i)=>{ const e=(i/69)*Math.min(0.21,eMax*ef), ey=ys0*tf/Ef; return [e, e<=ey?e*Ef:ys0*tf+K*tf*Math.pow(Math.max(1e-6,e-ey),n)]; });
-    plot(ax, gen(1060,420,0.48,0.075), '#fb7185');
-    plot(ax, gen(870,560,0.56,0.145), '#38bdf8');
-    plot(ax, gen(840,520,0.58,0.16), '#34d399');
-    setLeg([['#fb7185',`LPBF As-Built (α') @ ${tc}°C`], ['#38bdf8',`LPBF + HIP (920°C) @ ${tc}°C`], ['#34d399',`Wrought Mill-Annealed @ ${tc}°C`]]);
+    const cAsb = gen(1060,420,0.48,0.075);
+    const cHip = gen(870,560,0.56,0.145);
+    const cWro = gen(840,520,0.58,0.16);
+    plot(ax, cAsb, '#fb7185');
+    plot(ax, cHip, '#38bdf8');
+    plot(ax, cWro, '#34d399');
+    legendItems = [['#fb7185',`LPBF As-Built (α') @ ${tc}°C`], ['#38bdf8',`LPBF + HIP (920°C) @ ${tc}°C`], ['#34d399',`Wrought Mill-Annealed @ ${tc}°C`]];
+    matchedRefCurve = isHipCond
+      ? { name: `LPBF + HIP @ ${tc}°C`, points: cHip, meta: { ysMpa: Math.round(870*tf), utsMpa: Math.round(cHip[cHip.length-1][1]), elongationPct: Number((14.5*ef).toFixed(1)) } }
+      : { name: `LPBF As-Built @ ${tc}°C`, points: cAsb, meta: { ysMpa: Math.round(1060*tf), utsMpa: Math.round(cAsb[cAsb.length-1][1]), elongationPct: Number((7.5*ef).toFixed(1)) } };
     if (noteEl) noteEl.innerText = 'True stress-strain curves (El-Magd 2006; Vrancken 2012; Wang Z. 2018): Fine α\' martensite raises flow stress above 1100 MPa at RT; HIP α+β basketweave doubles true fracture strain.';
   } else if (topic === 'Eng. Stress-Strain') {
     if (ctrlBox) ctrlBox.innerHTML = `<label style="color:var(--chart-text);cursor:pointer;"><input type="checkbox" aria-label="Overlay True Stress-Strain Curve" ${litPlotState.showTrue?'checked':''} onchange="setLitTopicSubMode('showTrue',this.checked)"> Overlay True σ_T</label>`;
-    const ax = drawAxes(0, 0.18, 0, 1250, 'Strain (ε)', 'Stress (MPa)', [0,0.04,0.08,0.12,0.16], [0,300,600,900,1200], v => v.toFixed(2));
+    const yMax = Math.ceil(Math.max(1250, showMl ? Math.max(...mlCurve.upperPi.map(p => p[1]), 1250) : 1250, activeCsv ? Math.max(...activeCsv.points.map(p => p[1]), 1250) : 1250) / 100) * 100;
+    const ax = drawAxes(0, 0.18, 0, yMax, 'Strain (ε)', 'Stress (MPa)', [0,0.04,0.08,0.12,0.16], [0,300,600,900,yMax], v => v.toFixed(2));
+    activeAx = ax;
     const eng = (ys, uts, eU, eF) => { const p=[], tp=[], E=114000, ey=ys/E; for(let i=0;i<=80;i++){ const e=(i/80)*eF; let s=e<=ey?e*E:(e<=eU?ys+(uts-ys)*Math.pow((e-ey)/(eU-ey),0.42):uts-uts*0.24*Math.pow((e-eU)/(eF-eU),1.55)); if(e<=eU&&e>ey) tp.push([Math.log(1+e),s*(1+e)]); p.push([e,s]); } return {p,tp}; };
     const asb = eng(1055,1145,0.048,0.072), hip = eng(865,965,0.078,0.152);
     plot(ax, asb.p, '#fb7185'); plot(ax, hip.p, '#38bdf8');
-    const leg = [['#fb7185','Eng. Curve: LPBF As-Built'], ['#38bdf8','Eng. Curve: LPBF + HIP (Considère UTS @ 0.078)']];
-    if (litPlotState.showTrue) { plot(ax, hip.tp, '#34d399', true); leg.push(['#34d399','True σ_T = σ_e(1+ε_e) up to necking']); }
-    setLeg(leg);
+    legendItems = [['#fb7185','Eng. Curve: LPBF As-Built'], ['#38bdf8','Eng. Curve: LPBF + HIP (Considère UTS @ 0.078)']];
+    if (litPlotState.showTrue) { plot(ax, hip.tp, '#34d399', true); legendItems.push(['#34d399','True σ_T = σ_e(1+ε_e) up to necking']); }
+    matchedRefCurve = isHipCond
+      ? { name: 'Eng. LPBF + HIP', points: hip.p, meta: { ysMpa: 865, utsMpa: 965, elongationPct: 15.2 } }
+      : { name: 'Eng. LPBF As-Built', points: asb.p, meta: { ysMpa: 1055, utsMpa: 1145, elongationPct: 7.2 } };
     if (noteEl) noteEl.innerText = 'Engineering σ_e vs ε_e (Saboori 2016; Xiao 2012; Mirone 2020): Low uniform hardening causes early necking onset near ε ≈ 5–8% followed by geometric softening to fracture.';
   } else if (topic === 'Compression') {
     if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select compression test mode" onchange="setLitTopicSubMode('compMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="rate" ${litPlotState.compMode==='rate'?'selected':''}>Strain Rate (RT vs SHPB)</option><option value="hot" ${litPlotState.compMode==='hot'?'selected':''}>Hot Working (650–950°C)</option></select>`;
     if (litPlotState.compMode === 'rate') {
-      const ax = drawAxes(0, 0.35, 0, 1750, 'Compressive Strain (ε_c)', 'Flow Stress (MPa)', [0,0.08,0.16,0.24,0.32], [0,400,800,1200,1600], v => v.toFixed(2));
+      const yMax = Math.ceil(Math.max(1750, showMl ? Math.max(...mlCurve.upperPi.map(p => p[1]), 1750) : 1750, activeCsv ? Math.max(...activeCsv.points.map(p => p[1]), 1750) : 1750) / 100) * 100;
+      const ax = drawAxes(0, 0.35, 0, yMax, 'Compressive Strain (ε_c)', 'Flow Stress (MPa)', [0,0.08,0.16,0.24,0.32], [0,400,800,1200,yMax], v => v.toFixed(2));
+      activeAx = ax;
       const jc = (C, ed, ts) => Array.from({length:60}, (_,i)=>{ const e=(i/59)*0.34; return [e, e<0.009?e*116000:(980+520*Math.pow(e-0.009,0.38))*(1+C*Math.log(ed/0.001))*(1-ts*Math.max(0,e-0.04))]; });
-      plot(ax, jc(0.018,0.001,0), '#38bdf8'); plot(ax, jc(0.022,1,0.08), '#34d399'); plot(ax, jc(0.024,1500,0.38), '#fb7185');
-      setLeg([['#38bdf8','Quasi-Static 0.001 s⁻¹'], ['#34d399','Intermediate 1 s⁻¹'], ['#fb7185','SHPB Dynamic 1500 s⁻¹ (adiabatic softening)']]);
+      const qs = jc(0.018,0.001,0);
+      plot(ax, qs, '#38bdf8'); plot(ax, jc(0.022,1,0.08), '#34d399'); plot(ax, jc(0.024,1500,0.38), '#fb7185');
+      legendItems = [['#38bdf8','Quasi-Static 0.001 s⁻¹'], ['#34d399','Intermediate 1 s⁻¹'], ['#fb7185','SHPB Dynamic 1500 s⁻¹ (adiabatic softening)']];
+      matchedRefCurve = { name: 'Quasi-Static Compression 0.001 s⁻¹', points: qs, meta: { ysMpa: 980 } };
     } else {
       const ax = drawAxes(0, 0.65, 0, 600, 'Compressive Strain (ε_c)', 'Hot Flow Stress (MPa)', [0,0.15,0.3,0.45,0.6], [0,150,300,450,600], v => v.toFixed(2));
+      activeAx = ax;
       const hot = (pk, ss) => Array.from({length:60}, (_,i)=>{ const e=(i/59)*0.62; return [e, e<0.04?pk*(e/0.04):ss+(pk-ss)*Math.exp(-(e-0.04)*5.2)]; });
-      plot(ax, hot(480,345), '#fb7185'); plot(ax, hot(265,165), '#fbbf24'); plot(ax, hot(115,72), '#38bdf8');
-      setLeg([['#fb7185','650 °C (0.1 s⁻¹)'], ['#fbbf24','850 °C (α-lamellar globularization)'], ['#38bdf8','950 °C (Near β-transus)']]);
+      const h650 = hot(480,345);
+      plot(ax, h650, '#fb7185'); plot(ax, hot(265,165), '#fbbf24'); plot(ax, hot(115,72), '#38bdf8');
+      legendItems = [['#fb7185','650 °C (0.1 s⁻¹)'], ['#fbbf24','850 °C (α-lamellar globularization)'], ['#38bdf8','950 °C (Near β-transus)']];
+      matchedRefCurve = { name: 'Hot Compression 650 °C', points: h650, meta: { ysMpa: 480 } };
     }
     if (noteEl) noteEl.innerText = 'Uniaxial & SHPB Compression (Semiatin 1999/2001; Seo 2005; Cai 2011): Avoids tensile necking; dynamic globularization & adiabatic shear govern high-rate / elevated-temperature softening.';
   } else if (topic === 'Fatigue HCF/LCF') {
     if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select fatigue analysis mode" onchange="setLitTopicSubMode('fatigueMode',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="hcf" ${litPlotState.fatigueMode==='hcf'?'selected':''}>HCF S–N (Basquin)</option><option value="lcf" ${litPlotState.fatigueMode==='lcf'?'selected':''}>LCF ε_a–2N_f (Coffin-Manson)</option></select>`;
     if (litPlotState.fatigueMode === 'hcf') {
-      const ax = drawAxes(4, 7.2, 150, 950, 'log10 Cycles to Failure (N_f)', 'Stress Amplitude σ_a (MPa)', [4,5,6,7], [200,400,600,800], v => `10^${v}`);
+      const yMax = Math.ceil(Math.max(950, showMl ? Math.max(...mlCurve.upperPi.map(p => p[1]), 950) : 950, activeCsv ? Math.max(...activeCsv.points.map(p => p[1]), 950) : 950) / 50) * 50;
+      const ax = drawAxes(4, 7.2, 150, yMax, 'log10 Cycles to Failure (N_f)', 'Stress Amplitude σ_a (MPa)', [4,5,6,7], [200,400,600,800], v => `10^${v}`);
+      activeAx = ax;
       const sn = (sf, b, lim) => Array.from({length:32}, (_,i)=>{ const x=4+i*0.1; return [x, Math.max(lim, sf*Math.pow(2*Math.pow(10,x), b))]; });
-      plot(ax, sn(1420,-0.068,520), '#34d399'); plot(ax, sn(1320,-0.088,390), '#38bdf8'); plot(ax, sn(1220,-0.115,230), '#fb7185');
-      setLeg([['#34d399','HIP + Machined / LSP (~520 MPa)'], ['#38bdf8','SR + Machined LPBF (~390 MPa)'], ['#fb7185','As-Built Rough LPBF (~230 MPa defect-limited)']]);
+      const snHip = sn(1420,-0.068,520), snSr = sn(1320,-0.088,390), snAsb = sn(1220,-0.115,230);
+      plot(ax, snHip, '#34d399'); plot(ax, snSr, '#38bdf8'); plot(ax, snAsb, '#fb7185');
+      legendItems = [['#34d399','HIP + Machined / LSP (~520 MPa)'], ['#38bdf8','SR + Machined LPBF (~390 MPa)'], ['#fb7185','As-Built Rough LPBF (~230 MPa defect-limited)']];
+      matchedRefCurve = isHipCond
+        ? { name: 'HIP + Machined S–N', points: snHip, meta: {} }
+        : { name: 'As-Built LPBF S–N', points: snAsb, meta: {} };
     } else {
       const ax = drawAxes(1.5, 6, 0.001, 0.025, 'log10 Reversals (2N_f)', 'Strain Amplitude ε_a', [2,3,4,5,6], [0.005,0.01,0.015,0.02,0.025], v => `10^${v}`, v => v.toFixed(3));
+      activeAx = ax;
       const el=[], pl=[], tot=[]; for(let i=0;i<=42;i++){ const x=1.6+i*0.1, rev=Math.pow(10,x), ee=(1380/114000)*Math.pow(rev,-0.085), ep=0.28*Math.pow(rev,-0.58); el.push([x,ee]); pl.push([x,ep]); tot.push([x,Math.min(0.0245,ee+ep)]); }
       plot(ax, tot, '#38bdf8'); plot(ax, pl, '#fb7185', true); plot(ax, el, '#34d399', true);
-      setLeg([['#38bdf8','Total Strain ε_a'], ['#fb7185','LCF Plastic (Coffin-Manson)'], ['#34d399','HCF Elastic (Basquin)']]);
+      legendItems = [['#38bdf8','Total Strain ε_a'], ['#fb7185','LCF Plastic (Coffin-Manson)'], ['#34d399','HCF Elastic (Basquin)']];
+      matchedRefCurve = { name: 'Total Strain LCF', points: tot, meta: {} };
     }
     if (noteEl) noteEl.innerText = 'HCF & LCF (Nalla 2003; Altenberger 2012; Benedetti 2018): Surface treatments (LSP/deep rolling) & HIP close subsurface pores and boost endurance strength above 500 MPa.';
   } else if (topic === 'Creep') {
     if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select creep plot mode" onchange="setLitTopicSubMode('creepView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="strain-time" ${litPlotState.creepView==='strain-time'?'selected':''}>3-Stage ε vs t</option><option value="norton" ${litPlotState.creepView==='norton'?'selected':''}>Norton log ε̇_s vs log σ</option></select>`;
     if (litPlotState.creepView === 'strain-time') {
       const ax = drawAxes(0, 120, 0, 6.5, 'Creep Time t (h)', 'Creep Strain ε_cr (%)', [0,30,60,90,120], [0,1.5,3,4.5,6], v => String(v), v => v.toFixed(1));
+      activeAx = ax;
       const cr = (p0, r, tr) => Array.from({length:65}, (_,i)=>{ const t=(i/64)*Math.min(118,tr); return [t, Math.min(6.3, p0*(1-Math.exp(-t/8))+r*t+(t>tr*0.72?2.4*Math.pow((t-tr*0.72)/(tr*0.28),2.3):0))]; });
       plot(ax, cr(0.35,0.011,130), '#34d399'); plot(ax, cr(0.55,0.024,102), '#38bdf8'); plot(ax, cr(0.75,0.048,72), '#fb7185');
-      setLeg([['#34d399','500 °C / 350 MPa (Heat-Treated Lamellar)'], ['#38bdf8','550 °C / 350 MPa (Mill-Annealed)'], ['#fb7185','600 °C / 350 MPa (Tertiary creep onset)']]);
+      legendItems = [['#34d399','500 °C / 350 MPa (Heat-Treated Lamellar)'], ['#38bdf8','550 °C / 350 MPa (Mill-Annealed)'], ['#fb7185','600 °C / 350 MPa (Tertiary creep onset)']];
     } else {
       const ax = drawAxes(2.2, 2.75, -8.5, -3.5, 'Stress σ (MPa, log axis)', 'log10 Steady Creep Rate (1/h)', [2.3,2.45,2.6,2.7], [-8,-6.5,-5,-3.5], v => String(Math.round(Math.pow(10,v))), v => `10^${v}`);
+      activeAx = ax;
       plot(ax, [[2.25,-19.2+4.8*2.25],[2.72,-19.2+4.8*2.72]], '#34d399');
       plot(ax, [[2.25,-17.8+4.8*2.25],[2.72,-17.8+4.8*2.72]], '#38bdf8');
       plot(ax, [[2.25,-16.4+4.8*2.25],[2.72,-16.4+4.8*2.72]], '#fb7185');
-      setLeg([['#34d399','500 °C (n ≈ 4.8)'], ['#38bdf8','550 °C (n ≈ 4.8)'], ['#fb7185','600 °C (Dislocation climb power-law)']]);
+      legendItems = [['#34d399','500 °C (n ≈ 4.8)'], ['#38bdf8','550 °C (n ≈ 4.8)'], ['#fb7185','600 °C (Dislocation climb power-law)']];
     }
     if (noteEl) noteEl.innerText = 'Creep Behavior (Barboza 2004/2006; Kim 2018; Reis 2005): Lamellar α+β microstructures retard Stage II steady-state creep rate relative to fine quenched α\' LPBF.';
   } else {
     if (ctrlBox) ctrlBox.innerHTML = `<select aria-label="Select hardness plot view" onchange="setLitTopicSubMode('hvView',this.value)" style="background:var(--chart-panel);color:var(--chart-text);border:1px solid var(--chart-border);border-radius:6px;padding:3px 6px;"><option value="temp" ${litPlotState.hvView==='temp'?'selected':''}>Heat-Treatment Temp vs HV</option><option value="hallpetch" ${litPlotState.hvView==='hallpetch'?'selected':''}>Hall-Petch λ_α⁻½ vs HV</option></select>`;
+    const spHv = (showMl && mlCurve.scalarPoint) ? mlCurve.scalarPoint : null;
+    const hvTop = Math.max(430, spHv ? Math.ceil((spHv.y + spHv.piHalfWidth + 10) / 10) * 10 : 430, activeCsv ? Math.ceil((Math.max(...activeCsv.points.map(p => p[1])) + 10) / 10) * 10 : 430);
     if (litPlotState.hvView === 'temp') {
-      const ax = drawAxes(0, 1000, 290, 430, 'Heat-Treatment Temp (°C)', 'Vickers Hardness (HV 0.5)', [0,200,400,600,800,1000], [300,340,380,420]);
-      plot(ax, [[25,398],[300,402],[500,414],[650,364],[730,346],[850,336],[920,332]], '#fb7185');
+      const ax = drawAxes(0, 1000, 290, hvTop, 'Heat-Treatment Temp (°C)', 'Vickers Hardness (HV 0.5)', [0,200,400,600,800,1000], [300,340,380,420]);
+      activeAx = ax;
+      const lpbfHv = [[25,398],[300,402],[500,414],[650,364],[730,346],[850,336],[920,332]];
+      plot(ax, lpbfHv, '#fb7185');
       plot(ax, [[25,326],[300,328],[500,352],[650,332],[730,324],[850,318],[920,314]], '#38bdf8');
-      setLeg([['#fb7185','LPBF Ti-6Al-4V (As-Built α\' -> Aging Peak -> SR/Anneal/HIP)'], ['#38bdf8','Wrought Mill-Annealed Baseline']]);
+      legendItems = [['#fb7185','LPBF Ti-6Al-4V (As-Built α\' -> Aging Peak -> SR/Anneal/HIP)'], ['#38bdf8','Wrought Mill-Annealed Baseline']];
+      scalarRefHv = isHipCond ? 332 : 398;
     } else {
-      const ax = drawAxes(0.45, 1.65, 300, 420, 'Hall-Petch λ_α⁻¹/² (μm⁻¹/²)', 'Vickers Hardness (HV)', [0.5,0.8,1.1,1.4], [300,340,380,420], v => v.toFixed(2));
+      const ax = drawAxes(0.45, 1.65, 290, hvTop, 'Hall-Petch λ_α⁻¹/² (μm⁻¹/²)', 'Vickers Hardness (HV)', [0.5,0.8,1.1,1.4], [300,340,380,420], v => v.toFixed(2));
+      activeAx = ax;
       plot(ax, [[0.5, 282+78*0.5], [1.58, 282+78*1.58]], '#34d399');
       [[1.49,398,'As-Built'],[1.0,360,'SR 650°C'],[0.76,342,'Anneal'],[0.58,329,'HIP']].forEach(([x,y,l])=>{ ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.arc(ax.sx(x),ax.sy(y),4,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#cbd5e1'; ctx.fillText(l,ax.sx(x)-18,ax.sy(y)-8); });
-      setLeg([['#34d399','Hall-Petch + Tabor HV Scaling'], ['#38bdf8','AM Post-Processing States']]);
+      legendItems = [['#34d399','Hall-Petch + Tabor HV Scaling'], ['#38bdf8','AM Post-Processing States']];
+      scalarRefHv = isHipCond ? 329 : 398;
     }
     if (noteEl) noteEl.innerText = 'Vickers Microhardness (Tan 2015; Wu 2016; Lu 2020): High hardness in as-built LPBF (~400 HV) relaxes monotonically with α-lath Ostwald coarsening from SR to HIP (~330 HV).';
   }
+
+  // Overlay Live / Paper ML Constitutive Curve + 95% PI Band
+  if (showMl && activeAx) {
+    if (mlCurve.isScalar && mlCurve.scalarPoint) {
+      const sp = mlCurve.scalarPoint;
+      const clampedX = Math.max(0.5, sp.x);
+      const loY = Math.max(290, sp.y - sp.piHalfWidth);
+      const hiY = sp.y + sp.piHalfWidth;
+      plot(activeAx, [[clampedX, loY], [clampedX, hiY]], '#fbbf24', false, false, 2.5);
+      dot(activeAx, clampedX, sp.y, '#fbbf24', 6.2, `ML ${Math.round(sp.y)}±${Math.round(sp.piHalfWidth)} HV`);
+    } else if (mlCurve.points && mlCurve.points.length > 0) {
+      if (mlCurve.upperPi.length > 0 && mlCurve.lowerPi.length > 0) {
+        band(activeAx, mlCurve.upperPi, mlCurve.lowerPi, '#fbbf24', 0.22);
+      }
+      plot(activeAx, mlCurve.points, '#fbbf24', true, false, 3.25, [8, 5]);
+      if (mlCurve.anchors && mlCurve.anchors.ysPoint) {
+        dot(activeAx, mlCurve.anchors.ysPoint[0], mlCurve.anchors.ysPoint[1], '#fbbf24', 5.0);
+      }
+      if (mlCurve.anchors && mlCurve.anchors.utsPoint) {
+        dot(activeAx, mlCurve.anchors.utsPoint[0], mlCurve.anchors.utsPoint[1], '#fbbf24', 5.4);
+      }
+      if (mlCurve.anchors && mlCurve.anchors.fracturePoint) {
+        dot(activeAx, mlCurve.anchors.fracturePoint[0], mlCurve.anchors.fracturePoint[1], '#fbbf24', 4.8);
+      }
+    }
+    legendItems.push(['#fbbf24', `${mlCurve.label} + 95% PI`, true]);
+  }
+
+  // Overlay Paper Experimental Anchors (never fabricate full curves)
+  if (ctxMl.selectedPaper && activeAx) {
+    const sp = ctxMl.selectedPaper;
+    const pYs = Number(sp.ys ?? sp.ys_mpa);
+    const pUts = Number(sp.uts ?? sp.uts_mpa);
+    const pEl = Number(sp.el ?? sp.elongation_pct);
+    const pHv = Number(sp.hv ?? sp.hardness_hv);
+    if (topic === 'Stress-Strain' || topic === 'Eng. Stress-Strain') {
+      const mod = mlCurve.summary ? mlCurve.summary.modulusMpa : 114000;
+      if (Number.isFinite(pYs) && pYs > 0) {
+        diamondMarker(activeAx, (pYs / mod) + 0.002, pYs, '#22d3ee', `Paper YS ${Math.round(pYs)}`);
+        paperAnchorsCount++;
+      }
+      if (Number.isFinite(pUts) && pUts > 0) {
+        const utsX = Number.isFinite(pEl) && pEl > 0 ? Math.min(0.20, Math.max(0.015, (pEl / 100) * 0.65)) : 0.055;
+        diamondMarker(activeAx, utsX, pUts, '#22d3ee', `Paper UTS ${Math.round(pUts)}`);
+        paperAnchorsCount++;
+      }
+    } else if (topic === 'Hardness' && Number.isFinite(pHv) && pHv > 0) {
+      const hx = litPlotState.hvView === 'temp'
+        ? (Number.isFinite(Number(sp.htTempC)) ? Number(sp.htTempC) : 25)
+        : 1.05;
+      diamondMarker(activeAx, hx, pHv, '#22d3ee', `Paper ${Math.round(pHv)} HV`);
+      paperAnchorsCount++;
+    }
+    if (paperAnchorsCount > 0) {
+      legendItems.push(['#22d3ee', 'Paper Experimental Anchors']);
+    }
+  }
+
+  // Overlay Uploaded Experimental CSV Curve
+  if (activeCsv && activeCsv.valid && activeAx) {
+    plot(activeAx, activeCsv.points, '#c084fc', false, false, 3.0);
+    hollowDots(activeAx, activeCsv.points, '#c084fc', 3.8);
+    legendItems.push(['#c084fc', `Uploaded: ${_litUploadedCsv.name}`]);
+  }
+
+  setLeg(legendItems);
+
+  // Build Live Residual & Benchmark Telemetry Strip
+  const chips = [];
+  if (topic === 'Creep') {
+    chips.push({ k: 'ML Surrogate', v: mlCurve.reason || 'Literature Reference Only — No ML Creep Surrogate', tone: 'warn' });
+    chips.push({ k: 'Source', v: ctxMl.sourceTitle });
+    if (csvTopicWarning) chips.push({ k: 'CSV Notice', v: csvTopicWarning, tone: 'warn' });
+    _renderLitTelemetryStrip(chips, ctxMl.selectedPaper);
+    return;
+  }
+
+  chips.push({ k: 'Target', v: activeCsv ? `CSV: ${_litUploadedCsv.name}` : ctxMl.sourceTitle });
+
+  const residualFn = window.Ti64Solvers && window.Ti64Solvers.computeCurveResiduals;
+  if (showMl && !mlCurve.isScalar) {
+    if (activeCsv && activeCsv.valid && typeof residualFn === 'function') {
+      const res = residualFn(activeCsv.points, mlCurve, {
+        ysMpa: activeCsv.ysMpa,
+        utsMpa: activeCsv.utsMpa,
+        elongationPct: activeCsv.elongationPct
+      });
+      if (res.overlapCount > 0 && res.rmseMpa !== null) {
+        chips.push({ k: 'Curve RMSE', v: `${res.rmseMpa.toFixed(1)} MPa`, tone: res.rmseMpa <= 75 ? 'good' : 'warn' });
+        chips.push({ k: 'MAE', v: `${res.maeMpa.toFixed(1)} MPa` });
+        if (res.withinPi95Pct !== null) {
+          chips.push({ k: '95% PI Coverage', v: `${Math.round(res.withinPi95Pct)}%`, tone: res.withinPi95Pct >= 75 ? 'good' : 'warn' });
+        }
+      } else {
+        chips.push({ k: 'Curve Overlap', v: 'Disjoint strain ranges' });
+      }
+      if (res.deltaYsMpa !== null) chips.push({ k: 'ΔYS (ML−Exp)', v: _fmtSignedDelta(res.deltaYsMpa, 'MPa') });
+      if (res.deltaUtsMpa !== null) chips.push({ k: 'ΔUTS (ML−Exp)', v: _fmtSignedDelta(res.deltaUtsMpa, 'MPa') });
+      if (res.deltaElongPct !== null) chips.push({ k: 'ΔElong', v: _fmtSignedDelta(res.deltaElongPct, '%', 1) });
+    } else if (ctxMl.selectedPaper) {
+      const sp = ctxMl.selectedPaper;
+      const pYs = Number(sp.ys ?? sp.ys_mpa);
+      const pUts = Number(sp.uts ?? sp.uts_mpa);
+      const pEl = Number(sp.el ?? sp.elongation_pct);
+      if (Number.isFinite(pYs) && pYs > 0) chips.push({ k: 'ΔYS (ML−Paper)', v: _fmtSignedDelta(ctxMl.ys - pYs, 'MPa') });
+      if (Number.isFinite(pUts) && pUts > 0) chips.push({ k: 'ΔUTS (ML−Paper)', v: _fmtSignedDelta(ctxMl.uts - pUts, 'MPa') });
+      if (Number.isFinite(pEl) && pEl > 0) chips.push({ k: 'ΔElong', v: _fmtSignedDelta(ctxMl.elongationPct - pEl, '%', 1) });
+      chips.push({ k: 'ML Pred', v: `YS ${Math.round(ctxMl.ys)} / UTS ${Math.round(ctxMl.uts)} MPa / ${ctxMl.elongationPct.toFixed(1)}%` });
+    } else if (matchedRefCurve && typeof residualFn === 'function') {
+      const res = residualFn(matchedRefCurve.points, mlCurve, matchedRefCurve.meta);
+      if (res.overlapCount > 0 && res.rmseMpa !== null) {
+        const uUnit = topic === 'Fatigue HCF/LCF' ? (litPlotState.fatigueMode === 'lcf' ? '' : ' MPa') : ' MPa';
+        chips.push({ k: `vs ${matchedRefCurve.name} RMSE`, v: `${res.rmseMpa.toFixed(topic === 'Fatigue HCF/LCF' && litPlotState.fatigueMode === 'lcf' ? 4 : 1)}${uUnit}` });
+      }
+      if (res.deltaYsMpa !== null) chips.push({ k: 'ΔYS', v: _fmtSignedDelta(res.deltaYsMpa, 'MPa') });
+      if (res.deltaUtsMpa !== null) chips.push({ k: 'ΔUTS', v: _fmtSignedDelta(res.deltaUtsMpa, 'MPa') });
+      if (res.deltaElongPct !== null) chips.push({ k: 'ΔElong', v: _fmtSignedDelta(res.deltaElongPct, '%', 1) });
+      if (res.withinPi95Pct !== null) chips.push({ k: '95% PI Match', v: `${Math.round(res.withinPi95Pct)}%`, tone: res.withinPi95Pct >= 70 ? 'good' : undefined });
+    }
+  } else if (topic === 'Hardness' && showMl && mlCurve.scalarPoint) {
+    const spHv = mlCurve.scalarPoint;
+    chips.push({ k: 'ML Hardness', v: `${Math.round(spHv.y)} ± ${Math.round(spHv.piHalfWidth)} HV` });
+    const targetHv = ctxMl.selectedPaper && Number.isFinite(Number(ctxMl.selectedPaper.hv ?? ctxMl.selectedPaper.hardness_hv))
+      ? Number(ctxMl.selectedPaper.hv ?? ctxMl.selectedPaper.hardness_hv)
+      : scalarRefHv;
+    if (Number.isFinite(targetHv) && targetHv > 0) {
+      const dHv = spHv.y - targetHv;
+      chips.push({ k: 'ΔHV', v: _fmtSignedDelta(dHv, 'HV', 1), tone: Math.abs(dHv) <= spHv.piHalfWidth ? 'good' : 'warn' });
+    }
+  } else {
+    chips.push({ k: 'ML Overlay', v: 'Hidden (click Compare with ML to enable)' });
+  }
+
+  if (csvTopicWarning) {
+    chips.push({ k: 'Uploaded CSV', v: `Excluded for ${topic}: ${csvTopicWarning}`, tone: 'warn' });
+  }
+
+  _renderLitTelemetryStrip(chips, ctxMl.selectedPaper);
 }
+window.drawLitTopicGraph = drawLitTopicGraph;
 window.drawLitTopicGraph = drawLitTopicGraph;
 
 // =========================================================================
