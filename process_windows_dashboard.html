@@ -1,18 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>
 (function () {
   try {
-    var t = localStorage.getItem('matsci-theme') || localStorage.getItem('snow_theme') || '';
-    if (!t && typeof window.matchMedia === 'function') {
-      t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    }
-    t = t === 'light' ? 'light' : 'dark';
-    document.documentElement.className = t;
-    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.className = 'dark';
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('matsci-theme', 'dark');
+    localStorage.setItem('snow_theme', 'dark');
   } catch (e) {}
 })();
 </script>
@@ -3984,13 +3981,6 @@ window.addEventListener('click', function(e) {
         </button>
       <span class="counter-pill status-pill-online" id="liveStatusBadge"><span class="romer-beacon" aria-hidden="true"></span>Platform Online</span>
       <span class="counter-pill status-pill-synced" id="supabaseStatusBadge">⚡ Cloud Synced</span>
-
-      <!-- SnowUI Theme Switcher (Dark / Light) -->
-      <button type="button" class="snow-theme-toggle" onclick="toggleTheme()" title="Toggle dark and light mode" aria-label="Toggle dark and light mode" aria-pressed="false" id="themeToggleBtn">
-        <svg class="theme-icon sun" id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-        <svg class="theme-icon moon" id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        <span id="themeToggleText">Light</span>
-      </button>
     </div>
   </div>
   <div class="romer-scroll-progress" id="romerScrollProgress" aria-hidden="true"></div>
@@ -17736,58 +17726,32 @@ function refreshAllChartsForTheme() {
   }
 }
 
-function setTheme(nextTheme) {
-  const next = nextTheme === 'light' ? 'light' : 'dark';
+function setTheme() {
   const html = document.documentElement;
-  html.classList.remove('dark', 'light');
-  html.classList.add(next);
-  html.setAttribute('data-theme', next);
+  html.classList.remove('light');
+  html.classList.add('dark');
+  html.setAttribute('data-theme', 'dark');
   try {
-    localStorage.setItem('matsci-theme', next);
-    localStorage.setItem('snow_theme', next);
+    localStorage.setItem('matsci-theme', 'dark');
+    localStorage.setItem('snow_theme', 'dark');
   } catch (e) {
     // Ignore storage quota / private mode errors
   }
-  updateThemeIcon();
   refreshAllChartsForTheme();
-  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-    window.dispatchEvent(new CustomEvent('matsci:themechange', { detail: { theme: next } }));
-  }
-  return next;
+  return 'dark';
 }
 
 function getTheme() {
-  const html = document.documentElement;
-  return (html.getAttribute('data-theme') === 'light' || html.classList.contains('light')) ? 'light' : 'dark';
-}
-
-function toggleTheme() {
-  return setTheme(getTheme() === 'light' ? 'dark' : 'light');
+  return 'dark';
 }
 
 if (typeof window !== 'undefined') {
   window.MatSciTheme = {
     getTheme,
     setTheme,
-    toggleTheme,
     getTokens: getChartThemeTokens,
     invalidate: () => getChartThemeTokens(true)
   };
-}
-
-function updateThemeIcon() {
-  const isDark = !document.documentElement.classList.contains('light') &&
-    document.documentElement.getAttribute('data-theme') !== 'light';
-  const themeToggle = document.getElementById('themeToggleBtn');
-  const iconSun = document.getElementById('themeIconSun');
-  const iconMoon = document.getElementById('themeIconMoon');
-  const txt = document.getElementById('themeToggleText');
-  if (themeToggle) themeToggle.setAttribute('aria-pressed', String(!isDark));
-  if (iconSun && iconMoon) {
-    iconSun.style.display = isDark ? 'block' : 'none';
-    iconMoon.style.display = isDark ? 'none' : 'block';
-  }
-  if (txt) txt.textContent = isDark ? 'Light' : 'Dark';
 }
 
 document.addEventListener('click', (event) => {
@@ -17898,20 +17862,13 @@ function runHeroLiveDemo() {
 window.runHeroLiveDemo = runHeroLiveDemo;
 
 window.addEventListener('DOMContentLoaded', () => {
-  let rawTheme = '';
+  document.documentElement.className = 'dark';
+  document.documentElement.setAttribute('data-theme', 'dark');
   try {
-    rawTheme = localStorage.getItem('matsci-theme') || localStorage.getItem('snow_theme') || '';
-  } catch (e) {
-    rawTheme = '';
-  }
-  if (!rawTheme && typeof window.matchMedia === 'function') {
-    rawTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  }
-  const savedTheme = rawTheme === 'light' ? 'light' : 'dark';
-  document.documentElement.className = savedTheme;
-  document.documentElement.setAttribute('data-theme', savedTheme);
+    localStorage.setItem('matsci-theme', 'dark');
+    localStorage.setItem('snow_theme', 'dark');
+  } catch (e) {}
   getChartThemeTokens(true);
-  updateThemeIcon();
   updateNetworkTelemetry();
 
   // Critical first-paint path: compute active physics & render visible KPI cards immediately

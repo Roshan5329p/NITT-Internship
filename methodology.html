@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,13 +13,10 @@
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('matsci-theme') || localStorage.getItem('snow_theme') || '';
-        if (!t && typeof window.matchMedia === 'function') {
-          t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        }
-        t = t === 'light' ? 'light' : 'dark';
-        document.documentElement.className = t;
-        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.className = 'dark';
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('matsci-theme', 'dark');
+        localStorage.setItem('snow_theme', 'dark');
       } catch (e) {}
     })();
   </script>
@@ -217,21 +214,6 @@
         linear-gradient(to left, rgba(79, 70, 229, 0.45) 1px, transparent 1px),
         linear-gradient(to top, rgba(79, 70, 229, 0.45) 1px, transparent 1px);
     }
-    .theme-toggle-btn {
-      margin-left: auto;
-      background: var(--surface-hover);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      border-radius: var(--radius-control);
-      padding: 5px 12px;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .theme-toggle-btn:hover { border-color: var(--border-strong); }
     .eyebrow-meta {
       display: inline-flex;
       align-items: center;
@@ -312,7 +294,6 @@
         <a href="/?proc=ded-laser">L-DED Preset</a>
         <a href="/?proc=waam">WAAM Preset</a>
         <a href="/?proc=binder-jetting">Binder Jetting Preset</a>
-        <button type="button" id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle dark and light mode" aria-pressed="false" onclick="toggleMethodologyTheme()">Light</button>
       </nav>
       <div class="eyebrow-meta"><span class="beacon-dot" aria-hidden="true"></span><span>METHODOLOGY // TRACEABLE PHYSICS &amp; LOPO-CV ARCHIVE</span></div>
       <h1>Ti-6Al-4V Additive Manufacturing Physics &amp; Validation Methodology</h1>
@@ -398,30 +379,5 @@
       <span class="footer-status">SYSTEM STATUS: OPTIMAL <span class="beacon-dot" aria-hidden="true"></span></span>
     </footer>
   </div>
-  <script>
-    function syncMethodologyThemeUi() {
-      var isLight = document.documentElement.getAttribute('data-theme') === 'light' || document.documentElement.classList.contains('light');
-      var btn = document.getElementById('themeToggleBtn');
-      if (btn) {
-        btn.setAttribute('aria-pressed', String(isLight));
-        btn.textContent = isLight ? 'Dark' : 'Light';
-      }
-    }
-    function toggleMethodologyTheme() {
-      var isLight = document.documentElement.getAttribute('data-theme') === 'light' || document.documentElement.classList.contains('light');
-      var next = isLight ? 'dark' : 'light';
-      document.documentElement.className = next;
-      document.documentElement.setAttribute('data-theme', next);
-      try {
-        localStorage.setItem('matsci-theme', next);
-        localStorage.setItem('snow_theme', next);
-      } catch (e) {}
-      syncMethodologyThemeUi();
-      if (typeof CustomEvent === 'function') {
-        window.dispatchEvent(new CustomEvent('matsci:themechange', { detail: { theme: next } }));
-      }
-    }
-    window.addEventListener('DOMContentLoaded', syncMethodologyThemeUi);
-  </script>
 </body>
 </html>

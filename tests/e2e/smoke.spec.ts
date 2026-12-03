@@ -171,50 +171,41 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     expect(rowCount).toBeLessThanOrEqual(25);
     await expect(page.locator('#litPageIndicator')).toContainText(/Page 1 of/);
 
-    // Switch back to Defect Process Window -> verify live Light <-> Dark toggle redraws charts cleanly
+    // Switch back to Defect Process Window -> verify dark mode is permanently locked and toggle is removed
     await page.locator('#navBtnDefectMap').click();
     await expect(page.locator('#view_defect-map')).toHaveClass(/active/);
-    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#themeToggleBtn')).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    const themeEvents = await page.evaluate(() => {
-      (window as any).__themeEvents = [];
-      window.addEventListener('matsci:themechange', (ev: any) => {
-        (window as any).__themeEvents.push(ev?.detail?.theme || '');
-      });
-      return true;
+    // Emulate light OS scheme & inject stale light localStorage -> reload must still lock dark mode
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.evaluate(() => {
+      localStorage.setItem('matsci-theme', 'light');
+      localStorage.setItem('snow_theme', 'light');
     });
-    expect(themeEvents).toBe(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#kpi_hv');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await expect(page.locator('#themeToggleBtn')).toHaveCount(0);
 
-    await page.locator('#themeToggleBtn').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'true');
-    const lightStats = await page.evaluate(() => {
+    await page.locator('#navBtnDefectMap').click();
+    await expect(page.locator('#view_defect-map')).toHaveClass(/active/);
+    const darkChartStats = await page.evaluate(() => {
       const rootCs = getComputedStyle(document.documentElement);
       const axisLbl = document.querySelector('#defectXAxisLabel');
       const axisCs = axisLbl ? getComputedStyle(axisLbl) : null;
-      const cctEl = document.querySelector('#cctSvg');
-      const cctCs = cctEl ? getComputedStyle(cctEl) : null;
       return {
         saved: localStorage.getItem('matsci-theme'),
-        chartBg: rootCs.getPropertyValue('--chart-bg').trim(),
-        chartText: rootCs.getPropertyValue('--chart-text').trim(),
-        axisWeight: axisCs ? parseInt(axisCs.fontWeight, 10) : 0,
-        cctBg: cctCs ? cctCs.backgroundColor : '',
-        events: (window as any).__themeEvents || []
+        bg: rootCs.getPropertyValue('--chart-bg').trim().toLowerCase(),
+        text: rootCs.getPropertyValue('--chart-text').trim().toLowerCase(),
+        axisWeight: axisCs ? parseInt(axisCs.fontWeight, 10) : 0
       };
     });
-    expect(lightStats.saved).toBe('light');
-    expect(lightStats.chartBg.toLowerCase()).toBe('#ffffff');
-    expect(lightStats.chartText.toLowerCase()).toBe('#020617');
-    expect(lightStats.axisWeight).toBeGreaterThanOrEqual(700);
-    expect(lightStats.cctBg).toBe('rgb(255, 255, 255)');
-    expect(lightStats.events).toContain('light');
-
-    // Persist Light mode across reload & verify hidden/lazy tabs render cleanly in Light mode
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#kpi_hv');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'true');
+    expect(darkChartStats.saved).toBe('dark');
+    expect(darkChartStats.bg).toBe('#070b14');
+    expect(darkChartStats.text).toBe('#f8fafc');
+    expect(darkChartStats.axisWeight).toBeGreaterThanOrEqual(700);
 
     await page.locator('#navBtnDigitalTwin').click();
     await expect(page.locator('#view_digital-twin')).toHaveClass(/active/);
@@ -230,20 +221,6 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     await page.waitForFunction(() => typeof (window as any).PinnCadShowcase !== 'undefined');
     await page.locator('#navBtnPredictions').click();
     await expect(page.locator('#view_predictions')).toHaveClass(/active/);
-
-    // Toggle back to Dark mode
-    await page.locator('#themeToggleBtn').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('#themeToggleBtn')).toHaveAttribute('aria-pressed', 'false');
-    const darkStats = await page.evaluate(() => {
-      const cs = getComputedStyle(document.documentElement);
-      return {
-        bg: cs.getPropertyValue('--chart-bg').trim().toLowerCase(),
-        text: cs.getPropertyValue('--chart-text').trim().toLowerCase()
-      };
-    });
-    expect(darkStats.bg).toBe('#070b14');
-    expect(darkStats.text).toBe('#f8fafc');
 
     // Verify Digital Twin wording & zero unlabeled visible inputs/selects
     const a11yAudit = await page.evaluate(() => {
@@ -272,14 +249,13 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     expect(guards.consoleErrors).toEqual([]);
     expect(guards.pageErrors).toEqual([]);
 
-    // Verify methodology.html inherits synced theme and toggles cleanly
+    // Verify methodology.html locks dark mode cleanly without a toggle button
     const methResp = await page.goto('/methodology.html', { waitUntil: 'domcontentloaded' });
     expect(methResp?.headers()['content-security-policy'] || '').not.toBe('');
     expect(await page.evaluate(() => document.querySelectorAll('title').length)).toBe(1);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.locator('#themeToggleBtn').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    expect(await page.evaluate(() => localStorage.getItem('matsci-theme'))).toBe('light');
+    await expect(page.locator('#themeToggleBtn')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('matsci-theme'))).toBe('dark');
     const methCsp = await page.evaluate(() => (window as any).__cspViolations || []);
     expect(methCsp).toEqual([]);
     expect(guards.consoleErrors).toEqual([]);
@@ -288,7 +264,7 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
 
   test('mobile 375x812: zero horizontal overflow and zero runtime errors', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'light' });
     const guards = await attachErrorGuards(page);
 
     const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -296,18 +272,12 @@ test.describe('NIT Titanium AM Platform E2E Smoke', () => {
     await page.waitForSelector('#kpi_hv');
 
     expect(await page.evaluate(() => document.querySelectorAll('title').length)).toBe(1);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('#themeToggleBtn')).toHaveCount(0);
     const mobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(mobileOverflow).toBe(false);
-
-    // Toggle Light mode on mobile as well and confirm 0 horizontal overflow
-    await page.locator('#themeToggleBtn').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    const mobileLightOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
-    );
-    expect(mobileLightOverflow).toBe(false);
 
     const cspViolations = await page.evaluate(() => (window as any).__cspViolations || []);
     expect(cspViolations).toEqual([]);
